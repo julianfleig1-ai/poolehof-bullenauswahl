@@ -6,7 +6,9 @@ python3 "$T/cors_srv.py" "$R/docs" 8777 >/dev/null 2>&1 & W=$!
 NODE="$(zsh "$T/node_holen.sh")"; "$NODE" "$T/github_attrappe.js" >/dev/null 2>&1 & H=$!   # nachgebautes GitHub (Speicher)
 python3 "$T/cors_srv.py" "$T/testdaten" 8778 >/dev/null 2>&1 & D=$!
 "${BROWSER:-/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge}" --headless=new --remote-debugging-port=9333 --user-data-dir="$P" --no-first-run about:blank >/dev/null 2>&1 & E=$!
-sleep 4
+# warten, bis Browser (und Testserver) wirklich antworten – auf langsamen Rechnern dauert der Start länger
+for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:9333/json/version && break; sleep 1; done
+for p in 8777 8781 8778; do for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:$p/ && break; sleep 1; done; done
 LOG="$(mktemp)"
 python3 "$T/cdp.py" 9333 test "http://127.0.0.1:8777/index.html?github=http://127.0.0.1:8781&githubzugang=http://127.0.0.1:8781/zugang.json&anlrepo=test/anleitungen#feld" "$T/feldbuch_e2e.js" 2>&1 | tee "$LOG" || true
 kill $W $H $D $E 2>/dev/null; rm -rf "$P"

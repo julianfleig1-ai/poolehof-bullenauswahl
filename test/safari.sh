@@ -7,7 +7,7 @@ export PLAYWRIGHT_BROWSERS_PATH="$W/pw-browser"
 [ -d "$W/pw-browser" ] && ls "$W/pw-browser" | grep -q webkit || "$W/pw/node_modules/.bin/playwright" install webkit >/dev/null 2>&1
 python3 "$T/cors_srv.py" "$R/docs" 8777 >/dev/null 2>&1 & S=$!
 "$NODE" "$T/github_attrappe.js" >/dev/null 2>&1 & H=$!
-sleep 3
+for p in 8777 8781; do for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:$p/ && break; sleep 1; done; done
 "$NODE" "$T/safari.js"; ERG=$?
 kill $S $H 2>/dev/null
 exit $ERG
