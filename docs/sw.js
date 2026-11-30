@@ -63,5 +63,8 @@ self.addEventListener("fetch", ev => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) ev.respondWith(netzZuerst(req));
+  // Anleitungen aus dem eigenen GitHub-Fach: Texte immer frisch (offline: letzter Stand), Fotos einmal laden (Namen ändern sich nie)
+  else if (/^https:\/\/raw\.githubusercontent\.com\/julianfleig1-ai\/poolehof-anleitungen\//.test(req.url))
+    ev.respondWith(/\.json$/.test(url.pathname) ? netzZuerst(req) : speicherZuerst(req));
   else if (FREMD_CACHEN.test(req.url)) ev.respondWith(speicherZuerst(req));
 });

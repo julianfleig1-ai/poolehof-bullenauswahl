@@ -424,6 +424,30 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .anl-gruppe{font-size:15px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 8px}
 .anl-text{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.45;margin:0 0 12px}
 .anl-video{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;padding:15px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;margin:0 0 14px}
+.anl-bearbeiten{margin:18px 0 6px}
+.lely-gespeichert{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lely-dialog{width:min(1100px,100vw);max-width:100vw;max-height:100vh;padding:0;border:0;border-radius:12px;background:var(--surface);color:var(--ink)}
+.lely-dialog::backdrop{background:rgba(0,0,0,.75)}
+.lely-dialog-kopf{position:sticky;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);z-index:1}
+.lely-dialog-kopf b{margin-right:auto}
+#lelyBildListe img{display:block;width:100%;height:auto;border-bottom:1px solid var(--border)}
+.anl-ed{margin-bottom:6px}
+.anl-ed-schritte{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
+.anl-ed-schritt{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.anl-ed-zeile{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.anl-ed-nr{font-weight:700;min-width:22px}
+.anl-ed-knoepfe{margin-left:auto;display:flex;gap:4px}
+.anl-ed-schritt textarea{width:100%;box-sizing:border-box;font-size:16px;padding:8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface-2);color:var(--ink)}
+.anl-ed-schritt select{font-size:16px;padding:6px;border-radius:8px}
+.anl-ed-foto{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.anl-ed-foto img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.anl-ed-wichtig{font-size:14px;display:flex;align-items:center;gap:6px;margin-left:auto}
+.anl-ed-gal{display:flex;flex-direction:column;gap:4px}
+.anl-ed-gal img{width:100%;height:120px;object-fit:cover;border-radius:10px}
+.anl-ed-icons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.anl-ed-icons .btn{font-size:22px;padding:6px 10px}
+.anl-ed-ende{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 0;z-index:3}
+@media (min-width:900px){.anl-ed-ende{bottom:0}}
 .anl-galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
 .anl-galerie button{border:1px solid var(--border);border-radius:12px;overflow:hidden;padding:0;background:var(--surface);cursor:pointer}
 .anl-galerie img{width:100%;height:190px;object-fit:cover;display:block}
@@ -1039,6 +1063,8 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <div id="anlInhalt"><p class="bs-help">Lade Anleitungen …</p></div>
   </div>
 </section>
+<dialog id="lelyBildDialog" class="lely-dialog"><div class="lely-dialog-kopf"><b id="lelyBildTitel">Lely-Screenshot</b>
+  <button class="btn small" type="button" id="lelyNochmal">🔄 Nochmal auswerten</button><button class="btn small" type="button" id="lelyBildZu">✕ Schließen</button></div><div id="lelyBildListe"></div></dialog>
 <dialog id="anlBild" class="anl-bild"><button type="button" class="anl-bild-zu" aria-label="Schließen">✕</button><img alt=""><p></p></dialog>
 
 <section id="viewEinstellungen" class="view" hidden>
@@ -1222,6 +1248,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <button class="btn ghost small" id="lelyLeeren" type="button" hidden>Liste leeren</button>
         </div>
         <div id="lelyUnlesbar" hidden></div>
+        <div id="lelyGespeichert" class="lely-gespeichert" hidden></div>
         <details class="bs-settings" id="bsEinstellungen">
           <summary><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
           <div class="bs-settings-grid">
@@ -1866,6 +1893,7 @@ function zeigeTab(name){
   document.getElementById("bullenActions").hidden = bes;  // Katalog-Chips/Aktualisieren gehören nur zur Bullensuche
   document.getElementById("tabBtnBullen").setAttribute("aria-selected", String(!bes));
   document.getElementById("tabBtnBesamung").setAttribute("aria-selected", String(bes));
+  if (bes && typeof lelyGespeichertLaden === "function") setTimeout(() => lelyGespeichertLaden(), 0);
   try { localStorage.setItem(TAB_KEY, name); } catch(e) {}
 }
 
@@ -1903,20 +1931,41 @@ function navigiere(ziel){
 //   #anleitungen-<bereich>  alle Anleitungen eines Bereichs (+ Übersichtstabelle)
 //   #anleitung-<id>         eine Anleitung zum Abhaken
 // ======================================================================
-let anlDaten = null, anlLaedt = null, anlZiel = "anleitungen";
+// Seit 30.11.2026 liegen die Inhalte im eigenen öffentlichen GitHub-Fach "poolehof-anleitungen" –
+// dort bearbeiten Mitarbeiter sie direkt in der App (jede Änderung = gesicherter Stand, wiederherstellbar).
+// anleitungen/daten.json in der App ist nur noch die Reserve, falls GitHub nicht erreichbar ist.
+let anlDaten = null, anlLaedt = null, anlZiel = "anleitungen", anlSha = null, anlBasis = "anleitungen/bilder/";
 const ANL_REIHE = ["auf", "zu", "an"];
-function anlLaden(){
-  if (anlDaten) return Promise.resolve(anlDaten);
-  return anlLaedt || (anlLaedt = fetch("anleitungen/daten.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(d => { anlDaten = d; anlVorladen(d); return d; })
-    .catch(e => { anlLaedt = null; throw e; }));
+const ANL_P = new URLSearchParams(location.search), ANL_LOKAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const ANL_REPO = (ANL_LOKAL && ANL_P.get("anlrepo")) || "julianfleig1-ai/poolehof-anleitungen";
+const ANL_RAW = (ANL_LOKAL && ANL_P.get("anlraw")) || `https://raw.githubusercontent.com/${ANL_REPO}/main/`;
+function anlBild(b){ return /^data:/.test(b || "") ? b : anlBasis + b; }
+function anlKannBearbeiten(){ return typeof hsZugang !== "undefined" && !!(hsZugang && hsZugang.gh); }
+// Frisch über die GitHub-Schnittstelle (mit Prüfsumme fürs Speichern) – nur mit Anmeldung
+async function anlLadenApi(){
+  const r = await ghAbruf(`/repos/${ANL_REPO}/contents/daten.json`, hsZugang.gh);
+  if (r.status !== 200 || !r.j) { const e = new Error(r.status === 404 || r.status === 403 ? "kein Zugriff" : "GitHub " + r.status); e.status = r.status; throw e; }
+  let b64 = r.j.content;
+  if ((!b64 || r.j.encoding === "none") && r.j.size > 0){ const b = await ghAbruf(`/repos/${ANL_REPO}/git/blobs/${r.j.sha}`, hsZugang.gh); b64 = b.j && b.j.content; }
+  return {daten: JSON.parse(hsB64Text(b64)), sha: r.j.sha};
+}
+function anlLaden(neu){
+  if (anlDaten && !neu) return Promise.resolve(anlDaten);
+  return anlLaedt || (anlLaedt = (async () => {
+    await new Promise(r => setTimeout(r, 0));   // erst alle Programmteile laden lassen (Anmeldung usw.)
+    let d = null;
+    if (anlKannBearbeiten()){ try { const x = await anlLadenApi(); d = x.daten; anlSha = x.sha; anlBasis = ANL_RAW + "bilder/"; } catch(e) {} }
+    if (!d){ try { const r = await fetch(ANL_RAW + "daten.json", {cache: "no-cache"}); if (r.ok){ d = await r.json(); anlBasis = ANL_RAW + "bilder/"; } } catch(e) {} }
+    if (!d){ const r = await fetch("anleitungen/daten.json", {cache: "no-cache"}); if (!r.ok) throw new Error("HTTP " + r.status); d = await r.json(); anlBasis = "anleitungen/bilder/"; }
+    anlDaten = d; anlVorladen(d); return d;
+  })().finally(() => { anlLaedt = null; }));
 }
 // Fotos einmal im Hintergrund holen – dann gehen die Anleitungen auch ohne Netz (Offline-Helfer speichert sie)
 function anlVorladen(d){
   const bilder = new Set();
   d.anleitungen.forEach(a => { (a.schritte || []).forEach(s => { if (s.bild) bilder.add(s.bild); }); (a.bilder || []).forEach(b => bilder.add(b.bild)); });
   Object.values(d.teile || {}).forEach(t => { if (t.bild) bilder.add(t.bild); });
-  setTimeout(() => [...bilder].forEach(b => fetch("anleitungen/bilder/" + b).catch(() => {})), 1500);
+  setTimeout(() => [...bilder].forEach(b => fetch(anlBild(b)).catch(() => {})), 1500);
 }
 const anlEsc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function anlSchrittText(d, s){
@@ -1947,7 +1996,7 @@ function anlZustand(id){ try { return new Set(JSON.parse(sessionStorage.getItem(
 function anlZustandSpeichern(id, set){ try { sessionStorage.setItem(anlZustandKey(id), JSON.stringify([...set])); } catch(e) {} }
 function anlBildZeigen(src, text){
   const d = document.getElementById("anlBild");
-  d.querySelector("img").src = "anleitungen/bilder/" + src;
+  d.querySelector("img").src = anlBild(src);
   d.querySelector("p").textContent = text || "";
   if (!d.open) d.showModal();
 }
@@ -1968,7 +2017,9 @@ async function anlZeigen(ziel){
   if (m2) return anlBereich(d, m2[1], box);
   box.innerHTML = `<div class="anl-bereiche">${d.bereiche.map(b => { const n = d.anleitungen.filter(a => a.bereich === b.id).length;
       return `<a class="anl-karte" href="#anleitungen-${b.id}"><span class="i">${b.icon}</span><span><b>${anlEsc(b.titel)}</b><small>${n} Anleitung${n === 1 ? "" : "en"} · ${anlEsc(b.text)}</small></span><span class="pf">›</span></a>`; }).join("")}</div>
-    <p class="bs-help">Weitere Anleitungen kommen nach und nach dazu.</p>`;
+    ${anlBearbeitenKnopf("＋ Neuer Bereich (Ordner)", "anlNeuBereich")}`;
+  const nb = document.getElementById("anlNeuBereich");
+  if (nb) nb.addEventListener("click", () => anlBereichEditor());
 }
 function anlKarte(a){ return `<a class="anl-karte" href="#anleitung-${a.id}"><span><b>${a.video ? "▶ " : ""}${anlEsc(a.titel)}</b><small>${anlEsc(a.kurz || "")}</small></span><span class="pf">›</span></a>`; }
 function anlBereich(d, id, box){
@@ -1995,7 +2046,10 @@ function anlBereich(d, id, box){
     <h2 class="anl-titel">${b.icon} ${anlEsc(b.titel)}</h2>
     <div class="anl-erklaerung"><b>So geht's:</b> Anleitung öffnen und jeden Schritt antippen, wenn er erledigt ist. Foto antippen = groß. ▶ = mit Video.${teile.length ? " <b>Schieber: Hebel hoch = AUF, runter = ZU.</b>" : ""}</div>
     ${karten}
+    ${anlBearbeitenKnopf("＋ Neue Anleitung in „" + b.titel + "“", "anlNeu")}
     ${matrix}`;
+  const neu = document.getElementById("anlNeu");
+  if (neu) neu.addEventListener("click", () => anlEditor(null, id));
 }
 function anlEinzeln(d, id, box){
   const a = d.anleitungen.find(x => x.id === id);
@@ -2015,10 +2069,11 @@ function anlEinzeln(d, id, box){
       <ol class="anl-schritte">${gruppen.map((g, i) => { const s = g[0], t = anlGruppeText(d, g);
         return `<li class="anl-schritt ${g.some(x => x.wichtig) ? "wichtig" : ""} ${fertig.has(i) ? "erledigt" : ""}" data-i="${i}" role="checkbox" aria-checked="${fertig.has(i)}" tabindex="0">
           <span class="anl-haken">${fertig.has(i) ? "✓" : ""}</span><span class="anl-was">${t.html}</span>
-          ${s.bild ? `<img class="anl-foto" loading="lazy" src="anleitungen/bilder/${anlEsc(s.bild)}" alt="Foto" data-bild="${anlEsc(s.bild)}">` : ""}</li>`; }).join("")}</ol>
+          ${s.bild ? `<img class="anl-foto" loading="lazy" src="${anlEsc(anlBild(s.bild))}" alt="Foto" data-bild="${anlEsc(s.bild)}">` : ""}</li>`; }).join("")}</ol>
       ${n && k === n ? `<div class="bs-status" style="margin-top:12px">✓ Alles erledigt.</div>` : ""}
-      ${(a.bilder || []).length ? `<div class="anl-galerie">${a.bilder.map(g => `<button type="button" data-gbild="${anlEsc(g.bild)}" data-text="${anlEsc(g.text || "")}"><img loading="lazy" src="anleitungen/bilder/${anlEsc(g.bild)}" alt="${anlEsc(g.text || "Foto")}"></button>`).join("")}</div>` : ""}
-      <div class="anl-knoepfe">${n ? `<button class="btn" type="button" id="anlReset">↺ Von vorn</button>` : ""}<button class="btn ghost" type="button" id="anlLink">🔗 Link kopieren (für QR-Code)</button></div>`;
+      ${(a.bilder || []).length ? `<div class="anl-galerie">${a.bilder.map(g => `<button type="button" data-gbild="${anlEsc(g.bild)}" data-text="${anlEsc(g.text || "")}"><img loading="lazy" src="${anlEsc(anlBild(g.bild))}" alt="${anlEsc(g.text || "Foto")}"></button>`).join("")}</div>` : ""}
+      <div class="anl-knoepfe">${n ? `<button class="btn" type="button" id="anlReset">↺ Von vorn</button>` : ""}<button class="btn ghost" type="button" id="anlLink">🔗 Link kopieren (für QR-Code)</button></div>
+      ${anlBearbeitenKnopf("✏️ Diese Anleitung bearbeiten (Text, Schritte, Fotos)", "anlBearb")}`;
     box.querySelectorAll(".anl-schritt").forEach(li => {
       const umschalten = () => { const i = Number(li.dataset.i); if (fertig.has(i)) fertig.delete(i); else fertig.add(i); anlZustandSpeichern(a.id, fertig); zeichnen(); };
       li.addEventListener("click", e => { if (e.target.closest("[data-bild], a")) return; umschalten(); });
@@ -2029,6 +2084,8 @@ function anlEinzeln(d, id, box){
       anlBildZeigen(img.dataset.bild, s.teil && d.teile[s.teil] ? (anlGruppeText(d, g).name || d.teile[s.teil].name) + " – " + (s.stellung || "").toUpperCase() : s.text);
     }));
     box.querySelectorAll("[data-gbild]").forEach(k => k.addEventListener("click", () => anlBildZeigen(k.dataset.gbild, k.dataset.text)));
+    const bearb = document.getElementById("anlBearb");
+    if (bearb) bearb.addEventListener("click", () => anlEditor(a));
     const reset = document.getElementById("anlReset");
     if (reset) reset.addEventListener("click", () => { fertig.clear(); anlZustandSpeichern(a.id, fertig); zeichnen(); });
     document.getElementById("anlLink").addEventListener("click", async e => {
@@ -2053,7 +2110,7 @@ function anlSuchen(d, box){
   }).filter(t => t.punkte > 0 && !(nr && d.teile[nr] && !t.a.schritte.some(s => s.teil === nr)))   // „Schieber 15“: nur, wo 15 vorkommt
     .sort((x, y) => y.punkte - x.punkte);
   const teil = nr && d.teile[nr];
-  box.innerHTML = (teil && teil.bild ? `<h2 class="fb-zwischen">Wo ist ${anlEsc(teil.name)}?</h2><div class="anl-teile"><button type="button" class="anl-teil" data-bild="${anlEsc(teil.bild)}" data-text="${anlEsc(teil.name + " – " + teil.ort)}"><img src="anleitungen/bilder/${anlEsc(teil.bild)}" alt=""><span><b>${anlEsc(teil.name)}</b><br>${anlEsc(teil.ort)}</span></button></div>` : "")
+  box.innerHTML = (teil && teil.bild ? `<h2 class="fb-zwischen">Wo ist ${anlEsc(teil.name)}?</h2><div class="anl-teile"><button type="button" class="anl-teil" data-bild="${anlEsc(teil.bild)}" data-text="${anlEsc(teil.name + " – " + teil.ort)}"><img src="${anlEsc(anlBild(teil.bild))}" alt=""><span><b>${anlEsc(teil.name)}</b><br>${anlEsc(teil.ort)}</span></button></div>` : "")
     + `<h2 class="fb-zwischen">${treffer.length ? treffer.length + " Anleitung" + (treffer.length === 1 ? "" : "en") : "Nichts gefunden"}</h2>`
     + (treffer.length ? `<div class="anl-liste">${treffer.map(t => anlKarte(t.a)).join("")}</div>` : `<p class="bs-help">Anderes Wort probieren – oder <a href="#anleitungen">alle Bereiche ansehen</a>.</p>`);
   box.querySelectorAll("[data-bild]").forEach(k => k.addEventListener("click", () => anlBildZeigen(k.dataset.bild, k.dataset.text)));
@@ -2062,6 +2119,173 @@ document.getElementById("anlSuche").addEventListener("input", () => {
   if (!/^anleitungen(-[\w-]+)?$/.test(anlZiel)) return;
   anlLaden().then(d => document.getElementById("anlSuche").value.trim() ? anlSuchen(d, document.getElementById("anlInhalt")) : anlZeigen(anlZiel)).catch(() => {});
 });
+// ---------------------------------------------------------------------------------------------
+// Anleitungen selbst anlegen und bearbeiten (jeder mit Hof-Passwort). Gespeichert wird im
+// öffentlichen Fach poolehof-anleitungen – jede Änderung ist dort ein eigener, wiederherstellbarer Stand.
+function anlBearbeitenKnopf(text, id){
+  if (anlKannBearbeiten()) return `<div class="anl-bearbeiten"><button class="btn" type="button" id="${id}">${anlEsc(text)}</button></div>`;
+  return `<p class="bs-help anl-bearbeiten">Anleitungen ergänzen oder ändern: in <a href="#einstellungen">⚙ Einstellungen</a> mit dem Hof-Passwort anmelden.</p>`;
+}
+function anlSlug(t){ return String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "anleitung"; }
+// Foto verkleinern (max. 1400 px, JPEG) → {datenUrl, b64}
+async function anlFotoVorbereiten(datei){
+  const url = URL.createObjectURL(datei);
+  try {
+    const img = await new Promise((ok, fehler) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fehler(new Error("Bild nicht lesbar")); i.src = url; });
+    const f = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const datenUrl = c.toDataURL("image/jpeg", 0.8);
+    return {datenUrl, b64: datenUrl.split(",")[1]};
+  } finally { URL.revokeObjectURL(url); }
+}
+function anlFehlerText(e){
+  return e && (e.status === 404 || e.status === 403) ? "Der GitHub-Schlüssel darf die Anleitungen noch nicht bearbeiten – Julian muss ihn um das Fach „poolehof-anleitungen“ erweitern."
+    : (e && e.message) || String(e);
+}
+// Änderung speichern: neuesten Stand holen, Änderung anwenden, mit Prüfsumme zurückschreiben (bei Konflikt nochmal)
+async function anlSpeichern(aendern, nachricht){
+  for (let versuch = 0; versuch < 4; versuch++){
+    const {daten, sha} = await anlLadenApi();
+    aendern(daten);
+    daten.stand = fbHeuteIso();
+    const r = await ghAbruf(`/repos/${ANL_REPO}/contents/daten.json`, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: nachricht + " (" + fbJetztText() + ")", content: hsTextB64(JSON.stringify(daten, null, 1)), sha})});
+    if (r.status === 200 || r.status === 201){ anlDaten = daten; anlSha = r.j.content.sha; anlBasis = ANL_RAW + "bilder/"; return daten; }
+    if (r.status !== 409 && r.status !== 422){ const e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
+    await new Promise(r => setTimeout(r, 400 * (versuch + 1)));
+  }
+  throw new Error("Gerade ändert jemand anderes auch – bitte gleich nochmal speichern");
+}
+async function anlFotoHochladen(bereich, id, foto){
+  const pfad = `${anlSlug(bereich)}/${id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
+  const r = await ghAbruf(`/repos/${ANL_REPO}/contents/bilder/${pfad}`, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({message: "Foto für „" + id + "“", content: foto.b64})});
+  if (r.status !== 200 && r.status !== 201){ const e = new Error("Foto-Upload: GitHub " + r.status); e.status = r.status; throw e; }
+  return pfad;
+}
+const ANL_ARTEN = [["schritt", "Schritt"], ["auf", "AUF"], ["zu", "ZU"], ["an", "AN"], ["info", "INFO"], ["zeit", "ZEIT"]];
+function anlEditor(original, bereichVorgabe){
+  const d = anlDaten, box = document.getElementById("anlInhalt");
+  document.getElementById("anlSuche").parentElement.hidden = true;
+  const e = original ? JSON.parse(JSON.stringify(original)) : {id: "", bereich: bereichVorgabe || (d.bereiche[0] || {}).id, gruppe: "", titel: "", kurz: "", schlagworte: "", schritte: [{art: "schritt", text: ""}], bilder: []};
+  e.schritte = e.schritte || []; e.bilder = e.bilder || [];
+  const stellung = s => s.teil ? s.stellung : (s.art || "info");
+  const feld = (k, label, ph, lang) => `<label class="breit">${label}${lang ? `<textarea data-f="${k}" rows="3" placeholder="${anlEsc(ph)}">${anlEsc(e[k] || "")}</textarea>` : `<input data-f="${k}" value="${anlEsc(e[k] || "")}" placeholder="${anlEsc(ph)}">`}</label>`;
+  const zeichnen = () => {
+    const gruppen = [...new Set(d.anleitungen.filter(a => a.bereich === e.bereich).map(a => a.gruppe).filter(Boolean))];
+    box.innerHTML = `<p class="bs-help"><a href="#" id="anlEdZurueck">← Abbrechen (nichts speichern)</a></p>
+      <h2 class="anl-titel">${original ? "Anleitung bearbeiten" : "Neue Anleitung"}</h2>
+      <div class="anl-erklaerung">⚠ <b>Öffentlich:</b> Anleitungen kann jeder lesen – keine Passwörter, Kundendaten oder Tierdaten eintragen. Jede Änderung wird gesichert und lässt sich wiederherstellen.</div>
+      <div class="fb-form anl-ed">
+        ${feld("titel", "Titel *", "z. B. Pumpe Endlager einschalten")}
+        ${feld("kurz", "Kurz in einer Zeile (optional)", "z. B. Schieber 5 auf – Pumpe an")}
+        <label>Bereich<select data-f="bereich">${d.bereiche.map(b => `<option value="${anlEsc(b.id)}" ${b.id === e.bereich ? "selected" : ""}>${anlEsc(b.icon + " " + b.titel)}</option>`).join("")}</select></label>
+        <label>Unterordner (optional)<input data-f="gruppe" list="anlGruppenListe" value="${anlEsc(e.gruppe || "")}" placeholder="vorhandenen wählen oder neuen eintippen"><datalist id="anlGruppenListe">${gruppen.map(g => `<option value="${anlEsc(g)}">`).join("")}</datalist></label>
+        ${feld("warnung", "Wichtiger Hinweis in Rot (optional)", "z. B. Schieber 15 muss ZU sein!")}
+        ${feld("text", "Erklärung (optional)", "", true)}
+        ${feld("video", "Video-Link (optional)", "https://…")}
+      </div>
+      <h3 class="fb-zwischen">Schritte</h3>
+      <ol class="anl-ed-schritte">${e.schritte.map((s, i) => `<li class="anl-ed-schritt" data-i="${i}">
+        <div class="anl-ed-zeile"><span class="anl-ed-nr">${i + 1}.</span>
+          <select data-s="art" aria-label="Art">${(s.teil ? ANL_ARTEN.filter(x => ANL_REIHE.includes(x[0])) : ANL_ARTEN).map(([v, t]) => `<option value="${v}" ${stellung(s) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+          <span class="anl-ed-knoepfe"><button type="button" class="btn small ghost" data-a="hoch" aria-label="nach oben" ${i ? "" : "disabled"}>↑</button><button type="button" class="btn small ghost" data-a="runter" aria-label="nach unten" ${i < e.schritte.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn small ghost" data-a="weg" aria-label="Schritt löschen">🗑</button></span></div>
+        ${s.teil ? `<div class="anl-ed-teil"><b>${anlEsc((d.teile[s.teil] || {}).name || s.teil)}</b> <small>${anlEsc((d.teile[s.teil] || {}).ort || "")}</small></div>` : `<textarea data-s="text" rows="2" placeholder="Was ist zu tun?">${anlEsc(s.text || "")}</textarea>`}
+        <div class="anl-ed-foto">${s.bild || s._foto ? `<img src="${anlEsc(s._foto ? s._foto.datenUrl : anlBild(s.bild))}" alt="">` : ""}
+          <label class="btn small">📷 ${s.bild || s._foto ? "Foto ersetzen" : "Foto"}<input type="file" accept="image/*" data-s="foto" hidden></label>
+          ${s.bild || s._foto ? `<button type="button" class="btn small ghost" data-a="fotoweg">Foto entfernen</button>` : ""}
+          <label class="anl-ed-wichtig"><input type="checkbox" data-s="wichtig" ${s.wichtig ? "checked" : ""}> rot markieren</label></div>
+      </li>`).join("")}</ol>
+      <button type="button" class="btn" id="anlEdSchritt">＋ Schritt hinzufügen</button>
+      <h3 class="fb-zwischen">Weitere Fotos (Galerie, optional)</h3>
+      <div class="anl-galerie">${e.bilder.map((g, i) => `<div class="anl-ed-gal"><img src="${anlEsc(g._foto ? g._foto.datenUrl : anlBild(g.bild))}" alt=""><button type="button" class="btn small ghost" data-gweg="${i}">✕ entfernen</button></div>`).join("")}</div>
+      <label class="btn">📷 Foto zur Galerie<input type="file" accept="image/*" id="anlEdGalerie" multiple hidden></label>
+      <div class="anl-knoepfe anl-ed-ende"><button class="btn primary" type="button" id="anlEdSpeichern">💾 Speichern</button><button class="btn" type="button" id="anlEdAbbruch">Abbrechen</button>
+        <span id="anlEdMeldung" class="bs-erkannt"></span></div>
+      ${original ? `<div class="anl-knoepfe" style="margin-top:28px"><button class="btn ghost" type="button" id="anlEdLoeschen">🗑 Ganze Anleitung löschen</button></div>` : ""}`;
+    // Eingaben direkt ins Arbeitsobjekt
+    box.querySelectorAll("[data-f]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { e[el.dataset.f] = el.value; if (el.dataset.f === "bereich") zeichnen(); }));
+    box.querySelectorAll(".anl-ed-schritt").forEach(li => {
+      const i = Number(li.dataset.i), s = e.schritte[i];
+      li.querySelector('[data-s="art"]').addEventListener("change", ev => { if (s.teil) s.stellung = ev.target.value; else s.art = ev.target.value; });
+      const t = li.querySelector('[data-s="text"]'); if (t) t.addEventListener("input", () => { s.text = t.value; });
+      li.querySelector('[data-s="wichtig"]').addEventListener("change", ev => { if (ev.target.checked) s.wichtig = true; else delete s.wichtig; });
+      li.querySelector('[data-s="foto"]').addEventListener("change", async ev => { const f = ev.target.files[0]; if (!f) return;
+        try { s._foto = await anlFotoVorbereiten(f); zeichnen(); } catch(err) { alert(err.message); } });
+      li.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => {
+        const a = b.dataset.a;
+        if (a === "hoch" && i > 0) [e.schritte[i - 1], e.schritte[i]] = [e.schritte[i], e.schritte[i - 1]];
+        if (a === "runter" && i < e.schritte.length - 1) [e.schritte[i + 1], e.schritte[i]] = [e.schritte[i], e.schritte[i + 1]];
+        if (a === "weg" && confirm("Diesen Schritt löschen?")) e.schritte.splice(i, 1);
+        if (a === "fotoweg"){ delete s.bild; delete s._foto; }
+        zeichnen();
+      }));
+    });
+    document.getElementById("anlEdSchritt").addEventListener("click", () => { e.schritte.push({art: "schritt", text: ""}); zeichnen(); const l = box.querySelectorAll('[data-s="text"]'); if (l.length) l[l.length - 1].focus(); });
+    document.getElementById("anlEdGalerie").addEventListener("change", async ev => { for (const f of [...ev.target.files]){ try { e.bilder.push({_foto: await anlFotoVorbereiten(f), text: ""}); } catch(err) { alert(err.message); } } zeichnen(); });
+    box.querySelectorAll("[data-gweg]").forEach(b => b.addEventListener("click", () => { e.bilder.splice(Number(b.dataset.gweg), 1); zeichnen(); }));
+    const zurueck = () => { if (original) anlEinzeln(anlDaten, original.id, box); else anlZeigen(anlZiel); };
+    document.getElementById("anlEdZurueck").addEventListener("click", ev => { ev.preventDefault(); zurueck(); });
+    document.getElementById("anlEdAbbruch").addEventListener("click", zurueck);
+    const loeschen = document.getElementById("anlEdLoeschen");
+    if (loeschen) loeschen.addEventListener("click", async () => {
+      if (!confirm(`Anleitung „${original.titel}“ wirklich löschen?\n\nSie lässt sich später wiederherstellen (Claude Bescheid geben).`)) return;
+      const m = document.getElementById("anlEdMeldung"); m.textContent = "Lösche …";
+      try { await anlSpeichern(dd => { dd.anleitungen = dd.anleitungen.filter(a => a.id !== original.id); }, `Anleitung „${original.titel}“ gelöscht`); geheZu("anleitungen-" + original.bereich); anlZeigen("anleitungen-" + original.bereich); }
+      catch(err) { m.textContent = "Nicht gelöscht: " + anlFehlerText(err); }
+    });
+    document.getElementById("anlEdSpeichern").addEventListener("click", async () => {
+      const m = document.getElementById("anlEdMeldung");
+      e.titel = String(e.titel || "").trim();
+      if (!e.titel){ m.textContent = "Bitte einen Titel eingeben."; return; }
+      e.schritte = e.schritte.filter(s => s.teil || String(s.text || "").trim() || s.bild || s._foto);
+      const knopf = document.getElementById("anlEdSpeichern"); knopf.disabled = true;
+      try {
+        if (!e.id){ e.id = anlSlug(e.titel); if (d.anleitungen.some(a => a.id === e.id)) e.id += "-" + Math.random().toString(36).slice(2, 6); }
+        const fotos = [...e.schritte, ...e.bilder].filter(x => x._foto);
+        for (let k = 0; k < fotos.length; k++){ m.textContent = `Lade Foto ${k + 1} von ${fotos.length} hoch …`; fotos[k].bild = await anlFotoHochladen(e.bereich, e.id, fotos[k]._foto); delete fotos[k]._foto; }
+        m.textContent = "Speichere …";
+        ["kurz", "gruppe", "warnung", "text", "video", "schlagworte"].forEach(k => { if (!String(e[k] || "").trim()) delete e[k]; else e[k] = String(e[k]).trim(); });
+        if (!e.bilder.length) delete e.bilder;
+        e.kurz = e.kurz || "";
+        const fertig = JSON.parse(JSON.stringify(e));
+        await anlSpeichern(dd => {
+          const i = dd.anleitungen.findIndex(a => a.id === fertig.id);
+          if (i >= 0) dd.anleitungen[i] = fertig; else dd.anleitungen.push(fertig);
+        }, `Anleitung „${fertig.titel}“ ${original ? "geändert" : "neu"}`);
+        if (location.hash === "#anleitung-" + fertig.id) anlEinzeln(anlDaten, fertig.id, box); else geheZu("anleitung-" + fertig.id);
+      } catch(err) { m.textContent = "Nicht gespeichert: " + anlFehlerText(err); knopf.disabled = false; }
+    });
+  };
+  zeichnen();
+  window.scrollTo(0, 0);
+}
+// Neuen Bereich (Ordner auf der obersten Ebene) anlegen
+function anlBereichEditor(){
+  const box = document.getElementById("anlInhalt");
+  const ICONS = ["📖", "🐄", "🥛", "🚜", "🌾", "🛢️", "🔧", "⚡", "💉", "✅", "🏠", "🧹"];
+  let icon = ICONS[0];
+  const zeichnen = () => {
+    box.innerHTML = `<p class="bs-help"><a href="#" id="anlBeZurueck">← Abbrechen</a></p>
+      <h2 class="anl-titel">Neuer Bereich</h2>
+      <div class="fb-form anl-ed"><label class="breit">Name *<input id="anlBeTitel" placeholder="z. B. Werkstatt"></label>
+        <label class="breit">Kurzbeschreibung (optional)<input id="anlBeText" placeholder="z. B. Reparaturen, Ölwechsel"></label></div>
+      <div class="anl-ed-icons">${ICONS.map(i => `<button type="button" class="btn ${i === icon ? "primary" : "ghost"}" data-icon="${i}">${i}</button>`).join("")}</div>
+      <div class="anl-knoepfe"><button class="btn primary" type="button" id="anlBeSpeichern">💾 Bereich anlegen</button></div><div id="anlBeMeldung" class="bs-erkannt"></div>`;
+    box.querySelectorAll("[data-icon]").forEach(b => b.addEventListener("click", () => { const t = document.getElementById("anlBeTitel").value, x = document.getElementById("anlBeText").value; icon = b.dataset.icon; zeichnen(); document.getElementById("anlBeTitel").value = t; document.getElementById("anlBeText").value = x; }));
+    document.getElementById("anlBeZurueck").addEventListener("click", ev => { ev.preventDefault(); anlZeigen("anleitungen"); });
+    document.getElementById("anlBeSpeichern").addEventListener("click", async () => {
+      const titel = document.getElementById("anlBeTitel").value.trim(), text = document.getElementById("anlBeText").value.trim(), m = document.getElementById("anlBeMeldung");
+      if (!titel){ m.textContent = "Bitte einen Namen eingeben."; return; }
+      let id = anlSlug(titel); if (anlDaten.bereiche.some(b => b.id === id)) id += "-" + Math.random().toString(36).slice(2, 5);
+      m.textContent = "Speichere …";
+      try { await anlSpeichern(dd => { dd.bereiche.push({id, titel, icon, text}); }, `Bereich „${titel}“ neu`); geheZu("anleitungen-" + id); anlZeigen("anleitungen-" + id); }
+      catch(err) { m.textContent = "Nicht gespeichert: " + anlFehlerText(err); }
+    });
+  };
+  zeichnen();
+}
 // --- Verlauf: "← Zurück" (Knopf oben, Zurück-Taste von Handy und Browser) ---------------
 // Jeder Schritt in der App (Ansicht, Reiter) bekommt einen Eintrag im Verlauf; "Zurück" geht genau einen Schritt zurück.
 function verlaufTiefe(){ return (history.state && history.state.tiefe) || 0; }
@@ -3572,11 +3796,13 @@ async function lelyDateiEinlesen(file){
   try {
     const erg = await lelyDateiTiere(file, p => { info.textContent = `Lese den Screenshot … ${Math.round(p * 100)} %`; });
     const name = file.name && !/^image\.(png|jpe?g)$/i.test(file.name) ? file.name : "Screenshot";
+    const ergaenzt = bild && lely.ocr;
     if (bild && lely.ocr){
       lely = {tiere: lelyEindeutig([...lely.tiere, ...erg.tiere]), quellen: [...lely.quellen, name], ocr: true, gesamt: erg.gesamt || lely.gesamt,
               unlesbar: [...(lely.unlesbar || []), ...(erg.unlesbar || [])]};
     } else lely = {tiere: erg.tiere, quellen: [name], ocr: !!erg.ocr, gesamt: erg.gesamt || null, unlesbar: erg.unlesbar || []};
     if (bild && erg.ocr && !erg.kalibriert && herde) lely.hinweis = "kalibrierung";
+    if (bild && erg.ocr && !lelyNochmalLaeuft) lelyBildMerken(file, ergaenzt).catch(() => {});   // für alle Geräte aufheben
     lelyMerken(erg.tiere.map(t => ({...t, sicher: t.sicher !== false})));   // Dateien gelten als sicher, Bilder nur bei Übereinstimmung
     werteAus();
     if (erg.tiere.length) document.getElementById("bsResult").scrollIntoView({behavior: "smooth", block: "start"});
@@ -3601,6 +3827,68 @@ document.getElementById("lelyFile").addEventListener("change", async e => {
     for (const f of [...e.dataTransfer.files]) await lelyDatei(f);
   });
 })();
+// --- Lely-Screenshot für alle Geräte aufheben (verschlüsselt im privaten Speicher, wie die Kuhliste) ---
+// Gilt, bis ein neuer Screenshot eingefügt wird. Mehrere Ausschnitte einer Liste gehören zusammen.
+let lelyBilder = [], lelyGespeichert = null, lelyGespeichertGeladen = false, lelyNochmalLaeuft = false;
+async function lelyBildKlein(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, f) => { const i = new Image(); i.onload = () => ok(i); i.onerror = f; i.src = url; });
+    const k = Math.min(1, 1800 / img.naturalWidth);
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function lelyBildMerken(file, ergaenzt){
+  const bild = await lelyBildKlein(file);
+  lelyBilder = ergaenzt ? [...lelyBilder, bild].slice(-8) : [bild];
+  lelyGespeichert = {stand: new Date().toISOString(), bilder: lelyBilder.map(b => ({bild: b}))};
+  renderLelyGespeichert();
+  if (typeof hsZugang === "undefined" || !hsZugang) return;
+  try {
+    const j = await hsAnfrage({aktion: "speichern", fach: "lely", schluessel: hsZugang.auth, daten: await hsVerschluesseln(lelyGespeichert)});
+    lelyGespeichert.fehler = j.ok ? "" : (j.fehler || "nicht gespeichert");
+  } catch(e) { lelyGespeichert.fehler = e.message; }
+  renderLelyGespeichert();
+}
+async function lelyGespeichertLaden(neu){
+  if ((lelyGespeichertGeladen && !neu) || typeof hsZugang === "undefined" || !hsZugang) return;
+  lelyGespeichertGeladen = true;
+  try {
+    const j = await hsAnfrage({aktion: "laden", fach: "lely", schluessel: hsZugang.auth});
+    if (j.ok && j.daten){
+      const d = await hsEntschluesseln(j.daten);
+      if (!lelyGespeichert || new Date(d.stand) > new Date(lelyGespeichert.stand)){ lelyGespeichert = d; lelyBilder = (d.bilder || []).map(b => b.bild); }
+    }
+  } catch(e) { lelyGespeichertGeladen = false; }
+  renderLelyGespeichert();
+}
+function renderLelyGespeichert(){
+  const el = document.getElementById("lelyGespeichert");
+  const n = lelyGespeichert && lelyGespeichert.bilder ? lelyGespeichert.bilder.length : 0;
+  el.hidden = !n;
+  if (!n) return;
+  const wann = new Date(lelyGespeichert.stand);
+  el.innerHTML = `<span>📷 Lely-Screenshot vom <b>${wann.toLocaleDateString("de-DE")} ${wann.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})}</b>${n > 1 ? ` (${n} Bilder)` : ""}${lelyGespeichert.fehler ? ` – <span class="einst-warn">nur auf diesem Gerät (${esc(lelyGespeichert.fehler)})</span>` : ""}</span>
+    <button class="btn small" type="button" id="lelyBildAnsehen">Ansehen</button>`;
+  document.getElementById("lelyBildAnsehen").addEventListener("click", () => {
+    document.getElementById("lelyBildTitel").textContent = `Lely-Screenshot vom ${wann.toLocaleDateString("de-DE")}`;
+    document.getElementById("lelyBildListe").innerHTML = lelyGespeichert.bilder.map(b => `<img src="${b.bild}" alt="Lely-Screenshot">`).join("");
+    document.getElementById("lelyBildDialog").showModal();
+  });
+}
+document.getElementById("lelyBildZu").addEventListener("click", () => document.getElementById("lelyBildDialog").close());
+document.getElementById("lelyBildDialog").addEventListener("click", e => { if (e.target.id === "lelyBildDialog") e.target.close(); });
+// Gespeicherte Screenshots auf diesem Gerät nochmal auswerten (Liste neu aufbauen)
+document.getElementById("lelyNochmal").addEventListener("click", async () => {
+  document.getElementById("lelyBildDialog").close();
+  const bilder = (lelyGespeichert && lelyGespeichert.bilder) || [];
+  lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []};
+  lelyNochmalLaeuft = true;
+  try { for (const b of bilder){ const blob = await (await fetch(b.bild)).blob(); await lelyDatei(new File([blob], "Screenshot", {type: "image/jpeg"})); } }
+  finally { lelyNochmalLaeuft = false; }
+});
 document.getElementById("lelyLeeren").addEventListener("click", () => { lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []}; werteAus(); });
 // Knopf "aus Zwischenablage" (Chrome/Edge; sonst einfach Strg + V)
 document.getElementById("lelyEinfuegen").addEventListener("click", async () => {
@@ -3894,6 +4182,8 @@ async function hsAnmelden(pw){
   hsDauerhaftSpeichern();
   hsAbgleichen();
   if (typeof fbSync === "function") fbSync();
+  if (typeof lelyGespeichertLaden === "function") lelyGespeichertLaden(true);
+  anlDaten = null;   // Anleitungen nach dem Anmelden frisch (mit Bearbeiten-Knöpfen) laden
   if (typeof renderEinstellungen === "function") renderEinstellungen();
 }
 // Zentrale Abmeldung (nur in den Einstellungen)

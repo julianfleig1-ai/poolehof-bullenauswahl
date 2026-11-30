@@ -21,8 +21,18 @@ function zugangDatei() {
   return { art: "poolehof-github-zugang", v: 1, repo: REPO, verfahren: "v2", ablauf: "2027-11-03", iv: iv.toString("base64"), daten: ct.toString("base64") };
 }
 const ZUGANG = zugangDatei();
-const dateien = new Map();     // name → {text, sha}
+const dateien = new Map();     // name → {text, sha}   (Fach test/daten)
 const blobs = new Map();       // sha → text
+// Fach test/anleitungen (öffentlich): Pfad → {buf, sha}; Start = Inhalte aus docs/anleitungen
+const fs = require("fs"), path = require("path");
+const ANL = new Map(); const anlSha = (buf) => crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob " + buf.length + "\0"), buf])).digest("hex");
+(function anlStart(dir, rel) {
+  for (const n of fs.readdirSync(dir)) {
+    const v = path.join(dir, n), r = rel ? rel + "/" + n : n;
+    if (fs.statSync(v).isDirectory()) anlStart(v, r); else { const buf = fs.readFileSync(v); ANL.set(r, { buf, sha: anlSha(buf) }); }
+  }
+})(path.join(__dirname, "..", "docs", "anleitungen"), "");
+let anlVerboten = false;
 const zustand = { stoerung: 0, sperre: false, weg: false, lesen: 0, schreiben: 0, commits: {} };
 const sha1 = (t) => crypto.createHash("sha1").update("blob " + Buffer.byteLength(t) + "\0" + t).digest("hex");
 const b64Zeilen = (t) => Buffer.from(t).toString("base64").replace(/(.{60})/g, "$1\n");   // GitHub bricht base64 um
@@ -41,12 +51,37 @@ http.createServer((req, res) => {
   if (url.pathname === "/" && q.leeren) { dateien.clear(); return json(200, { ok: true }); }
   if (url.pathname === "/" && q.zaehler) return json(200, { lesen: zustand.lesen, schreiben: zustand.schreiben, commits: zustand.commits, dateien: [...dateien.keys()] });
   if (url.pathname === "/zugang.json") return json(200, ZUGANG);
+  if (url.pathname === "/" && q.anlverboten !== undefined) { anlVerboten = q.anlverboten === "1"; return json(200, { ok: true }); }
+  if (url.pathname === "/" && q.anlstand) return json(200, { dateien: [...ANL.keys()], daten: JSON.parse(ANL.get("daten.json").buf.toString("utf8")) });
+  // raw.githubusercontent.com-Nachbau (öffentlich, ohne Schlüssel)
+  const raw = /^\/raw\/test\/anleitungen\/main\/(.+)$/.exec(url.pathname);
+  if (raw && req.method === "GET") {
+    const f = ANL.get(decodeURIComponent(raw[1]));
+    if (!f) { res.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return res.end("404"); }
+    res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": /\.json$/.test(raw[1]) ? "application/json" : "image/jpeg" });
+    return res.end(f.buf);
+  }
   let body = "";
   req.on("data", (c) => (body += c));
   req.on("end", () => {
     if (zustand.stoerung > 0) { zustand.stoerung--; return json(503, { message: "Service Unavailable" }); }
     if (zustand.weg || req.headers.authorization !== "Bearer " + TOKEN) return json(401, { message: "Bad credentials" });
     if (zustand.sperre) return json(403, { message: "API rate limit exceeded" });
+    const a = /^\/repos\/test\/anleitungen\/contents\/(.+)$/.exec(url.pathname);
+    if (a) {
+      if (anlVerboten) return json(404, { message: "Not Found" });
+      const name = decodeURIComponent(a[1]), d = ANL.get(name);
+      if (req.method === "GET") return d ? json(200, { name, sha: d.sha, size: d.buf.length, encoding: "base64", content: d.buf.toString("base64").replace(/(.{60})/g, "$1\n") }) : json(404, { message: "Not Found" });
+      if (req.method === "PUT") {
+        let j; try { j = JSON.parse(body); } catch (e) { return json(400, { message: "Problems parsing JSON" }); }
+        if (d && !j.sha) return json(422, { message: "Invalid request.\n\n\"sha\" wasn't supplied." });
+        if (d && j.sha !== d.sha) return json(409, { message: "does not match" });
+        const buf = Buffer.from(j.content, "base64"), neu = { buf, sha: anlSha(buf) };
+        ANL.set(name, neu);
+        return json(d ? 200 : 201, { content: { name, sha: neu.sha }, commit: { message: j.message } });
+      }
+      return json(405, { message: "Method not allowed" });
+    }
     const m = /^\/repos\/test\/daten\/contents\/([a-z]+\.json)$/.exec(url.pathname);
     const b = /^\/repos\/test\/daten\/git\/blobs\/([0-9a-f]{40})$/.exec(url.pathname);
     if (b && req.method === "GET") {

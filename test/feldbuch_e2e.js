@@ -445,6 +445,21 @@
     document.getElementById("lelyLeeren").click();
     pruef("Lely-Liste leeren", document.getElementById("erkanntInfo").textContent === "" && document.getElementById("bsResult").hidden);
   });
+  await schritt("Lely-Screenshot aufheben", async () => {
+    const M = "http://127.0.0.1:8781/";
+    for (let i = 0; i < 40 && !(lelyGespeichert && lelyGespeichert.bilder && lelyGespeichert.fehler !== undefined); i++) await warte(250);
+    const z = await (await fetch(M + "?zaehler=1")).json();
+    pruef("Screenshot gespeichert (verschlüsselt im privaten Fach)", lelyGespeichert && lelyGespeichert.bilder.length >= 1 && !lelyGespeichert.fehler && z.dateien.includes("lely.json"), JSON.stringify(lelyGespeichert && {n: lelyGespeichert.bilder.length, f: lelyGespeichert.fehler}) + " " + z.dateien);
+    const roh = await hsAnfrage({aktion: "laden", fach: "lely"});
+    pruef("Screenshot nicht im Klartext gespeichert", roh.daten && roh.daten.iv && !JSON.stringify(roh.daten).includes("data:image"));
+    // anderes Gerät: lädt den Screenshot aus dem Speicher und zeigt ihn an
+    lelyGespeichert = null; lelyBilder = []; lelyGespeichertGeladen = false; renderLelyGespeichert();
+    await lelyGespeichertLaden();
+    pruef("Anderes Gerät: Knopf „Ansehen“", !document.getElementById("lelyGespeichert").hidden && /Lely-Screenshot vom/.test(document.getElementById("lelyGespeichert").innerText));
+    document.getElementById("lelyBildAnsehen").click(); await warte(200);
+    pruef("Screenshot wird angezeigt", document.getElementById("lelyBildDialog").open && document.querySelectorAll("#lelyBildListe img").length === lelyGespeichert.bilder.length);
+    document.getElementById("lelyBildZu").click();
+  });
   await schritt("MwSt, Nummern, Zurück", async () => {
     const jahr = new Date().getFullYear();
     // Standardpreis mit 7 % für Säen
@@ -641,6 +656,65 @@
     const ids = new Set(d.anleitungen.map(a => a.id)), bereiche = new Set(d.bereiche.map(b => b.id));
     const kaputt = d.anleitungen.flatMap(a => a.schritte.filter(s => s.link && !ids.has(s.link)).map(s => a.id + "→" + s.link)).concat(d.anleitungen.filter(a => !bereiche.has(a.bereich)).map(a => a.id + ": Bereich?"));
     pruef("Anleitungen: Links und Bereiche gültig, IDs eindeutig", !kaputt.length && ids.size === d.anleitungen.length, kaputt.join(", "));
+  });
+  await schritt("Anleitungen bearbeiten", async () => {
+    const M = "http://127.0.0.1:8781/";
+    const stand = async () => (await (await fetch(M + "?anlstand=1")).json());
+    const echtConfirm = window.confirm; window.confirm = () => true;
+    try {
+      anlDaten = null; geheZu("anleitung-guelle-kanal"); await warte(1500);
+      const knopf = document.getElementById("anlBearb");
+      pruef("Angemeldet: Knopf „bearbeiten“", !!knopf);
+      knopf.click(); await warte(300);
+      const titel = document.querySelector('#anlInhalt [data-f="titel"]');
+      titel.value = "Gülle von unten in Kanal (geändert)"; titel.dispatchEvent(new Event("input"));
+      document.getElementById("anlEdSchritt").click(); await warte(100);
+      const texte = document.querySelectorAll('#anlInhalt [data-s="text"]'); texte[texte.length - 1].value = "Testschritt vom Mitarbeiter"; texte[texte.length - 1].dispatchEvent(new Event("input"));
+      // Foto für den neuen Schritt (wie Handykamera)
+      const c = document.createElement("canvas"); c.width = 800; c.height = 600; const g = c.getContext("2d"); g.fillStyle = "#3a7"; g.fillRect(0, 0, 800, 600);
+      const blob = await new Promise(r => c.toBlob(r, "image/png"));
+      const dt = new DataTransfer(); dt.items.add(new File([blob], "foto.png", {type: "image/png"}));
+      const fi = document.querySelectorAll('#anlInhalt [data-s="foto"]'); fi[fi.length - 1].files = dt.files; fi[fi.length - 1].dispatchEvent(new Event("change"));
+      for (let i = 0; i < 20 && !document.querySelectorAll(".anl-ed-schritt")[document.querySelectorAll(".anl-ed-schritt").length - 1].querySelector("img"); i++) await warte(100);
+      document.getElementById("anlEdSpeichern").click();
+      for (let i = 0; i < 40 && !/geändert/.test(document.getElementById("anlInhalt").querySelector(".anl-titel").innerText); i++) await warte(200);
+      let st = await stand(); let a = st.daten.anleitungen.find(x => x.id === "guelle-kanal");
+      const neu = a && a.schritte[a.schritte.length - 1];
+      pruef("Bearbeiten: Titel + Schritt + Foto gespeichert", a && /geändert/.test(a.titel) && neu.text === "Testschritt vom Mitarbeiter" && /^guelle\/guelle-kanal-.+\.jpg$/.test(neu.bild) && st.dateien.includes("bilder/" + neu.bild), JSON.stringify(neu));
+      pruef("Bearbeiten: Anzeige aktualisiert", /Testschritt vom Mitarbeiter/.test(document.getElementById("anlInhalt").innerText));
+      // neue Anleitung im Bereich
+      geheZu("anleitungen-guelle"); await warte(500);
+      document.getElementById("anlNeu").click(); await warte(200);
+      const t2 = document.querySelector('#anlInhalt [data-f="titel"]'); t2.value = "Testanleitung Pumpe"; t2.dispatchEvent(new Event("input"));
+      const s1 = document.querySelector('#anlInhalt [data-s="text"]'); s1.value = "Schalter umlegen"; s1.dispatchEvent(new Event("input"));
+      const gr = document.querySelector('#anlInhalt [data-f="gruppe"]'); gr.value = "Neuer Testordner"; gr.dispatchEvent(new Event("input"));
+      document.getElementById("anlEdSpeichern").click();
+      for (let i = 0; i < 40 && location.hash !== "#anleitung-testanleitung-pumpe"; i++) await warte(200);
+      st = await stand();
+      pruef("Neue Anleitung in neuem Unterordner", st.daten.anleitungen.some(x => x.id === "testanleitung-pumpe" && x.gruppe === "Neuer Testordner" && x.schritte[0].text === "Schalter umlegen"), location.hash);
+      // löschen
+      document.getElementById("anlBearb").click(); await warte(200);
+      document.getElementById("anlEdLoeschen").click();
+      for (let i = 0; i < 40 && location.hash !== "#anleitungen-guelle"; i++) await warte(200);
+      st = await stand();
+      pruef("Anleitung löschen", !st.daten.anleitungen.some(x => x.id === "testanleitung-pumpe"));
+      // neuer Bereich
+      geheZu("anleitungen"); await warte(500);
+      document.getElementById("anlNeuBereich").click(); await warte(200);
+      document.getElementById("anlBeTitel").value = "Werkstatt";
+      document.getElementById("anlBeSpeichern").click();
+      for (let i = 0; i < 40 && location.hash !== "#anleitungen-werkstatt"; i++) await warte(200);
+      st = await stand();
+      pruef("Neuer Bereich", st.daten.bereiche.some(b => b.id === "werkstatt"), location.hash);
+      // Schlüssel ohne Zugriff aufs Anleitungen-Fach: klare Meldung
+      await fetch(M + "?anlverboten=1");
+      document.getElementById("anlNeu").click(); await warte(200);
+      const t3 = document.querySelector('#anlInhalt [data-f="titel"]'); t3.value = "geht nicht"; t3.dispatchEvent(new Event("input"));
+      document.getElementById("anlEdSpeichern").click(); await warte(1500);
+      pruef("Ohne Berechtigung: verständliche Meldung", /poolehof-anleitungen/.test(document.getElementById("anlEdMeldung").innerText), document.getElementById("anlEdMeldung").innerText);
+      await fetch(M + "?anlverboten=0");
+      document.getElementById("anlEdAbbruch").click();
+    } finally { window.confirm = echtConfirm; }
   });
   await schritt("Passwort", async () => {
     navigiere("einstellungen"); renderEinstellungen(); await warte(200);
