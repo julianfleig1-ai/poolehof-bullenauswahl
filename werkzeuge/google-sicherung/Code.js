@@ -2,13 +2,12 @@
 // Holt jede Nacht mit einem NUR-LESE-Schlüssel bei GitHub je Fach eine ZIP-Datei:
 //   poolehof-daten (Feldbuch, Rechnungen, Kuhliste – bleiben mit dem Hof-Passwort verschlüsselt),
 //   poolehof-anleitungen, poolehof-bullenauswahl (Code der App).
-// Darf in Google Drive NUR die eigenen Dateien sehen (Berechtigung drive.file) – nicht dein übriges Drive.
+// Fasst in Google Drive nur den eigenen Ordner „Poolehof Sicherung (automatisch)“ an (siehe unten).
 // Aufbewahrung: jeder Tag 60 Tage, der 1. jedes Monats 2 Jahre. Bei Fehlern kommt eine E-Mail.
 
 const FAECHER = ["julianfleig1-ai/poolehof-daten", "julianfleig1-ai/poolehof-anleitungen", "julianfleig1-ai/poolehof-bullenauswahl"];
 const ORDNER_NAME = "Poolehof Sicherung (automatisch)";
 const TAGE_BEHALTEN = 60, MONATSANFANG_TAGE = 730;
-const DRIVE = "https://www.googleapis.com/drive/v3/files";
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("🐄 Poolehof")
@@ -81,45 +80,34 @@ function sichern() {
   return ergebnis;
 }
 
-// --- Google Drive (nur eigene Dateien, Berechtigung drive.file) ---
-function drive_(methode, url, payload, typ) {
-  const r = UrlFetchApp.fetch(url, {method: methode, headers: {Authorization: "Bearer " + ScriptApp.getOAuthToken()},
-    payload: payload, contentType: typ, muteHttpExceptions: true});
-  if (r.getResponseCode() >= 300) throw new Error("Drive " + r.getResponseCode() + ": " + r.getContentText().slice(0, 200));
-  const t = r.getContentText();
-  return t ? JSON.parse(t) : {};
-}
+// --- Google Drive (eingebauter Zugang; das Skript fasst nur seinen eigenen Ordner an) ---
 function ordnerId_() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty("ORDNER_ID");
   if (id) {
-    try { const f = drive_("get", DRIVE + "/" + id + "?fields=id,trashed"); if (!f.trashed) return id; } catch (e) {}
+    try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return id; } catch (e) {}
   }
-  const neu = drive_("post", DRIVE + "?fields=id", JSON.stringify({name: ORDNER_NAME, mimeType: "application/vnd.google-apps.folder"}), "application/json");
-  props.setProperty("ORDNER_ID", neu.id);
-  hochladen_(neu.id, "LIESMICH – Wiederherstellen.txt", "text/plain", Utilities.newBlob(
+  const ordner = DriveApp.createFolder(ORDNER_NAME);
+  props.setProperty("ORDNER_ID", ordner.getId());
+  ordner.createFile("LIESMICH – Wiederherstellen.txt",
     "Poolehof-App – automatische Sicherung\n\n" +
     "Jede Nacht um ca. 3 Uhr legt Google hier je Fach eine ZIP-Datei ab (Datum im Namen):\n" +
     "- poolehof-daten: Feldbuch, Rechnungen, Kuhliste – verschlüsselt, nur mit dem Hof-Passwort lesbar\n" +
     "- poolehof-anleitungen: Anleitungen und Fotos\n" +
     "- poolehof-bullenauswahl: Code der App\n\n" +
     "Wiederherstellen: Claude Bescheid geben und sagen, welcher Tag.\n" +
-    "Nichts hier von Hand ändern – alte Tage räumt das Skript selbst auf (60 Tage, Monatsanfang 2 Jahre).\n").getBytes());
-  return neu.id;
+    "Nichts hier von Hand ändern – alte Tage räumt das Skript selbst auf (60 Tage, Monatsanfang 2 Jahre).\n");
+  return ordner.getId();
 }
 function hochladen_(ordner, name, typ, bytes) {
-  const grenze = "poolehof" + new Date().getTime();
-  const vor = "--" + grenze + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify({name: name, parents: [ordner]}) +
-              "\r\n--" + grenze + "\r\nContent-Type: " + typ + "\r\n\r\n";
-  const nach = "\r\n--" + grenze + "--";
-  const daten = Utilities.newBlob(vor).getBytes().concat(bytes, Utilities.newBlob(nach).getBytes());
-  return drive_("post", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", daten, "multipart/related; boundary=" + grenze);
+  return DriveApp.getFolderById(ordner).createFile(Utilities.newBlob(bytes, typ, name)).getId();
 }
 function liste_(ordner) {
-  const q = encodeURIComponent("'" + ordner + "' in parents and trashed=false");
-  return drive_("get", DRIVE + "?q=" + q + "&fields=files(id,name)&pageSize=1000").files || [];
+  const out = [], it = DriveApp.getFolderById(ordner).getFiles();
+  while (it.hasNext()) { const f = it.next(); out.push({id: f.getId(), name: f.getName()}); }
+  return out;
 }
-function papierkorb_(id) { drive_("patch", DRIVE + "/" + id, JSON.stringify({trashed: true}), "application/json"); }
+function papierkorb_(id) { DriveApp.getFileById(id).setTrashed(true); }
 function aufraeumen_(ordner) {
   const jetzt = new Date().getTime();
   liste_(ordner).forEach(f => {
