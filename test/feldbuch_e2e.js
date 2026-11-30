@@ -716,6 +716,47 @@
       document.getElementById("anlEdAbbruch").click();
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Freie Rechnung", async () => {
+    const echtConfirm = window.confirm; window.confirm = () => true;
+    try {
+      await fbAendern({typ: "standardpreise", liste: [...(fbDaten.standardpreise || []), {"Tätigkeit": "Zuchtkalb", Einheit: "Stk", "Preis (€)": 350, "MwSt (%)": 7}]});
+      geheZu("feld-rechnung"); fbZeigeTab("rechnung"); await warte(200);
+      document.querySelector('[data-remodus="frei"]').click(); await warte(200);
+      pruef("Umschalter: freie Rechnung sichtbar", !$fb("fbReFrei").hidden && $fb("fbReFeld").hidden);
+      const k = $fb("fbFrKunde"); k.value = "Muster"; k.dispatchEvent(new Event("change")); await warte(200);
+      pruef("Kunde mit Adresse", /Rechnung an:/.test($fb("fbFrAdresse").innerText), $fb("fbFrAdresse").innerText);
+      const t0 = $fb("fbFrPositionen").querySelector('tr[data-i="0"] [data-k="text"]'); t0.value = "Zuchtkalb"; t0.dispatchEvent(new Event("input"));
+      const r0 = $fb("fbFrPositionen").querySelector('tr[data-i="0"]');
+      pruef("Artikel übernimmt Einheit, Preis, MwSt", r0.querySelector('[data-k="preis"]').value === "350" && r0.querySelector('[data-k="einheit"]').value === "Stk" && r0.querySelector('[data-k="mwst"]').value === "7", [r0.querySelector('[data-k="preis"]').value, r0.querySelector('[data-k="einheit"]').value, r0.querySelector('[data-k="mwst"]').value].join("/"));
+      $fb("fbFrNeu").click(); await warte(100);
+      const r1 = $fb("fbFrPositionen").querySelector('tr[data-i="1"]');
+      [["text", "Viehtransport"], ["preis", "80"], ["mwst", "19"]].forEach(([kk, v]) => { const inp = r1.querySelector(`[data-k="${kk}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
+      pruef("Summe mit 7 % + 19 %", /Gesamt: 469,70/.test($fb("fbFrSumme").innerText), $fb("fbFrSumme").innerText);
+      const vorher = fbDaten.rechnungen.length, arbeiten = JSON.stringify(fbArbeiten());
+      $fb("fbFrErstellenE").click();
+      for (let i = 0; i < 40 && fbDaten.rechnungen.length === vorher; i++) await warte(200);
+      const r = fbDaten.rechnungen[fbDaten.rechnungen.length - 1];
+      pruef("Freie E-Rechnung erstellt", r && r.Quelle === "frei" && r.Format === "e-rechnung" && r.Positionen.length === 2 && r.Positionen.every(p => p.frei) && Math.abs(r.Brutto - 469.7) < 0.001, JSON.stringify(r && {q: r.Quelle, b: r.Brutto, n: r.Positionen.length}));
+      pruef("Feldbuch bleibt unverändert", JSON.stringify(fbArbeiten()) === arbeiten);
+      pruef("Rechnungsansicht offen, Formular geleert", !$fb("rechnungDruck").hidden && fbFrei.positionen.length === 1 && !fbFrei.positionen[0].text);
+      const xml = fbXRechnungXml(fbBelegAusSpeicher(r));
+      pruef("E-Rechnung: Zuchtkalb Stk (H87), 7 % und 19 %", xml.includes("Zuchtkalb") && xml.includes('unitCode="H87"') && xml.includes("<ram:RateApplicablePercent>7</ram:RateApplicablePercent>") && xml.includes("<ram:RateApplicablePercent>19</ram:RateApplicablePercent>"));
+      $fb("reZu").click(); await warte(200);
+      pruef("Liste: Kennzeichen „frei“", [...document.querySelectorAll("#fbReListe tr")].some(t => t.innerText.includes(r["Rechnungs-Nr."]) && /frei/.test(t.innerText)));
+      const st = await fbSofort({typ: "storno", nr: r["Rechnungs-Nr."], firma: r.Firma, datum: fbHeuteIso()});
+      pruef("Freie Rechnung stornierbar", !!st.nr && fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === r["Rechnungs-Nr."] && x.Firma === r.Firma).Status === "storniert");
+      $fb("reZu") && !$fb("rechnungDruck").hidden && $fb("reZu").click();
+      // Kunde ohne Adresse: klarer Hinweis, nichts erstellt
+      await fbAendern({typ: "mandant", mandant: {Kurzname: "Viehhandel Test", Name: "", "Straße": "", "PLZ Ort": ""}});
+      fbReModusSetzen("frei"); k.value = "Viehhandel Test"; k.dispatchEvent(new Event("change")); await warte(200);
+      const t2 = $fb("fbFrPositionen").querySelector('tr[data-i="0"] [data-k="text"]'); t2.value = "Zuchtkalb"; t2.dispatchEvent(new Event("input"));
+      const n2 = fbDaten.rechnungen.length;
+      $fb("fbFrErstellen").click(); await warte(500);
+      pruef("Kunde ohne Adresse: Hinweis, nichts erstellt", fbDaten.rechnungen.length === n2 && /Adresse des Kunden/.test($fb("fbReMeldung").innerText) && /fehlt noch/.test($fb("fbFrAdresse").innerText), $fb("fbReMeldung").innerText);
+      document.querySelector('[data-remodus="feld"]').click(); await warte(100);
+      pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
+    } finally { window.confirm = echtConfirm; }
+  });
   await schritt("Passwort", async () => {
     navigiere("einstellungen"); renderEinstellungen(); await warte(200);
     pruef("GitHub: Passwort-Ändern-Formular aus, Hinweis da", $fb("fbPwAendernForm").hidden && !document.getElementById("einstPwGithub").hidden);

@@ -25,6 +25,13 @@
                             {id: "E4", datum: "2026-06-01", text: "Gülle fahren", menge: 60, einheit: "m³", preis: 2.15, mwst: 7.8}], "2-pauschal-7,8");
   await re("Testhof Muster GbR", [{id: "E5", datum: "2026-07-01", text: "Pressen Stroh <Rundballen> & Netz", menge: 44, einheit: "Ballen", preis: 6.333, mwst: 19},
                                   {id: "E6", datum: "2026-07-02", text: "Beratung", menge: 1, einheit: "pauschal", preis: 50, mwst: 0}], "3-mit-0-prozent");
+  // Freie Rechnung (Tierverkauf, ohne Feldbuch)
+  {
+    const r = await fbSofort({typ: "rechnung", firma: "Pauschal Hof", mandant: "Nagel", datum: "2026-10-27", quelle: "frei",
+      positionen: [{id: "frei-0", frei: true, datum: "2026-10-20", text: "Zuchtkalb weiblich (DE 08 000 00000)", menge: 2, einheit: "Stk", preis: 350, mwst: 7.8},
+                   {id: "frei-1", frei: true, datum: "2026-10-20", text: "Transport", menge: 1, einheit: "pauschal", preis: 40, mwst: 7.8}]});
+    xmls.push({name: "5-freie-rechnung", fehlt: fbERechnungFehlt(r.firma, r.mandant, r.positionen), xml: fbXRechnungXml(r), brutto: r.brutto});
+  }
   // Storno der ersten Rechnung → Stornorechnung (Belegart 381) mit Verweis auf die Originalrechnung
   const st = await fbSofort({typ: "storno", nr: "2026-001", firma: "Testhof Muster GbR", datum: "2026-10-27"});
   const beleg = fbBelegAusSpeicher(fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === st.nr && x.Firma === st.firma));
