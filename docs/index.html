@@ -14,7 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="Poolehof">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Schriften nicht blockierend laden: die App startet sofort (Ersatzschrift), auch wenn Google bei schwachem Netz hängt -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
 <style>
 :root{
   color-scheme: light dark;
@@ -1337,6 +1339,31 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
 <div id="rechnungDruck" hidden></div>
 
 <script>
+// ======================================================================
+// Fehlerprotokoll: Fehler, die auf einem Gerät passieren, werden gemerkt und – wenn angemeldet –
+// im privaten Fach (poolehof-daten/fehlerprotokoll.json) abgelegt, damit Claude sie sieht und behebt.
+// Nur Fehlertext, Stelle im Code, Ansicht, Gerätetyp, App-Stand – keine Daten aus Feldbuch/Rechnungen.
+// ======================================================================
+const FEHLER_KEY = "poolehof-fehler-v1";
+function fehlerMerken(meldung, stelle){
+  try {
+    meldung = String(meldung || "").slice(0, 200);
+    if (!meldung || /ResizeObserver loop|Script error\.?$|chrome-extension:|safari-extension:|moz-extension:/i.test(meldung + " " + (stelle || ""))) return;
+    const ua = navigator.userAgent;
+    const geraet = (/iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "anderes")
+      + " · " + (/Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "?")
+      + (window.matchMedia && matchMedia("(display-mode: standalone)").matches ? " · als App" : "");
+    const kurz = String(stelle || "").split("\n").slice(0, 3).map(z => z.replace(/https?:\/\/[^\s)]*\//g, "").trim()).join(" | ").slice(0, 300);
+    const liste = JSON.parse(localStorage.getItem(FEHLER_KEY) || "[]");
+    const gleich = liste.find(f => f.meldung === meldung && f.stelle === kurz && !f.gesendet);
+    if (gleich){ gleich.anzahl = (gleich.anzahl || 1) + 1; gleich.zuletzt = new Date().toISOString(); }
+    else liste.push({zeit: new Date().toISOString(), meldung, stelle: kurz, ansicht: location.hash.replace(/[^#\w-]/g, "").slice(0, 40), geraet, stand: document.lastModified, anzahl: 1});
+    localStorage.setItem(FEHLER_KEY, JSON.stringify(liste.slice(-50)));
+    setTimeout(() => { if (typeof fehlerSenden === "function") fehlerSenden(); }, 3000);
+  } catch(e) {}
+}
+window.addEventListener("error", e => fehlerMerken(e.message, e.error && e.error.stack || (e.filename || "") + ":" + (e.lineno || "")));
+window.addEventListener("unhandledrejection", e => fehlerMerken("Promise: " + (e.reason && e.reason.message || e.reason), e.reason && e.reason.stack));
 const DATA_FILES = {
   WWS: "data/wws_bulls.json",
   RBW: "data/rbw_bulls.json",
@@ -4205,6 +4232,38 @@ async function ghAnfrage(n){
   }
   return {ok: false, _status: 400, fehler: "Mit dem GitHub-Speicher geht das Passwort-Ändern über Claude (neuer Schlüssel nötig)."};
 }
+// Gemerkte Fehler ins private Fach schreiben (höchstens alle 10 Minuten, nur angemeldet und mit Netz)
+let fehlerSendetGerade = false;
+async function fehlerSenden(sofort){
+  if (fehlerSendetGerade || HS_MODUS !== "github" || !hsZugang || !hsZugang.gh || navigator.onLine === false) return;
+  let liste; try { liste = JSON.parse(localStorage.getItem(FEHLER_KEY) || "[]"); } catch(e) { return; }
+  const neu = liste.filter(f => !f.gesendet);
+  if (!neu.length) return;
+  const zuletzt = Number(localStorage.getItem(FEHLER_KEY + "-zeit") || 0);
+  if (!sofort && Date.now() - zuletzt < 600000) return;
+  fehlerSendetGerade = true;
+  try {
+    const pfad = `/repos/${hsZugang.repo}/contents/fehlerprotokoll.json`;
+    for (let versuch = 0; versuch < 3; versuch++){
+      const g = await ghAbruf(pfad, hsZugang.gh);
+      let alt = [], sha;
+      if (g.status === 200 && g.j){ sha = g.j.sha; try { alt = JSON.parse(hsB64Text(g.j.content)); } catch(e) {} }
+      else if (g.status !== 404) return;
+      const gesamt = [...alt, ...neu.map(({gesendet, ...f}) => f)].slice(-300);
+      const r = await ghAbruf(pfad, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: `Fehlerprotokoll: ${neu.length} Meldung(en)`, content: hsTextB64(JSON.stringify(gesamt, null, 1)), ...(sha ? {sha} : {})})});
+      if (r.status === 200 || r.status === 201){
+        neu.forEach(f => { f.gesendet = true; });
+        localStorage.setItem(FEHLER_KEY, JSON.stringify(liste.filter(f => !f.gesendet).slice(-50)));
+        localStorage.setItem(FEHLER_KEY + "-zeit", String(Date.now()));
+        return;
+      }
+      if (r.status !== 409 && r.status !== 422) return;
+    }
+  } catch(e) {} finally { fehlerSendetGerade = false; }
+}
+window.addEventListener("online", () => fehlerSenden());
+setTimeout(() => fehlerSenden(), 8000);
 // GitHub-Schlüssel mit dem Hof-Passwort entschlüsseln (liegt verschlüsselt in github-zugang.json)
 // Ablaufdatum des GitHub-Schlüssels (meldet GitHub bei jeder Antwort) → Date oder null
 function ghSchluesselAblauf(){

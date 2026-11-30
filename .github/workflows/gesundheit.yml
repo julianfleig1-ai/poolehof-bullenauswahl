@@ -1,0 +1,23 @@
+name: Täglicher Gesundheitscheck
+
+# Jeden Morgen um ca. 6:30 Uhr: die echte Seite am PC und am Handy durchklicken
+# (lädt alles, nichts ragt über den Rand, keine versteckten Fehler, Daten nicht öffentlich).
+# Geht etwas schief, schickt GitHub eine E-Mail.
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live-Kurztest
+        run: zsh test/live.sh
+        env:
+          BROWSER: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

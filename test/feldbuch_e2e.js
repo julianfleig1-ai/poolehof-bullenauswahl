@@ -767,6 +767,18 @@
       pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Fehlerprotokoll", async () => {
+    localStorage.removeItem("poolehof-fehler-v1");
+    fehlerMerken("Testfehler: Absichtlich ausgelöst", "TypeError: x\n    at testFunktion (http://127.0.0.1:8777/index.html:123:45)");
+    fehlerMerken("Testfehler: Absichtlich ausgelöst", "TypeError: x\n    at testFunktion (http://127.0.0.1:8777/index.html:123:45)");
+    fehlerMerken("ResizeObserver loop completed with undelivered notifications", "");
+    const lokal = JSON.parse(localStorage.getItem("poolehof-fehler-v1") || "[]");
+    pruef("Fehler gemerkt, doppelte zusammengefasst, harmlose ignoriert", lokal.length === 1 && lokal[0].anzahl === 2 && /index\.html:123:45/.test(lokal[0].stelle) && !/127\.0\.0\.1/.test(lokal[0].stelle), JSON.stringify(lokal));
+    await fehlerSenden(true);
+    const fern = await hsAnfrage({aktion: "laden", fach: "fehlerprotokoll"});
+    pruef("Fehlerprotokoll im privaten Fach angekommen", Array.isArray(fern.daten) && fern.daten.some(f => /Absichtlich/.test(f.meldung) && f.geraet && f.stand), JSON.stringify(fern.daten).slice(0, 200));
+    pruef("Nach dem Senden lokal leer", JSON.parse(localStorage.getItem("poolehof-fehler-v1") || "[]").length === 0);
+  });
   await schritt("Passwort", async () => {
     navigiere("einstellungen"); renderEinstellungen(); await warte(200);
     pruef("GitHub: Passwort-Ändern-Formular aus, Hinweis da", $fb("fbPwAendernForm").hidden && !document.getElementById("einstPwGithub").hidden);

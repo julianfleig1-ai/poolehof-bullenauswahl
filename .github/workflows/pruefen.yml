@@ -1,0 +1,54 @@
+name: Prüfen und veröffentlichen
+
+# Jede Änderung (auch die wöchentlichen Bullendaten) wird erst komplett getestet.
+# Nur wenn ALLES grün ist, geht die neue Version live. Ist ein Test rot, bleibt die alte Version
+# online und GitHub schickt eine E-Mail.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Bullendaten aktualisieren"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pruefen-und-veroeffentlichen
+  cancel-in-progress: false
+
+env:
+  BROWSER: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+jobs:
+  pruefen:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: App-Gesamttest (PC + Handy, alle Bereiche)
+        run: zsh test/start.sh
+      - name: E-Rechnung (amtliches KoSIT-Prüfprogramm)
+        run: zsh test/erechnung.sh
+      - name: iPhone / Safari
+        run: zsh test/safari.sh
+      - name: Bilderkennung Lely-Screenshot (kein falscher Wert als sicher)
+        run: zsh test/ocr_haerte.sh
+
+  veroeffentlichen:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: seite
+        uses: actions/deploy-pages@v4

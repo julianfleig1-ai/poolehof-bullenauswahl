@@ -1,0 +1,85 @@
+// iPhone-Test: die App mit Safaris Browser-Kern (WebKit) wie auf einem iPhone 13 bedienen.
+// Nur erfundene Daten, lokaler Nachbau von GitHub (test/github_attrappe.js). Aufruf: zsh test/safari.sh
+const path = require("path");
+const { webkit, devices } = require(path.join(__dirname, ".werkzeuge", "pw", "node_modules", "playwright"));
+const URL = "http://127.0.0.1:8777/index.html?github=http://127.0.0.1:8781&githubzugang=http://127.0.0.1:8781/zugang.json&anlrepo=test/anleitungen";
+const erg = [];
+const pruef = (name, ok, info = "") => erg.push({ name, ok: !!ok, info: ok ? "" : String(info).slice(0, 200) });
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  const browser = await webkit.launch();
+  const fehler = [];
+  for (const [geraet, opt] of [["iPhone", devices["iPhone 13"]], ["Mac-Safari", { viewport: { width: 1280, height: 860 } }]]) {
+    const ctx = await browser.newContext({ ...opt, locale: "de-DE", timezoneId: "Europe/Berlin" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fehler.push(geraet + ": " + e.message));
+    page.on("dialog", (d) => d.accept());
+    const js = (f, ...a) => page.evaluate(f, ...a);
+    const breitOk = async (wo) => { const w = await js(() => [document.documentElement.scrollWidth, innerWidth]); pruef(`${geraet}: ${wo} ragt nicht über den Rand`, w[0] <= w[1] + 1, w.join(" > ")); };
+
+    await page.goto(URL + "#start", { waitUntil: "domcontentloaded" }); await page.waitForFunction(() => typeof navigiere === "function" && typeof fbSofort === "function", null, { timeout: 30000 }); await warte(1500);
+    pruef(`${geraet}: Startseite`, await js(() => !document.getElementById("viewStart").hidden));
+    await breitOk("Start");
+    if (geraet === "iPhone") {
+      const abgeschnitten = await js(() => [...document.querySelectorAll(".appnav-item span")].filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent));
+      pruef("iPhone: Leiste unten vollständig lesbar", !abgeschnitten.length, abgeschnitten.join(","));
+      await js(() => { location.hash = "#anleitungen"; }); await warte(800);
+      pruef("iPhone: Anleitungen ohne Anmeldung nur Hinweis", /nur für Mitarbeiter/.test(await js(() => document.getElementById("anlInhalt").innerText)));
+      // Anmelden über das Formular (Test-Passwort nur für den Nachbau)
+      await js(() => { location.hash = "#einstellungen"; }); await warte(500);
+      await page.fill("#einstPasswort", "test-4711");
+      await page.click('#einstForm button[type="submit"]');
+      await page.waitForFunction(() => hsZugang && fbStatus.zustand === "ok", null, { timeout: 30000 }).catch(() => {});
+      pruef("iPhone: Anmelden (kein Fehler bei fehlendem Passwort-Speicher)", await js(() => !!hsZugang && fbStatus.zustand === "ok"));
+      // erfundene Feldbuch-Daten
+      await js(async () => {
+        await fbSofort({ typ: "import", daten: { ...fbLeer(), firmen: [{ Firma: "Testhof", Inhaber: "Max Muster", "Straße": "Weg 1", "PLZ Ort": "12345 Testdorf", Steuernummer: "12/345/67890", IBAN: "DE02120300000000202051", Telefon: "0700 1", "E-Mail": "hof@example.com", "Letzte Rechnungs-Nr.": "" }],
+          mandanten: [...fbLeer().mandanten, { Kurzname: "Muster", Name: "Hof Muster", "Straße": "Feldweg 2", "PLZ Ort": "12345 Testdorf", "E-Mail": "m@example.com" }],
+          standardpreise: [{ "Tätigkeit": "Zuchtkalb", Einheit: "Stk", "Preis (€)": 350, "MwSt (%)": 7 }],
+          feldarbeiten: [{ ID: "S-1", Datum: "2026-05-02", Mandant: "Muster", "Tätigkeit": "Mähen", Menge: "3", Einheit: "ha", Rechnung: "", "Prüfen": "" }] } });
+      });
+    }
+    for (const tab of ["eintragen", "liste", "rechnung", "auswertung", "doku", "stamm"]) {
+      await js((t) => { location.hash = "#feld-" + t; }, tab); await warte(500);
+      if (geraet === "iPhone") await breitOk("Feldbuch " + tab);
+    }
+    if (geraet === "iPhone") {
+      pruef("iPhone: Liste zeigt die Feldarbeit", /Mähen/.test(await js(() => { fbZeigeTab("liste"); return document.getElementById("fbListeBody").innerText; })));
+      // freie Rechnung mit PDF
+      await js(() => { location.hash = "#feld-rechnung"; fbZeigeTab("rechnung"); }); await warte(400);
+      await page.click('[data-remodus="frei"]');
+      await page.selectOption("#fbFrKunde", "Muster"); await warte(300);
+      await page.fill('#fbFrPositionen tr[data-i="0"] [data-k="text"]', "Zuchtkalb"); await warte(200);
+      pruef("iPhone: Artikel füllt Preis aus", (await page.inputValue('#fbFrPositionen tr[data-i="0"] [data-k="preis"]')) === "350");
+      await breitOk("freie Rechnung");
+      await page.click("#fbFrErstellen");
+      await page.waitForFunction(() => !document.getElementById("rechnungDruck").hidden, null, { timeout: 20000 }).catch(() => {});
+      pruef("iPhone: Rechnung erstellt und angezeigt", await js(() => !document.getElementById("rechnungDruck").hidden && fbDaten.rechnungen.length === 1));
+      await breitOk("Rechnungsansicht");
+      await page.waitForFunction(() => !/vorbereitet/.test(document.querySelector("[data-re-pdf]").textContent), null, { timeout: 30000 }).catch(() => {});
+      const pdfKnopf = await js(() => document.querySelector("[data-re-pdf]").textContent);
+      pruef("iPhone: PDF wird erzeugt (Safari)", !/nochmal|vorbereitet/.test(pdfKnopf), pdfKnopf + " " + (await js(() => document.getElementById("rePdfHinweis").innerText)));
+      await js(() => document.getElementById("reZu").click());
+      // Anleitungen mit Fotos
+      await js(() => { location.hash = "#anleitung-guelle-kanal"; }); await warte(2500);
+      pruef("iPhone: Anleitung mit Schritten", (await js(() => document.querySelectorAll(".anl-schritt").length)) > 0);
+      const foto = await js(() => { const i = document.querySelector("#anlInhalt img[data-anlbild]"); return i ? [i.src.slice(0, 5), i.naturalWidth] : null; });
+      pruef("iPhone: Foto aus privatem Fach geladen", foto && foto[0] === "blob:" && foto[1] > 0, JSON.stringify(foto));
+      await breitOk("Anleitung");
+      await page.click(".anl-schritt"); await warte(100);
+      pruef("iPhone: Abhaken per Antippen", (await js(() => document.querySelectorAll(".anl-schritt.erledigt").length)) === 1);
+      await js(() => { location.hash = "#besamung"; }); await warte(600);
+      await breitOk("Holstein/British Blue");
+      await js(() => { location.hash = "#bullen"; }); await warte(800);
+      await breitOk("Bullensuche");
+    }
+    await ctx.close();
+  }
+  pruef("Keine versteckten Fehler in Safari", !fehler.length, fehler.join(" | "));
+  await browser.close();
+  const nok = erg.filter((e) => !e.ok);
+  nok.forEach((e) => console.log("  ✗", e.name, "→", e.info));
+  console.log(`Safari: ${erg.length - nok.length} bestanden, ${nok.length} fehlgeschlagen`);
+  process.exit(nok.length ? 1 : 0);
+})().catch((e) => { console.log("Safari: ABSTURZ", e.message); process.exit(1); });

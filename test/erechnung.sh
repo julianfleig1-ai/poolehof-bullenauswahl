@@ -10,7 +10,7 @@ if [ ! -f "$W/validator-standalone.jar" ]; then
 fi
 python3 "$T/cors_srv.py" "$R/docs" 8777 >/dev/null 2>&1 & S=$!
 NODE="$(zsh "$T/node_holen.sh")"; "$NODE" "$T/github_attrappe.js" >/dev/null 2>&1 & H=$!   # nachgebautes GitHub (Speicher)
-"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" --headless=new --remote-debugging-port=9333 --user-data-dir="$P" --no-first-run about:blank >/dev/null 2>&1 & E=$!
+"${BROWSER:-/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge}" --headless=new --remote-debugging-port=9333 --user-data-dir="$P" --no-first-run about:blank >/dev/null 2>&1 & E=$!
 sleep 4
 python3 "$T/erechnung.py" "$O" "$W"; ERG=$?
 [ -n "$ERECHNUNG_BEHALTEN" ] && cp "$O"/*.xml "$ERECHNUNG_BEHALTEN"/ 2>/dev/null
