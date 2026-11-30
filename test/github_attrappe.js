@@ -23,7 +23,7 @@ function zugangDatei() {
 const ZUGANG = zugangDatei();
 const dateien = new Map();     // name → {text, sha}   (Fach test/daten)
 const blobs = new Map();       // sha → text
-// Fach test/anleitungen (öffentlich): Pfad → {buf, sha}; Start = Inhalte aus docs/anleitungen
+// Fach test/anleitungen (privat): Pfad → {buf, sha}; Start = erfundene Testdaten aus test/testdaten/anleitungen
 const fs = require("fs"), path = require("path");
 const ANL = new Map(); const anlSha = (buf) => crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob " + buf.length + "\0"), buf])).digest("hex");
 (function anlStart(dir, rel) {
@@ -31,7 +31,7 @@ const ANL = new Map(); const anlSha = (buf) => crypto.createHash("sha1").update(
     const v = path.join(dir, n), r = rel ? rel + "/" + n : n;
     if (fs.statSync(v).isDirectory()) anlStart(v, r); else { const buf = fs.readFileSync(v); ANL.set(r, { buf, sha: anlSha(buf) }); }
   }
-})(path.join(__dirname, "..", "docs", "anleitungen"), "");
+})(path.join(__dirname, "testdaten", "anleitungen"), "");
 let anlVerboten = false;
 const zustand = { stoerung: 0, sperre: false, weg: false, lesen: 0, schreiben: 0, commits: {} };
 const sha1 = (t) => crypto.createHash("sha1").update("blob " + Buffer.byteLength(t) + "\0" + t).digest("hex");
@@ -71,6 +71,10 @@ http.createServer((req, res) => {
     if (a) {
       if (anlVerboten) return json(404, { message: "Not Found" });
       const name = decodeURIComponent(a[1]), d = ANL.get(name);
+      if (req.method === "GET" && d && /raw/.test(req.headers.accept || "")) {   // Rohdaten (Fotos)
+        res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": /\.json$/.test(name) ? "application/json" : "image/jpeg" });
+        return res.end(d.buf);
+      }
       if (req.method === "GET") return d ? json(200, { name, sha: d.sha, size: d.buf.length, encoding: "base64", content: d.buf.toString("base64").replace(/(.{60})/g, "$1\n") }) : json(404, { message: "Not Found" });
       if (req.method === "PUT") {
         let j; try { j = JSON.parse(body); } catch (e) { return json(400, { message: "Problems parsing JSON" }); }

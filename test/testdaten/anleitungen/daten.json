@@ -1,0 +1,1116 @@
+{
+ "stand": "2026-01-01",
+ "bereiche": [
+  {
+   "id": "guelle",
+   "titel": "Gülle & Biogas",
+   "icon": "🛢️",
+   "text": "Testbereich"
+  },
+  {
+   "id": "checklisten",
+   "titel": "Checklisten",
+   "icon": "✅",
+   "text": "Testbereich"
+  },
+  {
+   "id": "milchvieh",
+   "titel": "Kühe, Melkroboter & Vector",
+   "icon": "🐄",
+   "text": "Testbereich"
+  },
+  {
+   "id": "feld",
+   "titel": "Feld & Maschinen",
+   "icon": "🚜",
+   "text": "Testbereich"
+  },
+  {
+   "id": "sonstiges",
+   "titel": "Sonstiges",
+   "icon": "🔧",
+   "text": "Testbereich"
+  }
+ ],
+ "teile": {
+  "1": {
+   "name": "Schieber 1",
+   "ort": "Testort",
+   "bild": "guelle/test-001.jpg"
+  },
+  "5": {
+   "name": "Schieber 5",
+   "ort": "Testort",
+   "bild": "guelle/test-002.jpg"
+  },
+  "6": {
+   "name": "Schieber 6",
+   "ort": "Testort",
+   "bild": "guelle/test-003.jpg"
+  },
+  "7": {
+   "name": "Schieber 7",
+   "ort": "Testort",
+   "bild": "guelle/test-004.jpg"
+  },
+  "9": {
+   "name": "Schieber 9",
+   "ort": "Testort",
+   "bild": "guelle/test-005.jpg"
+  },
+  "10": {
+   "name": "Schieber 10",
+   "ort": "Testort",
+   "bild": "guelle/test-006.jpg"
+  },
+  "11": {
+   "name": "Schieber 11",
+   "ort": "Testort",
+   "bild": "guelle/test-007.jpg"
+  },
+  "12": {
+   "name": "Schieber 12",
+   "ort": "Testort",
+   "bild": "guelle/test-008.jpg"
+  },
+  "13": {
+   "name": "Schieber 13",
+   "ort": "Testort",
+   "bild": "guelle/test-009.jpg"
+  },
+  "15": {
+   "name": "Schieber 15",
+   "ort": "Testort",
+   "bild": "guelle/test-010.jpg"
+  },
+  "16": {
+   "name": "Schieber 16",
+   "ort": "Testort",
+   "bild": "guelle/test-011.jpg"
+  },
+  "18": {
+   "name": "Schieber 18",
+   "ort": "Testort",
+   "bild": "guelle/test-012.jpg"
+  },
+  "19": {
+   "name": "Schieber 19",
+   "ort": "Testort",
+   "bild": "guelle/test-013.jpg"
+  },
+  "KF": {
+   "name": "Kurbel Fermenter",
+   "ort": "Testort",
+   "bild": "guelle/test-014.jpg"
+  },
+  "KN": {
+   "name": "Kurbel Nachgärer",
+   "ort": "Testort",
+   "bild": "guelle/test-015.jpg"
+  },
+  "KE": {
+   "name": "Kurbel Endlager 2",
+   "ort": "Testort",
+   "bild": "guelle/test-016.jpg"
+  },
+  "SE": {
+   "name": "Schieber Endlager oben",
+   "ort": "Testort",
+   "bild": "guelle/test-017.jpg"
+  },
+  "PU": {
+   "name": "Pumpe unten",
+   "ort": "Testort"
+  },
+  "PO": {
+   "name": "Pumpe oben",
+   "ort": "Testort"
+  },
+  "PE": {
+   "name": "Pumpe Endlager",
+   "ort": "Testort",
+   "bild": "guelle/test-018.jpg"
+  }
+ },
+ "anleitungen": [
+  {
+   "id": "guelle-kanal",
+   "bereich": "guelle",
+   "titel": "Test guelle-kanal",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "schritte": [
+    {
+     "teil": "1",
+     "stellung": "auf",
+     "bild": "guelle/test-001.jpg"
+    },
+    {
+     "teil": "5",
+     "stellung": "auf",
+     "bild": "guelle/test-001.jpg"
+    },
+    {
+     "teil": "7",
+     "stellung": "auf",
+     "bild": "guelle/test-004.jpg"
+    },
+    {
+     "teil": "10",
+     "stellung": "auf",
+     "bild": "guelle/test-007.jpg"
+    },
+    {
+     "teil": "11",
+     "stellung": "auf",
+     "bild": "guelle/test-007.jpg"
+    },
+    {
+     "teil": "PU",
+     "stellung": "an"
+    }
+   ]
+  },
+  {
+   "id": "guelle-fermenter",
+   "bereich": "guelle",
+   "titel": "Test guelle-fermenter",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "schritte": [
+    {
+     "teil": "1",
+     "stellung": "auf",
+     "bild": "guelle/test-001.jpg"
+    },
+    {
+     "teil": "5",
+     "stellung": "auf",
+     "bild": "guelle/test-001.jpg"
+    },
+    {
+     "teil": "9",
+     "stellung": "auf",
+     "bild": "guelle/test-005.jpg"
+    },
+    {
+     "teil": "PU",
+     "stellung": "an"
+    },
+    {
+     "art": "zeit",
+     "text": "Testschritt 5"
+    },
+    {
+     "art": "info",
+     "text": "Testschritt 6"
+    }
+   ]
+  },
+  {
+   "id": "guelle-fermenter-nachgaerer",
+   "bereich": "guelle",
+   "titel": "Test guelle-fermenter-nachgaerer",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "warnung": "Schieber 12 muss ZU sein!",
+   "schritte": [
+    {
+     "teil": "12",
+     "stellung": "zu",
+     "wichtig": true,
+     "bild": "guelle/test-019.jpg"
+    },
+    {
+     "teil": "15",
+     "stellung": "auf",
+     "bild": "guelle/test-010.jpg"
+    },
+    {
+     "teil": "16",
+     "stellung": "auf",
+     "bild": "guelle/test-011.jpg"
+    },
+    {
+     "teil": "KF",
+     "stellung": "auf",
+     "bild": "guelle/test-014.jpg"
+    },
+    {
+     "teil": "KN",
+     "stellung": "zu",
+     "bild": "guelle/test-020.jpg"
+    },
+    {
+     "teil": "PO",
+     "stellung": "an"
+    },
+    {
+     "art": "zeit",
+     "text": "Testschritt 7",
+     "bild": "guelle/test-021.jpg"
+    }
+   ]
+  },
+  {
+   "id": "guelle-nachgaerer-endlager",
+   "bereich": "guelle",
+   "titel": "Test guelle-nachgaerer-endlager",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "warnung": "Schieber 16 muss ZU sein!",
+   "schritte": [
+    {
+     "teil": "16",
+     "stellung": "zu",
+     "wichtig": true,
+     "bild": "guelle/test-022.jpg"
+    },
+    {
+     "teil": "15",
+     "stellung": "auf",
+     "bild": "guelle/test-010.jpg"
+    },
+    {
+     "teil": "KF",
+     "stellung": "zu",
+     "bild": "guelle/test-023.jpg"
+    },
+    {
+     "teil": "KN",
+     "stellung": "auf",
+     "bild": "guelle/test-015.jpg"
+    },
+    {
+     "teil": "PO",
+     "stellung": "an"
+    }
+   ]
+  },
+  {
+   "id": "guelle-nachgaerer-endlager2",
+   "bereich": "guelle",
+   "titel": "Test guelle-nachgaerer-endlager2",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "warnung": "Schieber 15 muss ZU sein!",
+   "schritte": [
+    {
+     "teil": "15",
+     "stellung": "zu",
+     "wichtig": true,
+     "bild": "guelle/test-024.jpg"
+    },
+    {
+     "art": "zu",
+     "text": "Testschritt 2",
+     "bild": "guelle/test-025.jpg"
+    },
+    {
+     "teil": "12",
+     "stellung": "auf",
+     "bild": "guelle/test-008.jpg"
+    },
+    {
+     "teil": "13",
+     "stellung": "auf",
+     "bild": "guelle/test-008.jpg"
+    },
+    {
+     "teil": "18",
+     "stellung": "auf",
+     "bild": "guelle/test-012.jpg"
+    },
+    {
+     "teil": "KF",
+     "stellung": "zu",
+     "bild": "guelle/test-023.jpg"
+    },
+    {
+     "teil": "KN",
+     "stellung": "auf",
+     "bild": "guelle/test-015.jpg"
+    },
+    {
+     "teil": "PO",
+     "stellung": "an"
+    }
+   ]
+  },
+  {
+   "id": "guelle-fahren-nachgaerer",
+   "bereich": "guelle",
+   "titel": "Test guelle-fahren-nachgaerer",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "warnung": "Schieber 15 muss ZU sein!",
+   "schritte": [
+    {
+     "teil": "15",
+     "stellung": "zu",
+     "wichtig": true,
+     "bild": "guelle/test-024.jpg"
+    },
+    {
+     "teil": "5",
+     "stellung": "auf",
+     "bild": "guelle/test-002.jpg"
+    },
+    {
+     "teil": "6",
+     "stellung": "auf",
+     "bild": "guelle/test-003.jpg"
+    },
+    {
+     "teil": "7",
+     "stellung": "auf",
+     "bild": "guelle/test-004.jpg"
+    },
+    {
+     "teil": "10",
+     "stellung": "auf",
+     "bild": "guelle/test-026.jpg"
+    },
+    {
+     "teil": "12",
+     "stellung": "auf",
+     "bild": "guelle/test-026.jpg"
+    },
+    {
+     "teil": "KF",
+     "stellung": "zu",
+     "bild": "guelle/test-023.jpg"
+    },
+    {
+     "teil": "KN",
+     "stellung": "auf",
+     "bild": "guelle/test-015.jpg"
+    },
+    {
+     "teil": "PO",
+     "stellung": "an"
+    }
+   ]
+  },
+  {
+   "id": "guelle-fahren-endlager",
+   "bereich": "guelle",
+   "titel": "Test guelle-fahren-endlager",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "schritte": [
+    {
+     "teil": "5",
+     "stellung": "auf",
+     "bild": "guelle/test-002.jpg"
+    },
+    {
+     "teil": "6",
+     "stellung": "auf",
+     "bild": "guelle/test-003.jpg"
+    },
+    {
+     "teil": "7",
+     "stellung": "auf",
+     "bild": "guelle/test-004.jpg"
+    },
+    {
+     "teil": "10",
+     "stellung": "auf",
+     "bild": "guelle/test-006.jpg"
+    },
+    {
+     "teil": "13",
+     "stellung": "auf",
+     "bild": "guelle/test-009.jpg"
+    },
+    {
+     "teil": "19",
+     "stellung": "auf",
+     "bild": "guelle/test-013.jpg"
+    },
+    {
+     "teil": "SE",
+     "stellung": "auf",
+     "bild": "guelle/test-017.jpg"
+    },
+    {
+     "teil": "PE",
+     "stellung": "an",
+     "bild": "guelle/test-018.jpg"
+    }
+   ]
+  },
+  {
+   "id": "guelle-fahren-endlager2",
+   "bereich": "guelle",
+   "titel": "Test guelle-fahren-endlager2",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "warnung": "Schieber 15 muss ZU sein!",
+   "schritte": [
+    {
+     "teil": "15",
+     "stellung": "zu",
+     "wichtig": true,
+     "bild": "guelle/test-024.jpg"
+    },
+    {
+     "teil": "5",
+     "stellung": "auf",
+     "bild": "guelle/test-002.jpg"
+    },
+    {
+     "teil": "6",
+     "stellung": "auf",
+     "bild": "guelle/test-003.jpg"
+    },
+    {
+     "teil": "7",
+     "stellung": "auf",
+     "bild": "guelle/test-004.jpg"
+    },
+    {
+     "teil": "10",
+     "stellung": "auf",
+     "bild": "guelle/test-026.jpg"
+    },
+    {
+     "teil": "12",
+     "stellung": "auf",
+     "bild": "guelle/test-026.jpg"
+    },
+    {
+     "teil": "KE",
+     "stellung": "auf",
+     "bild": "guelle/test-016.jpg"
+    },
+    {
+     "teil": "KF",
+     "stellung": "zu",
+     "bild": "guelle/test-023.jpg"
+    },
+    {
+     "teil": "PO",
+     "stellung": "an"
+    }
+   ]
+  },
+  {
+   "id": "guelle-kanalplan",
+   "bereich": "guelle",
+   "titel": "Test guelle-kanalplan",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner A",
+   "schritte": [],
+   "bilder": [
+    {
+     "bild": "guelle/test-027.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "biogas-druckschalter",
+   "bereich": "guelle",
+   "titel": "Test biogas-druckschalter",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner B",
+   "video": "https://1drv.ms/v/test-biogas-druckschalter",
+   "schritte": []
+  },
+  {
+   "id": "biogas-gasluftmischer",
+   "bereich": "guelle",
+   "titel": "Test biogas-gasluftmischer",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner B",
+   "video": "https://1drv.ms/v/test-biogas-gasluftmischer",
+   "schritte": []
+  },
+  {
+   "id": "biogas-motor-vorwaermen",
+   "bereich": "guelle",
+   "titel": "Test biogas-motor-vorwaermen",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner B",
+   "video": "https://1drv.ms/v/test-biogas-motor-vorwaermen",
+   "schritte": []
+  },
+  {
+   "id": "checkliste-morgens",
+   "bereich": "checklisten",
+   "titel": "Test checkliste-morgens",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "link": "guelle-kanal",
+     "art": "schritt",
+     "text": "Testschritt 5"
+    },
+    {
+     "link": "guelle-fermenter",
+     "art": "schritt",
+     "text": "Testschritt 6"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 7"
+    },
+    {
+     "link": "guelle-fermenter-nachgaerer",
+     "art": "schritt",
+     "text": "Testschritt 8"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 9"
+    },
+    {
+     "link": "checkliste-stall",
+     "art": "schritt",
+     "text": "Testschritt 10"
+    }
+   ],
+   "bilder": [
+    {
+     "bild": "checklisten/test-028.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "checkliste-stall",
+   "bereich": "checklisten",
+   "titel": "Test checkliste-stall",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "link": "milch-nachgeburt",
+     "art": "schritt",
+     "text": "Testschritt 5"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 6"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 7"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 8"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 9"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 10"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 11"
+    }
+   ],
+   "bilder": [
+    {
+     "bild": "checklisten/test-029.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "milch-nachgeburt",
+   "bereich": "milchvieh",
+   "titel": "Test milch-nachgeburt",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner C",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    }
+   ],
+   "bilder": [
+    {
+     "bild": "milchvieh/test-030.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "milch-festliegen",
+   "bereich": "milchvieh",
+   "titel": "Test milch-festliegen",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner C",
+   "text": "Testtext",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "zeit",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "zeit",
+     "text": "Testschritt 3"
+    }
+   ],
+   "bilder": [
+    {
+     "bild": "milchvieh/test-031.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "tiere-pcr-test",
+   "bereich": "milchvieh",
+   "titel": "Test tiere-pcr-test",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner D",
+   "text": "Testtext",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1",
+     "bild": "milchvieh/test-032.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2",
+     "bild": "milchvieh/test-033.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 5"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 6"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 7"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 8"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 9"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 10"
+    }
+   ],
+   "bilder": [
+    {
+     "bild": "milchvieh/test-033.jpg",
+     "text": "Testfoto"
+    },
+    {
+     "bild": "milchvieh/test-032.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "robi-durchfluss",
+   "bereich": "milchvieh",
+   "titel": "Test robi-durchfluss",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner E",
+   "video": "https://1drv.ms/v/test-robi-durchfluss",
+   "schritte": []
+  },
+  {
+   "id": "robi-neustart",
+   "bereich": "milchvieh",
+   "titel": "Test robi-neustart",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner E",
+   "video": "https://1drv.ms/v/test-robi-neustart",
+   "schritte": []
+  },
+  {
+   "id": "robi-milchtank",
+   "bereich": "milchvieh",
+   "titel": "Test robi-milchtank",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner E",
+   "video": "https://1drv.ms/v/test-robi-milchtank",
+   "schritte": []
+  },
+  {
+   "id": "robi-system-neustart",
+   "bereich": "milchvieh",
+   "titel": "Test robi-system-neustart",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner E",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 5"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 6"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 7"
+    },
+    {
+     "wichtig": true,
+     "art": "info",
+     "text": "Testschritt 8"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 9"
+    }
+   ]
+  },
+  {
+   "id": "robi-crs-start",
+   "bereich": "milchvieh",
+   "titel": "Test robi-crs-start",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner E",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "wichtig": true,
+     "art": "info",
+     "text": "Testschritt 4"
+    }
+   ]
+  },
+  {
+   "id": "vector-manuell-fuettern",
+   "bereich": "milchvieh",
+   "titel": "Test vector-manuell-fuettern",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner F",
+   "video": "https://1drv.ms/v/test-vector-manuell-fuettern",
+   "schritte": []
+  },
+  {
+   "id": "vector-bluetooth",
+   "bereich": "milchvieh",
+   "titel": "Test vector-bluetooth",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner F",
+   "video": "https://1drv.ms/v/test-vector-bluetooth",
+   "schritte": []
+  },
+  {
+   "id": "vector-abladen",
+   "bereich": "milchvieh",
+   "titel": "Test vector-abladen",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner F",
+   "video": "https://1drv.ms/v/test-vector-abladen",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 5"
+    }
+   ]
+  },
+  {
+   "id": "vector-ersatzteile",
+   "bereich": "milchvieh",
+   "titel": "Test vector-ersatzteile",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner F",
+   "text": "Testtext",
+   "schritte": [],
+   "bilder": [
+    {
+     "bild": "milchvieh/test-034.jpg",
+     "text": "Testfoto"
+    }
+   ]
+  },
+  {
+   "id": "traenke-nuckel-wechsel",
+   "bereich": "milchvieh",
+   "titel": "Test traenke-nuckel-wechsel",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner G",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1",
+     "bild": "milchvieh/test-035.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2",
+     "bild": "milchvieh/test-036.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3",
+     "bild": "milchvieh/test-037.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4",
+     "bild": "milchvieh/test-038.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 5",
+     "bild": "milchvieh/test-039.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 6",
+     "bild": "milchvieh/test-040.jpg"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 7",
+     "bild": "milchvieh/test-041.jpg"
+    },
+    {
+     "art": "info",
+     "text": "Testschritt 8",
+     "bild": "milchvieh/test-042.jpg"
+    }
+   ]
+  },
+  {
+   "id": "feld-spritze-befuellen",
+   "bereich": "feld",
+   "titel": "Test feld-spritze-befuellen",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner H",
+   "video": "https://1drv.ms/v/test-feld-spritze-befuellen",
+   "schritte": []
+  },
+  {
+   "id": "feld-autotrac-menue",
+   "bereich": "feld",
+   "titel": "Test feld-autotrac-menue",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner I",
+   "video": "https://1drv.ms/v/test-feld-autotrac-menue",
+   "schritte": []
+  },
+  {
+   "id": "feld-feldgrenzenspur",
+   "bereich": "feld",
+   "titel": "Test feld-feldgrenzenspur",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner I",
+   "video": "https://1drv.ms/v/test-feld-feldgrenzenspur",
+   "schritte": []
+  },
+  {
+   "id": "feld-mehrere-displays",
+   "bereich": "feld",
+   "titel": "Test feld-mehrere-displays",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner I",
+   "video": "https://1drv.ms/v/test-feld-mehrere-displays",
+   "schritte": []
+  },
+  {
+   "id": "feld-kabinenfederung",
+   "bereich": "feld",
+   "titel": "Test feld-kabinenfederung",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner I",
+   "video": "https://1drv.ms/v/test-feld-kabinenfederung",
+   "schritte": []
+  },
+  {
+   "id": "feld-guellefass",
+   "bereich": "feld",
+   "titel": "Test feld-guellefass",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "gruppe": "Testordner J",
+   "video": "https://1drv.ms/v/test-feld-guellefass",
+   "schritte": []
+  },
+  {
+   "id": "stroh-mahlen",
+   "bereich": "sonstiges",
+   "titel": "Test stroh-mahlen",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "warnung": "Achtung Test",
+   "schritte": [
+    {
+     "art": "schritt",
+     "text": "Testschritt 1"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 2"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 3"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 4"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 5"
+    },
+    {
+     "art": "schritt",
+     "text": "Testschritt 6"
+    }
+   ]
+  },
+  {
+   "id": "getreidelager-luefter",
+   "bereich": "sonstiges",
+   "titel": "Test getreidelager-luefter",
+   "kurz": "Testanleitung",
+   "schlagworte": "",
+   "video": "https://1drv.ms/v/test-getreidelager-luefter",
+   "schritte": []
+  }
+ ]
+}

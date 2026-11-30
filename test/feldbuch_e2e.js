@@ -622,6 +622,11 @@
     } finally { window.confirm = echtConfirm; }
   });
   await schritt("Anleitungen", async () => {
+    // ohne Anmeldung: nur Hinweis, keine Inhalte
+    const zugang = hsZugang; hsZugang = null; anlDaten = null;
+    geheZu("anleitungen"); await warte(800);
+    pruef("Anleitungen privat: ohne Anmeldung nur Hinweis", /nur für Mitarbeiter/.test(document.getElementById("anlInhalt").innerText) && !document.querySelector("#anlInhalt .anl-karte"));
+    hsZugang = zugang; anlDaten = null; geheZu("start"); await warte(100);
     geheZu("anleitungen"); await warte(1500);
     pruef("Anleitungen: Übersicht mit Bereich Gülle", !document.getElementById("viewAnleitungen").hidden && /Gülle/.test(document.getElementById("anlInhalt").innerText));
     geheZu("anleitungen-guelle"); await warte(600);
@@ -650,7 +655,12 @@
     pruef("Suche „Schieber 15“: Foto + nur passende Anleitungen", /Wo ist Schieber 15/.test(document.getElementById("anlInhalt").innerText) && document.querySelectorAll("#anlInhalt .anl-liste .anl-karte").length === 5, document.querySelectorAll("#anlInhalt .anl-liste .anl-karte").length);
     su.value = ""; su.dispatchEvent(new Event("input")); await warte(200);
     const fehlend = []; const d = await anlLaden();
-    await Promise.all([...new Set(d.anleitungen.flatMap(a => a.schritte.map(s => s.bild).concat((a.bilder || []).map(b => b.bild))).concat(Object.values(d.teile).map(t => t.bild)).filter(Boolean))].map(async b => { const r = await fetch("anleitungen/bilder/" + b); if (!r.ok) fehlend.push(b); }));
+    await Promise.all([...new Set(d.anleitungen.flatMap(a => a.schritte.map(s => s.bild).concat((a.bilder || []).map(b => b.bild))).concat(Object.values(d.teile).map(t => t.bild)).filter(Boolean))].map(async b => { try { await anlBildUrl(b); } catch(e) { fehlend.push(b); } }));
+    const fotoDa = document.querySelector("#anlInhalt img[data-anlbild]");
+    geheZu("anleitung-guelle-kanal"); await warte(1200);
+    const img = document.querySelector("#anlInhalt img[data-anlbild]");
+    pruef("Fotos kommen aus dem privaten Fach (nicht öffentlich)", img && /^blob:/.test(img.src), img && img.src.slice(0, 30));
+    pruef("Kopie für unterwegs gespeichert", !!localStorage.getItem("poolehof-anleitungen-v2"));
     const teileFehlen = d.anleitungen.flatMap(a => a.schritte.filter(s => s.teil && !d.teile[s.teil]).map(s => a.id + ":" + s.teil));
     pruef("Anleitungen: alle Fotos da, alle Teile bekannt", !fehlend.length && !teileFehlen.length, fehlend.concat(teileFehlen).join(", "));
     const ids = new Set(d.anleitungen.map(a => a.id)), bereiche = new Set(d.bereiche.map(b => b.id));

@@ -1974,17 +1974,17 @@ function navigiere(ziel){
 //   #anleitungen-<bereich>  alle Anleitungen eines Bereichs (+ Übersichtstabelle)
 //   #anleitung-<id>         eine Anleitung zum Abhaken
 // ======================================================================
-// Seit 30.11.2026 liegen die Inhalte im eigenen öffentlichen GitHub-Fach "poolehof-anleitungen" –
-// dort bearbeiten Mitarbeiter sie direkt in der App (jede Änderung = gesicherter Stand, wiederherstellbar).
-// anleitungen/daten.json in der App ist nur noch die Reserve, falls GitHub nicht erreichbar ist.
-let anlDaten = null, anlLaedt = null, anlZiel = "anleitungen", anlSha = null, anlBasis = "anleitungen/bilder/";
+// Die Inhalte liegen im PRIVATEN GitHub-Fach "poolehof-anleitungen" (Texte daten.json, Fotos bilder/).
+// Lesen und Bearbeiten nur mit Anmeldung (Hof-Passwort). Jede Änderung ist dort ein eigener, wiederherstellbarer Stand.
+// Für unterwegs ohne Netz bleibt der letzte Stand auf dem Gerät (Texte im Browser-Speicher, Fotos im Zwischenspeicher).
+let anlDaten = null, anlLaedt = null, anlZiel = "anleitungen", anlSha = null;
 const ANL_REIHE = ["auf", "zu", "an"];
 const ANL_P = new URLSearchParams(location.search), ANL_LOKAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const ANL_REPO = (ANL_LOKAL && ANL_P.get("anlrepo")) || "julianfleig1-ai/poolehof-anleitungen";
-const ANL_RAW = (ANL_LOKAL && ANL_P.get("anlraw")) || `https://raw.githubusercontent.com/${ANL_REPO}/main/`;
-function anlBild(b){ return /^data:/.test(b || "") ? b : anlBasis + b; }
+const ANL_KOPIE_KEY = "poolehof-anleitungen-v2", ANL_BILDER_CACHE = "poolehof-anleitungen-bilder-v1";
+const ANL_LEER = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 function anlKannBearbeiten(){ return typeof hsZugang !== "undefined" && !!(hsZugang && hsZugang.gh); }
-// Frisch über die GitHub-Schnittstelle (mit Prüfsumme fürs Speichern) – nur mit Anmeldung
+// Frisch über die GitHub-Schnittstelle (mit Prüfsumme fürs Speichern)
 async function anlLadenApi(){
   const r = await ghAbruf(`/repos/${ANL_REPO}/contents/daten.json`, hsZugang.gh);
   if (r.status !== 200 || !r.j) { const e = new Error(r.status === 404 || r.status === 403 ? "kein Zugriff" : "GitHub " + r.status); e.status = r.status; throw e; }
@@ -1992,23 +1992,56 @@ async function anlLadenApi(){
   if ((!b64 || r.j.encoding === "none") && r.j.size > 0){ const b = await ghAbruf(`/repos/${ANL_REPO}/git/blobs/${r.j.sha}`, hsZugang.gh); b64 = b.j && b.j.content; }
   return {daten: JSON.parse(hsB64Text(b64)), sha: r.j.sha};
 }
+function anlKopieMerken(d){ try { localStorage.setItem(ANL_KOPIE_KEY, JSON.stringify(d)); } catch(e) {} }
 function anlLaden(neu){
   if (anlDaten && !neu) return Promise.resolve(anlDaten);
   return anlLaedt || (anlLaedt = (async () => {
     await new Promise(r => setTimeout(r, 0));   // erst alle Programmteile laden lassen (Anmeldung usw.)
+    if (!anlKannBearbeiten()){ const e = new Error("anmelden"); e.anmelden = true; throw e; }
     let d = null;
-    if (anlKannBearbeiten()){ try { const x = await anlLadenApi(); d = x.daten; anlSha = x.sha; anlBasis = ANL_RAW + "bilder/"; } catch(e) {} }
-    if (!d){ try { const r = await fetch(ANL_RAW + "daten.json", {cache: "no-cache"}); if (r.ok){ d = await r.json(); anlBasis = ANL_RAW + "bilder/"; } } catch(e) {} }
-    if (!d){ const r = await fetch("anleitungen/daten.json", {cache: "no-cache"}); if (!r.ok) throw new Error("HTTP " + r.status); d = await r.json(); anlBasis = "anleitungen/bilder/"; }
+    try { const x = await anlLadenApi(); d = x.daten; anlSha = x.sha; anlKopieMerken(d); }
+    catch(e) {
+      try { d = JSON.parse(localStorage.getItem(ANL_KOPIE_KEY) || "null"); } catch(e2) {}
+      if (!d) throw e.status === 404 || e.status === 403 ? new Error("Der GitHub-Schlüssel hat noch keinen Zugriff auf das Fach „poolehof-anleitungen“") : e;
+    }
     anlDaten = d; anlVorladen(d); return d;
   })().finally(() => { anlLaedt = null; }));
+}
+// Foto aus dem privaten Fach holen (einmal geladen → Zwischenspeicher, geht dann auch offline) → Adresse fürs <img>
+const anlBildAdressen = new Map();
+function anlBildUrl(pfad){
+  if (/^data:/.test(pfad || "")) return Promise.resolve(pfad);
+  if (anlBildAdressen.has(pfad)) return anlBildAdressen.get(pfad);
+  const p = (async () => {
+    const schluessel = "https://anleitungen.poolehof/" + pfad;
+    let c = null; try { c = await caches.open(ANL_BILDER_CACHE); } catch(e) {}
+    let antwort = c && await c.match(schluessel);
+    if (!antwort){
+      if (!anlKannBearbeiten()) throw new Error("nicht angemeldet");
+      const r = await fetch(HS_GITHUB_API + `/repos/${ANL_REPO}/contents/bilder/${pfad.split("/").map(encodeURIComponent).join("/")}`,
+        {headers: {Authorization: "Bearer " + hsZugang.gh, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28"}, cache: "no-store"});
+      if (!r.ok) throw new Error("Foto " + r.status);
+      const blob = await r.blob();
+      antwort = new Response(blob, {headers: {"Content-Type": blob.type || "image/jpeg"}});
+      if (c) try { await c.put(schluessel, antwort.clone()); } catch(e) {}
+    }
+    return URL.createObjectURL(await antwort.blob());
+  })();
+  p.catch(() => anlBildAdressen.delete(pfad));
+  anlBildAdressen.set(pfad, p);
+  return p;
+}
+// nach dem Zeichnen: alle <img data-anlbild="…"> mit dem echten Foto füllen
+function anlBilderEinsetzen(box){
+  box.querySelectorAll("img[data-anlbild]").forEach(img => anlBildUrl(img.dataset.anlbild).then(u => { img.src = u; }).catch(() => { img.alt = "Foto nicht verfügbar"; }));
 }
 // Fotos einmal im Hintergrund holen – dann gehen die Anleitungen auch ohne Netz (Offline-Helfer speichert sie)
 function anlVorladen(d){
   const bilder = new Set();
   d.anleitungen.forEach(a => { (a.schritte || []).forEach(s => { if (s.bild) bilder.add(s.bild); }); (a.bilder || []).forEach(b => bilder.add(b.bild)); });
   Object.values(d.teile || {}).forEach(t => { if (t.bild) bilder.add(t.bild); });
-  setTimeout(() => [...bilder].forEach(b => fetch(anlBild(b)).catch(() => {})), 1500);
+  // nacheinander (schont das Netz), danach gehen alle Fotos auch ohne Netz
+  setTimeout(async () => { for (const b of bilder){ try { await anlBildUrl(b); } catch(e) {} } }, 2000);
 }
 const anlEsc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function anlSchrittText(d, s){
@@ -2039,7 +2072,8 @@ function anlZustand(id){ try { return new Set(JSON.parse(sessionStorage.getItem(
 function anlZustandSpeichern(id, set){ try { sessionStorage.setItem(anlZustandKey(id), JSON.stringify([...set])); } catch(e) {} }
 function anlBildZeigen(src, text){
   const d = document.getElementById("anlBild");
-  d.querySelector("img").src = anlBild(src);
+  const img = d.querySelector("img"); img.src = ANL_LEER;
+  anlBildUrl(src).then(u => { img.src = u; }).catch(() => {});
   d.querySelector("p").textContent = text || "";
   if (!d.open) d.showModal();
 }
@@ -2050,7 +2084,13 @@ async function anlZeigen(ziel){
   const box = document.getElementById("anlInhalt");
   let d;
   try { d = await anlLaden(); }
-  catch(e) { box.innerHTML = `<div class="bs-status warn">Anleitungen konnten nicht geladen werden (${anlEsc(e.message)}). Mit Netz einmal öffnen – danach gehen sie auch offline.</div>`; return; }
+  catch(e) {
+    document.getElementById("anlSuche").parentElement.hidden = true;
+    box.innerHTML = e.anmelden
+      ? `<div class="bs-hof"><div class="bs-hof-titel">🔒 Anleitungen nur für Mitarbeiter</div><div class="bs-help">Einmal in <a href="#einstellungen">⚙ Einstellungen</a> mit dem Hof-Passwort anmelden – dann sind alle Anleitungen auf diesem Gerät da (auch ohne Netz).</div></div>`
+      : `<div class="bs-status warn">Anleitungen konnten nicht geladen werden (${anlEsc(e.message)}). Mit Netz einmal öffnen – danach gehen sie auch offline.</div>`;
+    return;
+  }
   if (anlZiel !== (ziel || "anleitungen")) return;   // inzwischen woanders hin
   const suche = document.getElementById("anlSuche");
   const m1 = /^anleitung-([\w-]+)$/.exec(anlZiel), m2 = /^anleitungen-([\w-]+)$/.exec(anlZiel);
@@ -2112,11 +2152,12 @@ function anlEinzeln(d, id, box){
       <ol class="anl-schritte">${gruppen.map((g, i) => { const s = g[0], t = anlGruppeText(d, g);
         return `<li class="anl-schritt ${g.some(x => x.wichtig) ? "wichtig" : ""} ${fertig.has(i) ? "erledigt" : ""}" data-i="${i}" role="checkbox" aria-checked="${fertig.has(i)}" tabindex="0">
           <span class="anl-haken">${fertig.has(i) ? "✓" : ""}</span><span class="anl-was">${t.html}</span>
-          ${s.bild ? `<img class="anl-foto" loading="lazy" src="${anlEsc(anlBild(s.bild))}" alt="Foto" data-bild="${anlEsc(s.bild)}">` : ""}</li>`; }).join("")}</ol>
+          ${s.bild ? `<img class="anl-foto" src="${ANL_LEER}" data-anlbild="${anlEsc(s.bild)}" alt="Foto" data-bild="${anlEsc(s.bild)}">` : ""}</li>`; }).join("")}</ol>
       ${n && k === n ? `<div class="bs-status" style="margin-top:12px">✓ Alles erledigt.</div>` : ""}
-      ${(a.bilder || []).length ? `<div class="anl-galerie">${a.bilder.map(g => `<button type="button" data-gbild="${anlEsc(g.bild)}" data-text="${anlEsc(g.text || "")}"><img loading="lazy" src="${anlEsc(anlBild(g.bild))}" alt="${anlEsc(g.text || "Foto")}"></button>`).join("")}</div>` : ""}
+      ${(a.bilder || []).length ? `<div class="anl-galerie">${a.bilder.map(g => `<button type="button" data-gbild="${anlEsc(g.bild)}" data-text="${anlEsc(g.text || "")}"><img loading="lazy" src="${ANL_LEER}" data-anlbild="${anlEsc(g.bild)}" alt="${anlEsc(g.text || "Foto")}"></button>`).join("")}</div>` : ""}
       <div class="anl-knoepfe">${n ? `<button class="btn" type="button" id="anlReset">↺ Von vorn</button>` : ""}<button class="btn ghost" type="button" id="anlLink">🔗 Link kopieren (für QR-Code)</button></div>
       ${anlBearbeitenKnopf("✏️ Diese Anleitung bearbeiten (Text, Schritte, Fotos)", "anlBearb")}`;
+    anlBilderEinsetzen(box);
     box.querySelectorAll(".anl-schritt").forEach(li => {
       const umschalten = () => { const i = Number(li.dataset.i); if (fertig.has(i)) fertig.delete(i); else fertig.add(i); anlZustandSpeichern(a.id, fertig); zeichnen(); };
       li.addEventListener("click", e => { if (e.target.closest("[data-bild], a")) return; umschalten(); });
@@ -2153,9 +2194,10 @@ function anlSuchen(d, box){
   }).filter(t => t.punkte > 0 && !(nr && d.teile[nr] && !t.a.schritte.some(s => s.teil === nr)))   // „Schieber 15“: nur, wo 15 vorkommt
     .sort((x, y) => y.punkte - x.punkte);
   const teil = nr && d.teile[nr];
-  box.innerHTML = (teil && teil.bild ? `<h2 class="fb-zwischen">Wo ist ${anlEsc(teil.name)}?</h2><div class="anl-teile"><button type="button" class="anl-teil" data-bild="${anlEsc(teil.bild)}" data-text="${anlEsc(teil.name + " – " + teil.ort)}"><img src="${anlEsc(anlBild(teil.bild))}" alt=""><span><b>${anlEsc(teil.name)}</b><br>${anlEsc(teil.ort)}</span></button></div>` : "")
+  box.innerHTML = (teil && teil.bild ? `<h2 class="fb-zwischen">Wo ist ${anlEsc(teil.name)}?</h2><div class="anl-teile"><button type="button" class="anl-teil" data-bild="${anlEsc(teil.bild)}" data-text="${anlEsc(teil.name + " – " + teil.ort)}"><img src="${ANL_LEER}" data-anlbild="${anlEsc(teil.bild)}" alt=""><span><b>${anlEsc(teil.name)}</b><br>${anlEsc(teil.ort)}</span></button></div>` : "")
     + `<h2 class="fb-zwischen">${treffer.length ? treffer.length + " Anleitung" + (treffer.length === 1 ? "" : "en") : "Nichts gefunden"}</h2>`
     + (treffer.length ? `<div class="anl-liste">${treffer.map(t => anlKarte(t.a)).join("")}</div>` : `<p class="bs-help">Anderes Wort probieren – oder <a href="#anleitungen">alle Bereiche ansehen</a>.</p>`);
+  anlBilderEinsetzen(box);
   box.querySelectorAll("[data-bild]").forEach(k => k.addEventListener("click", () => anlBildZeigen(k.dataset.bild, k.dataset.text)));
 }
 document.getElementById("anlSuche").addEventListener("input", () => {
@@ -2194,7 +2236,7 @@ async function anlSpeichern(aendern, nachricht){
     daten.stand = fbHeuteIso();
     const r = await ghAbruf(`/repos/${ANL_REPO}/contents/daten.json`, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({message: nachricht + " (" + fbJetztText() + ")", content: hsTextB64(JSON.stringify(daten, null, 1)), sha})});
-    if (r.status === 200 || r.status === 201){ anlDaten = daten; anlSha = r.j.content.sha; anlBasis = ANL_RAW + "bilder/"; return daten; }
+    if (r.status === 200 || r.status === 201){ anlDaten = daten; anlSha = r.j.content.sha; anlKopieMerken(daten); return daten; }
     if (r.status !== 409 && r.status !== 422){ const e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
     await new Promise(r => setTimeout(r, 400 * (versuch + 1)));
   }
@@ -2209,6 +2251,8 @@ async function anlFotoHochladen(bereich, id, foto){
 }
 const ANL_ARTEN = [["schritt", "Schritt"], ["auf", "AUF"], ["zu", "ZU"], ["an", "AN"], ["info", "INFO"], ["zeit", "ZEIT"]];
 function anlEditor(original, bereichVorgabe){
+  // nach dem Anmelden werden die Anleitungen neu geladen – erst warten, dann öffnen
+  if (!anlDaten){ anlLaden().then(() => anlEditor(original && anlDaten.anleitungen.find(a => a.id === original.id) || original, bereichVorgabe)).catch(e => alert(e.message)); return; }
   const d = anlDaten, box = document.getElementById("anlInhalt");
   document.getElementById("anlSuche").parentElement.hidden = true;
   const e = original ? JSON.parse(JSON.stringify(original)) : {id: "", bereich: bereichVorgabe || (d.bereiche[0] || {}).id, gruppe: "", titel: "", kurz: "", schlagworte: "", schritte: [{art: "schritt", text: ""}], bilder: []};
@@ -2219,7 +2263,7 @@ function anlEditor(original, bereichVorgabe){
     const gruppen = [...new Set(d.anleitungen.filter(a => a.bereich === e.bereich).map(a => a.gruppe).filter(Boolean))];
     box.innerHTML = `<p class="bs-help"><a href="#" id="anlEdZurueck">← Abbrechen (nichts speichern)</a></p>
       <h2 class="anl-titel">${original ? "Anleitung bearbeiten" : "Neue Anleitung"}</h2>
-      <div class="anl-erklaerung">⚠ <b>Öffentlich:</b> Anleitungen kann jeder lesen – keine Passwörter, Kundendaten oder Tierdaten eintragen. Jede Änderung wird gesichert und lässt sich wiederherstellen.</div>
+      <div class="anl-erklaerung">🔒 Anleitungen sehen nur angemeldete Mitarbeiter (Hof-Passwort). Trotzdem bitte keine Passwörter eintragen. Jede Änderung wird gesichert und lässt sich wiederherstellen.</div>
       <div class="fb-form anl-ed">
         ${feld("titel", "Titel *", "z. B. Pumpe Endlager einschalten")}
         ${feld("kurz", "Kurz in einer Zeile (optional)", "z. B. Schieber 5 auf – Pumpe an")}
@@ -2235,18 +2279,19 @@ function anlEditor(original, bereichVorgabe){
           <select data-s="art" aria-label="Art">${(s.teil ? ANL_ARTEN.filter(x => ANL_REIHE.includes(x[0])) : ANL_ARTEN).map(([v, t]) => `<option value="${v}" ${stellung(s) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
           <span class="anl-ed-knoepfe"><button type="button" class="btn small ghost" data-a="hoch" aria-label="nach oben" ${i ? "" : "disabled"}>↑</button><button type="button" class="btn small ghost" data-a="runter" aria-label="nach unten" ${i < e.schritte.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="btn small ghost" data-a="weg" aria-label="Schritt löschen">🗑</button></span></div>
         ${s.teil ? `<div class="anl-ed-teil"><b>${anlEsc((d.teile[s.teil] || {}).name || s.teil)}</b> <small>${anlEsc((d.teile[s.teil] || {}).ort || "")}</small></div>` : `<textarea data-s="text" rows="2" placeholder="Was ist zu tun?">${anlEsc(s.text || "")}</textarea>`}
-        <div class="anl-ed-foto">${s.bild || s._foto ? `<img src="${anlEsc(s._foto ? s._foto.datenUrl : anlBild(s.bild))}" alt="">` : ""}
+        <div class="anl-ed-foto">${s._foto ? `<img src="${anlEsc(s._foto.datenUrl)}" alt="">` : s.bild ? `<img src="${ANL_LEER}" data-anlbild="${anlEsc(s.bild)}" alt="">` : ""}
           <label class="btn small">📷 ${s.bild || s._foto ? "Foto ersetzen" : "Foto"}<input type="file" accept="image/*" data-s="foto" hidden></label>
           ${s.bild || s._foto ? `<button type="button" class="btn small ghost" data-a="fotoweg">Foto entfernen</button>` : ""}
           <label class="anl-ed-wichtig"><input type="checkbox" data-s="wichtig" ${s.wichtig ? "checked" : ""}> rot markieren</label></div>
       </li>`).join("")}</ol>
       <button type="button" class="btn" id="anlEdSchritt">＋ Schritt hinzufügen</button>
       <h3 class="fb-zwischen">Weitere Fotos (Galerie, optional)</h3>
-      <div class="anl-galerie">${e.bilder.map((g, i) => `<div class="anl-ed-gal"><img src="${anlEsc(g._foto ? g._foto.datenUrl : anlBild(g.bild))}" alt=""><button type="button" class="btn small ghost" data-gweg="${i}">✕ entfernen</button></div>`).join("")}</div>
+      <div class="anl-galerie">${e.bilder.map((g, i) => `<div class="anl-ed-gal"><img ${g._foto ? `src="${anlEsc(g._foto.datenUrl)}"` : `src="${ANL_LEER}" data-anlbild="${anlEsc(g.bild)}"`} alt=""><button type="button" class="btn small ghost" data-gweg="${i}">✕ entfernen</button></div>`).join("")}</div>
       <label class="btn">📷 Foto zur Galerie<input type="file" accept="image/*" id="anlEdGalerie" multiple hidden></label>
       <div class="anl-knoepfe anl-ed-ende"><button class="btn primary" type="button" id="anlEdSpeichern">💾 Speichern</button><button class="btn" type="button" id="anlEdAbbruch">Abbrechen</button>
         <span id="anlEdMeldung" class="bs-erkannt"></span></div>
       ${original ? `<div class="anl-knoepfe" style="margin-top:28px"><button class="btn ghost" type="button" id="anlEdLoeschen">🗑 Ganze Anleitung löschen</button></div>` : ""}`;
+    anlBilderEinsetzen(box);
     // Eingaben direkt ins Arbeitsobjekt
     box.querySelectorAll("[data-f]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { e[el.dataset.f] = el.value; if (el.dataset.f === "bereich") zeichnen(); }));
     box.querySelectorAll(".anl-ed-schritt").forEach(li => {
@@ -2306,6 +2351,7 @@ function anlEditor(original, bereichVorgabe){
 }
 // Neuen Bereich (Ordner auf der obersten Ebene) anlegen
 function anlBereichEditor(){
+  if (!anlDaten){ anlLaden().then(() => anlBereichEditor()).catch(e => alert(e.message)); return; }
   const box = document.getElementById("anlInhalt");
   const ICONS = ["📖", "🐄", "🥛", "🚜", "🌾", "🛢️", "🔧", "⚡", "💉", "✅", "🏠", "🧹"];
   let icon = ICONS[0];
@@ -4232,6 +4278,8 @@ async function hsAnmelden(pw){
 // Zentrale Abmeldung (nur in den Einstellungen)
 function hsAbmelden(){
   hsZugang = null; hsSpeichereZugang();
+  try { localStorage.removeItem("poolehof-anleitungen-v2"); caches.delete("poolehof-anleitungen-bilder-v1"); } catch(e) {}
+  if (typeof anlDaten !== "undefined") anlDaten = null;
   hsStatus = {zustand: "getrennt", text: "Dieses Gerät ist abgemeldet."};
   renderHofSpeicher();
   if (typeof fbNachAbmelden === "function") fbNachAbmelden();

@@ -30,9 +30,10 @@ for geraet, breite, hoehe, mobil in [("PC", 1280, 900, False), ("Handy", 375, 81
 pruef("Bullendaten erreichbar", c.js("fetch('data/status.json',{cache:'no-store'}).then(r => r.ok)") is True)
 pruef("Bullen geladen", c.js("fetch('data/wws_bulls.json',{cache:'no-store'}).then(r => r.json()).then(d => (Array.isArray(d) ? d : (d.bulls || d.bullen || [])).length)") or 0)
 pruef("GitHub-Schlüsseldatei erreichbar (verschlüsselt)", c.js("fetch('github-zugang.json',{cache:'no-store'}).then(r => r.json()).then(d => d.art === 'poolehof-github-zugang' && !!d.daten && !('token' in d))") is True)
-pruef("Anleitungen-Daten erreichbar", c.js("fetch('anleitungen/daten.json',{cache:'no-store'}).then(r => r.json()).then(d => d.anleitungen.length)") or 0)
+pruef("Keine Anleitungen öffentlich im App-Code", c.js("fetch('anleitungen/daten.json',{cache:'no-store'}).then(r => r.status)") == 404)
+pruef("Anleitungen-Fach nicht öffentlich", c.js("fetch('https://raw.githubusercontent.com/julianfleig1-ai/poolehof-anleitungen/main/daten.json',{cache:'no-store'}).then(r => r.status).catch(() => 0)") in (404, 0))
 c.js("location.hash = '#anleitungen'"); time.sleep(3)
-pruef("Anleitungen kommen aus dem Fach poolehof-anleitungen", str(c.js("anlBasis")).startswith("https://raw.githubusercontent.com/julianfleig1-ai/poolehof-anleitungen/"), c.js("anlBasis"))
+pruef("Ohne Anmeldung: Anleitungen nur mit Hinweis", "nur für Mitarbeiter" in str(c.js("document.getElementById('anlInhalt').innerText")))
 pruef("Speicher-Art GitHub", c.js("HS_MODUS") == "github")
 pruef("Offline-Helfer aktiv", c.js("navigator.serviceWorker.getRegistration().then(r => !!r)") is True)
 fehl = [e for e in erg if not e[1]]
