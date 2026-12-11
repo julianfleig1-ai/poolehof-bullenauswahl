@@ -227,7 +227,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .tab[aria-selected="true"] b{color:var(--accent)}
 @media (max-width:560px){.tab{padding:11px 12px;gap:9px}.tab[aria-selected="true"]{padding:10px 11px}.tab .tab-icon{font-size:22px}.tab b{font-size:14px}.tab small{display:none}}
 
-/* --- Holstein oder British Blue --- */
+/* --- Holstein oder Fleischrasse --- */
 .bs-steps{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;align-items:start}
 @media (max-width:900px){.bs-steps{grid-template-columns:1fr}}
 .bs-steps > *{min-width:0}
@@ -265,11 +265,6 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-anleitung{margin-top:12px;font-size:13.5px;border:1px solid var(--border);border-radius:10px;padding:10px 13px;background:var(--surface)}
 .bs-anleitung summary{cursor:pointer;font-weight:600}
 .bs-anleitung ol{margin:10px 0 2px;padding-left:20px;display:grid;gap:6px}
-.tab-badge{display:inline-block;vertical-align:middle;margin-left:4px;padding:2px 7px;border-radius:999px;font-size:10.5px;
-  font-weight:700;letter-spacing:.02em;background:var(--warn);color:var(--surface)}
-.zws-hinweis{margin-bottom:16px}
-.zws-hinweis ol{margin:8px 0 10px;padding-left:20px;display:grid;gap:4px}
-.zws-hinweis .btn{margin-top:2px}
 .bs-unlesbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
 .bs-unlesbar img{max-width:100%;image-rendering:pixelated;border:1px solid var(--border);background:#fff}
 .bs-unlesbar-felder{display:flex;gap:6px;flex-wrap:wrap}
@@ -313,8 +308,40 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-note{font-size:12.5px;color:var(--ink-dim);padding:12px 18px 10px;margin:0}
 .bs-gew-titel{font-weight:600;font-size:13px}
 .bs-gew-liste{display:grid;gap:6px}
-.bs-settings-grid label.bs-gew-zeile{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;font-weight:400;
+.bs-gew-zeile{display:grid;grid-template-columns:1fr auto auto 112px;gap:8px;align-items:center;font-size:13px;font-weight:400;
   padding:6px 0;border-bottom:1px solid var(--border)}
+.bs-gew-zeile.kopf{font-size:11.5px;color:var(--ink-dim);padding:0;border:0}
+.bs-settings-grid label.bs-ko{display:flex;flex-direction:row;align-items:center;gap:5px;font-weight:400;font-size:12px;color:var(--ink-dim)}
+.bs-ko span{width:34px;text-align:right}
+.bs-ko input{width:62px}
+.bs-quoten{display:flex;gap:14px 28px;flex-wrap:wrap}
+.bs-optional{font-size:12px;font-weight:500;color:var(--ink-dim);border:1px solid var(--border-strong);border-radius:999px;padding:1px 7px;vertical-align:middle}
+.hl-einst{padding:0 18px 6px}
+.hl-einst .bs-settings{margin-top:4px}
+.hl-zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:8px 18px 12px}
+.hl-zahl{border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:var(--surface-2);font-size:12.5px;color:var(--ink-dim)}
+.hl-zahl b{display:block;font-size:19px;font-weight:700;color:var(--ink);margin:1px 0}
+.hl-breit{grid-column:1/-1;margin:0}
+.hl-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:0 18px 12px}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:9px;overflow:hidden}
+.seg[hidden]{display:none}
+.seg button{border:0;background:var(--surface);padding:8px 11px;font-size:13px;cursor:pointer;color:var(--ink);font-family:inherit}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button small{color:var(--ink-dim);font-size:11.5px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg button[aria-pressed="true"] small{color:inherit;opacity:.8}
+.hl-suche{flex:1 1 200px;min-width:0;padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface);font-size:14px;color:var(--ink)}
+.hl-scroll{max-height:72vh;overflow:auto}
+.hl-table thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
+.bs-table th button.sort{all:unset;cursor:pointer;display:inline-flex;flex-direction:column;align-items:inherit;font-weight:600}
+.bs-table th.krit button.sort{align-items:flex-end}
+.bs-table th button.sort:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bs-table th button.sort small{font-weight:400;font-size:11px;color:var(--ink-dim)}
+.bs-table th .pfeil{font-size:10px;opacity:.35}
+.bs-table th.aktiv .pfeil{opacity:1;color:var(--accent)}
+.hl-ko{display:block;font-size:11.5px;color:var(--warn);margin-top:2px}
+.bs-table td.hl-ko-zelle{color:var(--warn);font-weight:600}
+@media print{.hl-einst,.hl-filter,.bs-steps,.bs-table th .pfeil{display:none}.hl-scroll{max-height:none;overflow:visible}}
 .bs-gew-zeile b{font-weight:600}
 .bs-gew-zeile .sp{font-size:11.5px;color:var(--ink-dim)}
 .bs-gew-zeile .sp.fehlt{color:var(--warn)}
@@ -862,7 +889,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
       </a>
       <a class="home-card" href="#besamung">
         <span class="home-card-icon">🐄</span>
-        <span class="home-card-text"><b>Holstein oder British Blue</b><small id="homeHerde">Welche Kühe bekommen Holstein?</small></span>
+        <span class="home-card-text"><b>Holstein oder Fleischrasse</b><small id="homeHerde">Welche Kühe bekommen Holstein?</small></span>
         <span class="home-card-pfeil">›</span>
       </a>
     </div>
@@ -1148,7 +1175,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
       <div>
         <div class="kicker">Poolehof</div>
         <h1>Zuchtplanung</h1>
-        <p class="sub">Bullen aus den Katalogen von WWS, RBW, Prismagen, Semex und CRI Genetics finden – und entscheiden, welche Kühe Holstein und welche British Blue bekommen.</p>
+        <p class="sub">Bullen aus den Katalogen von WWS, RBW, Prismagen, Semex und CRI Genetics finden – und entscheiden, welche Tiere Holstein und welche Fleischrasse bekommen.</p>
       </div>
     </div>
     <div class="top-actions" id="bullenActions">
@@ -1160,13 +1187,13 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     </div>
   </header>
 
-  <!-- Zwei klar getrennte Werkzeuge: Bullensuche und Holstein/British-Blue-Entscheidung -->
+  <!-- Zwei klar getrennte Werkzeuge: Bullensuche und Holstein/Fleischrasse-Entscheidung -->
   <nav class="tabs" role="tablist" aria-label="Werkzeug wählen">
     <button class="tab" role="tab" data-tab="bullen" id="tabBtnBullen" aria-controls="tabBullen">
       <span class="tab-icon">🐂</span><span><b>Bullensuche</b><small>Bullen aus 5 Katalogen filtern</small></span>
     </button>
     <button class="tab" role="tab" data-tab="besamung" id="tabBtnBesamung" aria-controls="tabBesamung">
-      <span class="tab-icon">🐄</span><span><b>Holstein oder British Blue <span class="tab-badge" id="tabBadge" hidden>Update fällig</span></b><small>Welche Kühe bekommen Holstein?</small></span>
+      <span class="tab-icon">🐄</span><span><b>Holstein oder Fleischrasse</b><small>Welche Tiere bekommen Holstein?</small></span>
     </button>
   </nav>
 
@@ -1227,42 +1254,29 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
   </footer>
   </div><!-- /tabBullen -->
 
-  <!-- ===================== Holstein oder British Blue ===================== -->
+  <!-- ===================== Holstein oder Fleischrasse ===================== -->
   <div id="tabBesamung" role="tabpanel" aria-labelledby="tabBtnBesamung" hidden>
-    <!-- Erinnerung nach jeder neuen Zuchtwertschätzung (April/August/Dezember) -->
-    <div id="zwsHinweis" hidden></div>
-
     <div class="bs-steps">
-      <!-- Schritt 1: Herdenliste aus Netrind -->
+      <!-- Schritt 1: Liste mit den amerikanischen Zuchtwerten -->
       <section class="panel bs-card" id="herdeKarte">
         <div class="bs-step-head">
           <span class="bs-num">1</span>
           <div>
-            <h2>Herdenliste aus Netrind</h2>
-            <p class="bs-help">Nur nötig nach jeder Zuchtwertschätzung (3× im Jahr: April, August, Dezember) – die Seite erinnert dich dann automatisch. Bis dahin bleibt die Liste hier gespeichert.</p>
+            <h2>Zuchtwerte der Herde (amerikanisch)</h2>
+            <p class="bs-help">Liste mit allen Tieren und den amerikanischen Zuchtwerten (PTAM, SCS, DPR, PTAT …), am besten als Excel. Nur nötig, wenn es neue Zuchtwerte gibt – bis dahin bleibt die Liste hier gespeichert.</p>
           </div>
         </div>
         <div id="herdeStatus" class="bs-status"></div>
         <div id="hofSpeicher" class="bs-hof" hidden></div>
         <label class="bs-drop" id="herdeDrop">
-          <input type="file" id="herdeFile" accept=".pdf,.csv,.txt,.xlsx,.xls" hidden>
+          <input type="file" id="herdeFile" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden>
           <span class="bs-drop-icon">📄</span>
           <span>
-            <b id="herdeDropTitel">Netrind-Liste hier hineinziehen</b>
-            <span class="bs-drop-sub">oder klicken und Datei auswählen · PDF, Excel oder CSV aus Netrind · die alte Liste wird automatisch ersetzt</span>
+            <b id="herdeDropTitel">Zuchtwert-Liste hier hineinziehen</b>
+            <span class="bs-drop-sub">oder klicken und Datei auswählen · Excel, CSV oder PDF · die alte Liste wird automatisch ersetzt</span>
           </span>
         </label>
         <div id="herdeErsetzt" class="bs-status ok" hidden></div>
-        <details class="bs-anleitung" id="herdeAnleitung">
-          <summary>Anleitung: Liste aus Netrind holen (ca. 1 Minute)</summary>
-          <ol>
-            <li><a href="https://www.netrind.de/" target="_blank" rel="noopener">netrind.de ↗</a> öffnen und mit Betriebsnummer + PIN anmelden.</li>
-            <li>Die Stall-Liste <b>„Zuchtwerte wbl“</b> bzw. <b>„Genomische Zuchtwerte wbl“</b> öffnen. Kälber dürfen mit drin sein.</li>
-            <li>Oben links in der Tabelle das Häkchen <b>„alle auswählen“</b> setzen.</li>
-            <li>Oben auf das <b>Drucker-Symbol</b> klicken – es sitzt neben „Buchen“, links von „ZWS“. Netrind erstellt eine <b>PDF</b> zum Herunterladen.</li>
-            <li>Die PDF hier oben ins Feld <b>hineinziehen</b> (oder anklicken und die Datei aus „Downloads“ wählen) – fertig. Die alte Liste wird automatisch gelöscht und ersetzt. Alle Spalten der PDF werden übernommen. Wichtig: In der Netrind-Liste muss die Spalte <b>Stärke</b> eingeblendet sein.</li>
-          </ol>
-        </details>
         <div class="bs-actions">
           <button class="btn ghost small" id="herdeLoeschen" type="button" hidden>Gespeicherte Liste entfernen</button>
         </div>
@@ -1270,13 +1284,13 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         <p class="bs-privacy">🔒 Die Kuhdaten werden schon auf diesem Gerät mit dem Hof-Passwort verschlüsselt und nur verschlüsselt im Hof-Speicher abgelegt – ohne Passwort kann sie niemand lesen. Ohne Verbindung bleiben sie nur auf diesem Gerät.</p>
       </section>
 
-      <!-- Schritt 2: Lely-Liste einfügen -->
+      <!-- Schritt 2 (optional): Lely-Liste – zeigt nur die Kühe, die gerade besamt werden -->
       <section class="panel bs-card">
         <div class="bs-step-head">
           <span class="bs-num">2</span>
           <div>
-            <h2>Kühe zum Besamen: Liste aus Lely</h2>
-            <p class="bs-help">In Lely Horizon die Liste „Offene Kühe Reproduktion“ öffnen, mit dem <b>Snipping-Tool</b> (Windows + Umschalt + S) einen Ausschnitt mit den Spalten <b>Kuhnummer</b> und <b>Lebensnummer</b> machen und hier <b>Strg + V</b> drücken. Die App liest Kuhnummer und Ohrmarke selbst ab (direkt auf dem Gerät). Passt nicht alles auf ein Bild: einfach weitere Screenshots einfügen – sie werden ergänzt.</p>
+            <h2>Kühe zum Besamen aus Lely <small class="bs-optional">optional</small></h2>
+            <p class="bs-help">Zeigt nur die Kühe, die gerade dran sind – mit der Einteilung aus der Herdenliste unten. In Lely Horizon die Liste „Offene Kühe Reproduktion“ öffnen, mit dem <b>Snipping-Tool</b> (Windows + Umschalt + S) einen Ausschnitt mit <b>Kuhnummer</b> und <b>Lebensnummer</b> machen und hier <b>Strg + V</b> drücken. Weitere Screenshots werden ergänzt.</p>
           </div>
         </div>
         <label class="bs-drop" id="lelyDrop">
@@ -1294,30 +1308,13 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         </div>
         <div id="lelyUnlesbar" hidden></div>
         <div id="lelyGespeichert" class="lely-gespeichert" hidden></div>
-        <details class="bs-settings" id="bsEinstellungen">
-          <summary><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
-          <div class="bs-settings-grid">
-            <label>Holstein-Anteil (pro eingefügter Liste)
-              <span class="bs-inline"><input type="number" id="quoteInput" min="5" max="95" step="1" value="25"> %</span>
-            </label>
-            <div>
-              <div class="bs-gew-titel">Wie viel zählt was?</div>
-              <p class="bs-help" style="margin:2px 0 8px">Dieselben Kriterien wie in der Bullensuche – hier aber als Anteil am Gesamturteil. Höhere Zuchtwerte sind immer besser (bei RZS heißt über 100: weniger Zellen).</p>
-              <div id="gewichtListe" class="bs-gew-liste"></div>
-              <div class="bs-gew-fuss">
-                <span id="gewichtSumme"></span>
-                <button class="btn ghost small" type="button" id="gewichtReset">Standard (Milch 40 · Zellzahl 20 · Strichlänge 10 · Melkbarkeit 10 · Fruchtbarkeit 10 · Stärke 10)</button>
-              </div>
-            </div>
-          </div>
-        </details>
       </section>
     </div>
 
-    <!-- Ergebnis -->
+    <!-- Ergebnis für die Lely-Liste -->
     <section class="panel bs-result" id="bsResult" hidden>
       <div class="bs-result-head">
-        <h2>Ergebnis</h2>
+        <h2>Kühe zum Besamen</h2>
         <button class="btn small" type="button" onclick="window.print()">Drucken</button>
       </div>
       <div id="bsSummary" class="bs-summary"></div>
@@ -1329,7 +1326,55 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <tbody id="bsBody"></tbody>
         </table>
       </div>
-      <p class="bs-note"><b>Nur zur Orientierung.</b> „Grenzfall“ und Kühe mit sehr hoher Leistung trotz schwacher Zuchtwerte im Lely prüfen und selbst entscheiden.</p>
+      <p class="bs-note"><b>Nur zur Orientierung.</b> Im Zweifel im Lely prüfen und selbst entscheiden.</p>
+    </section>
+
+    <!-- Ganze Herde: Index + Einteilung Holstein / Fleischrasse -->
+    <section class="panel bs-result" id="hlListe" hidden>
+      <div class="bs-result-head">
+        <h2>Herdenliste: Holstein oder Fleischrasse</h2>
+        <button class="btn small" type="button" onclick="window.print()">Drucken</button>
+      </div>
+      <div class="hl-einst">
+        <details class="bs-settings" id="bsEinstellungen">
+          <summary><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
+          <div class="bs-settings-grid">
+            <div class="bs-quoten">
+              <label>Holstein bei melkenden Kühen
+                <span class="bs-inline"><input type="number" id="quoteMelkend" min="0" max="100" step="1" inputmode="numeric" value="25"> %</span>
+                <small>die besten Kühe mit Laktation ≥ 1</small>
+              </label>
+              <label>Holstein insgesamt
+                <span class="bs-inline"><input type="number" id="quoteGesamt" min="0" max="100" step="1" inputmode="numeric" value="40"> %</span>
+                <small>aller Tiere – den Rest bekommt das beste Jungvieh</small>
+              </label>
+            </div>
+            <div>
+              <div class="bs-gew-titel">Index: wie viel zählt was?</div>
+              <p class="bs-help" style="margin:2px 0 8px">Anteil am Index in Prozent (0 = zählt nicht). <b>KO-Grenze:</b> liegt ein Tier darunter (bei SCS darüber), bekommt es nie Holstein – leer = kein KO.</p>
+              <div id="gewichtListe" class="bs-gew-liste"></div>
+              <div class="bs-gew-fuss">
+                <span id="gewichtSumme"></span>
+                <button class="btn ghost small" type="button" id="gewichtReset">Standard (PTAM 65 · SCS 15 · DPR 10 · PTAT 10, KO PTAT unter 0 · melkend 25 % · gesamt 40 %)</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div id="hlZahlen" class="hl-zahlen"></div>
+      <div class="hl-filter" id="hlFilter">
+        <div class="seg" id="hlRec" role="group" aria-label="Empfehlung"></div>
+        <div class="seg" id="hlGruppe" role="group" aria-label="Gruppe"></div>
+        <input type="search" id="hlSuche" class="hl-suche" placeholder="Suchen: Stall-Nr., Ohrmarke, Vater …" aria-label="Tier suchen">
+        <span id="hlAnzahl" class="bs-erkannt"></span>
+      </div>
+      <div class="table-scroll hl-scroll">
+        <table class="bs-table hl-table">
+          <thead><tr id="hlKopf"></tr></thead>
+          <tbody id="hlBody"></tbody>
+        </table>
+      </div>
+      <p class="bs-note">Spaltenkopf anklicken = danach sortieren (nochmal = umdrehen). <b>Nur zur Orientierung</b> – Kalbe-Spitzen (viele Kälber im gleichen Zeitraum) sind noch nicht berücksichtigt.</p>
     </section>
   </div><!-- /tabBesamung -->
 </div>
@@ -1911,9 +1956,6 @@ async function loadData(){
       `Konnte Daten von ${failed.join(", ")} nicht laden – Rest wird trotzdem angezeigt.`;
   }
   renderAll();
-  // Der Holstein/British-Blue-Teil liest aus den Bullendaten das Datum der
-  // letzten Zuchtwertschätzung (für die Update-Erinnerung)
-  document.dispatchEvent(new Event("bullen-geladen"));
 }
 
 document.getElementById("searchBox").addEventListener("input", e=>{ state.search = e.target.value; renderTable(); });
@@ -1951,7 +1993,7 @@ loadData();
 
 <script>
 // ======================================================================
-// Tabs: Bullensuche  |  Holstein oder British Blue
+// Tabs: Bullensuche  |  Holstein oder Fleischrasse
 // ======================================================================
 const TAB_KEY = "poolehof-tab-v1";   // zuletzt offener Bereich der Zuchtplanung (bullen/besamung)
 
@@ -2444,94 +2486,56 @@ navigiere(location.hash.slice(1) || "start");
 renderZurueck();
 
 // ======================================================================
-// Holstein oder British Blue
+// Holstein oder Fleischrasse
 //
-// Ablauf: Netrind-Liste (Zuchtwerte der eigenen Herde) wird einmal
-// hochgeladen und im Browser gespeichert. Pro Besamungsrunde wird die
-// Lely-Liste "Offene Kühe Reproduktion" hineinkopiert; daraus werden die
-// Ohrmarken gefischt und jede Kuh gegen die GANZE Herde eingestuft:
-// die besten x % (Standard 25 %) bekommen Holstein, der Rest British Blue.
-// Die Kuhdaten verlassen dabei nie diesen Browser.
+// Ablauf: Die Liste mit den amerikanischen Zuchtwerten der ganzen Herde
+// (PTAM, SCS, DPR, PTAT …) wird einmal hochgeladen und verschlüsselt im
+// Hof-Speicher abgelegt. Jedes Tier bekommt einen Index (gewichtete
+// Zuchtwerte, relativ zur eigenen Herde). Dann wird die ganze Herde
+// eingeteilt: von den melkenden Kühen (Laktation ≥ 1) bekommen die besten
+// 25 % Holstein, insgesamt sollen 40 % aller Tiere Holstein bekommen – die
+// übrigen Holstein-Plätze gehen an das beste Jungvieh. Ein KO-Kriterium
+// (Standard: PTAT unter 0) heißt: nie Holstein. Alles ist änderbar.
 // ======================================================================
 const HERDE_KEY = "poolehof-herde-v1";
 const BS_SETTINGS_KEY = "poolehof-besamung-einstellungen-v1";
-// Die Holstein-Zuchtwertschätzung des vit erscheint 3× im Jahr, jeweils Anfang
-// April, August und Dezember (2026 z.B. die April-Schätzung am 08.04.). Ab dem
-// 10. dieser Monate gilt eine VORHER hochgeladene Netrind-Liste als veraltet –
-// dann erscheint die Erinnerung mit Anleitung. Wer am/nach dem Stichtag
-// hochlädt, hat die neuen Werte und wird bis zur nächsten Schätzung in Ruhe gelassen.
-const ZWS_MONATE = [3, 7, 11];      // April, August, Dezember (JS-Monate zählen ab 0)
-const ZWS_TAG = 10;
-const MONATSNAMEN = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-function zwsStichtage(jahr){ return ZWS_MONATE.map(m => new Date(jahr, m, ZWS_TAG)); }
-function letzterKalenderStichtag(jetzt = new Date()){
-  const kandidaten = [...zwsStichtage(jetzt.getFullYear() - 1), ...zwsStichtage(jetzt.getFullYear())];
-  return kandidaten.filter(d => d <= jetzt).pop();
-}
+let herde = ladeHerde();            // {datei, hochgeladen, header, rows, mapping:{ohr, stall, lakt, …, ptam, scs, …}, kuhnummern, einstellungen}
 
-// Das ECHTE Datum der letzten deutschen Zuchtwertschätzung steht in den
-// RBW-Bullendaten (jeder Bulle hat z.B. zws_datum "2026-08-11"). Die werden
-// jeden Montag neu abgerufen – so kommt die Erinnerung spätestens eine Woche
-// nach der tatsächlichen Schätzung statt nach einem festen Kalendertag.
-function zwsDatumAusBullen(){
-  if (typeof state === "undefined" || !state.bulls) return null;
-  const zaehler = {};
-  state.bulls.forEach(b => {
-    if (b.firma === "RBW" && b.rzg != null && /^\d{4}-\d{2}-\d{2}$/.test(b.zws_datum || ""))
-      zaehler[b.zws_datum] = (zaehler[b.zws_datum] || 0) + 1;
-  });
-  // Datum, das bei vielen Bullen steht (einzelne Ausreißer ignorieren)
-  const daten = Object.keys(zaehler).filter(d => zaehler[d] >= 5).sort();
-  if (!daten.length) return null;
-  const d = new Date(daten[daten.length - 1] + "T00:00:00");
-  return d <= new Date() ? d : null;
-}
+// Spaltenname vereinfachen: "PI_PTAM" → "ptam", "NM$" → "nm", "HHP $" → "hhp"
+function spaltenKern(h){ return String(h || "").toLowerCase().replace(/^\s*(pi|us|usa|cdcb)[\s_\-]+/, "").replace(/[^a-z0-9äöü]/g, ""); }
+const kernIst = (...namen) => h => (/%/.test(h) ? 0 : (namen.includes(spaltenKern(h)) ? 3 : 0));
 
-const TAG_MS = 86400000;
-function letzterZwsStichtag(jetzt = new Date()){
-  const kalender = letzterKalenderStichtag(jetzt);
-  const echt = zwsDatumAusBullen();
-  if (!echt) return kalender;                                   // keine Bullendaten → Kalender
-  if (echt >= kalender - 30 * TAG_MS) return echt;              // Bullendaten kennen die aktuelle Schätzung
-  // Bullendaten zeigen noch die vorige Schätzung: bis 14 Tage nach dem
-  // Kalendertermin auf den nächsten Abruf warten, danach (Abruf kaputt?)
-  // sicherheitshalber doch nach Kalender erinnern.
-  return (jetzt - kalender > 14 * TAG_MS) ? kalender : echt;
-}
-function naechsterZwsStichtag(jetzt = new Date()){
-  return [...zwsStichtage(jetzt.getFullYear()), ...zwsStichtage(jetzt.getFullYear() + 1)].find(d => d > jetzt);
-}
-function zwsName(d){ return `${MONATSNAMEN[d.getMonth()]} ${d.getFullYear()}`; }
-function herdeVeraltet(){
-  return !!herde && new Date(herde.hochgeladen) < letzterZwsStichtag();
-}
-const GRENZ_ANTEIL = 0.10;          // die nächsten ~10 % unter der Holstein-Grenze = "Grenzfall, im Lely prüfen"
-
-let herde = ladeHerde();            // {datei, hochgeladen, header, rows, mapping:{ohr,rzg,milch,name}}
-// Kriterien für die Kühe – dieselben wie in der Bullensuche, aber gewichtet
-// (Prozent am Gesamturteil) statt mit Mindestwerten. Alle Werte: höher = besser
-// (auch RZS: über 100 = weniger Zellen). "erkenne" bewertet, wie gut ein
-// Spaltenname der Netrind-Liste passt (0 = gar nicht).
+// Amerikanische Zuchtwerte. standard = Anteil am Index in %, ko = Standard-KO-Grenze
+// (null = keine). niedrigBesser: kleiner = besser (SCS: weniger Zellen).
 const KUH_KRITERIEN = [
-  {id: "milch",   label: "Milchmenge",                 netrind: "M-kg",   standard: 40,
-   erkenne: h => /^\s*m[\s.\-]*kg\s*$/i.test(h) ? 3 : (/milch/i.test(h) ? 1 : 0)},
-  {id: "rzs",     label: "Zellzahl / Eutergesundheit", netrind: "RZS",    standard: 20,
-   erkenne: h => /^\s*rzs\s*$/i.test(h) ? 3 : (/zellz|euterges/i.test(h) ? 1 : 0)},
-  {id: "stl",     label: "Strichlänge",                netrind: "stl",    standard: 10,
-   erkenne: h => /^\s*stl\s*$/i.test(h) ? 3 : (/strichl/i.test(h) ? 2 : 0)},
-  {id: "rzd",     label: "Melkbarkeit",                netrind: "RZD",    standard: 10,
-   erkenne: h => /^\s*rzd\s*$/i.test(h) ? 3 : (/melkbar/i.test(h) ? 1 : 0)},
-  {id: "rzr",     label: "Töchterfruchtbarkeit",       netrind: "RZR",    standard: 10,
-   erkenne: h => /^\s*rzr\s*$/i.test(h) ? 3 : (/fruchtb/i.test(h) ? 1 : 0)},
-  // Stärke: lineares Merkmal, in Netrind meist als Kürzel "stä" (wie "stl" für Strichlänge)
-  {id: "sta",     label: "Stärke",                     netrind: "stä",    standard: 10,
-   erkenne: h => /^\s*st(ä|ae|a)\.?\s*$/i.test(h) ? 3 : (/st(ä|ae)rke/i.test(h) ? 2 : 0)},
+  {id: "ptam", label: "Milch",               kurz: "PTAM", standard: 65, ko: null, erkenne: kernIst("ptam")},
+  {id: "scs",  label: "Zellzahl",            kurz: "SCS",  standard: 15, ko: null, niedrigBesser: true, erkenne: kernIst("scs")},
+  {id: "dpr",  label: "Fruchtbarkeit",       kurz: "DPR",  standard: 10, ko: null, erkenne: kernIst("dpr")},
+  {id: "ptat", label: "Exterieur",           kurz: "PTAT", standard: 10, ko: 0,    erkenne: kernIst("ptat")},
+  {id: "nm",   label: "Net Merit",           kurz: "NM$",  standard: 0,  ko: null, erkenne: kernIst("nm", "netmerit")},
+  {id: "tpi",  label: "Gesamtzuchtwert",     kurz: "TPI",  standard: 0,  ko: null, erkenne: kernIst("tpi")},
+  {id: "ptaf", label: "Fett",                kurz: "PTAF", standard: 0,  ko: null, erkenne: kernIst("ptaf")},
+  {id: "ptap", label: "Eiweiß",              kurz: "PTAP", standard: 0,  ko: null, erkenne: kernIst("ptap")},
+  {id: "pl",   label: "Nutzungsdauer",       kurz: "PL",   standard: 0,  ko: null, erkenne: kernIst("pl")},
+  {id: "fi",   label: "Fruchtbarkeitsindex", kurz: "FI",   standard: 0,  ko: null, erkenne: kernIst("fi")},
+  {id: "hhp",  label: "Herdengesundheit",    kurz: "HHP$", standard: 0,  ko: null, erkenne: kernIst("hhp")},
+];
+// Weitere Spalten – nur zum Anzeigen, Suchen und Sortieren (Laktation entscheidet melkend/Jungvieh)
+const INFO_SPALTEN = [
+  {id: "stall",  label: "Stall-Nr.",   erkenne: h => /^\s*stall\s*$|^\s*(stall|kuh)\s*-?\s*n(umme)?r\.?\s*$|^\s*halsband/i.test(h) ? 3 : 0},
+  {id: "lakt",   label: "Laktation",   erkenne: h => /^\s*lakt|laktation|^\s*lak\.?\s*$/i.test(h) && !/tag|dauer|leist|beginn/i.test(h) ? 3 : 0},
+  {id: "geburt", label: "Geburt",      erkenne: h => /geburt|geb\.?\s*dat|^\s*geb\.?\s*$|birth/i.test(h) ? 3 : 0},
+  {id: "vater",  label: "Vater",       erkenne: h => /^\s*(vater|sire)/i.test(h) ? 3 : 0},
+  {id: "mv",     label: "Muttervater", erkenne: h => /^\s*(mv|mgs)|mutterv/i.test(h) ? 3 : 0},
+  {id: "grp",    label: "Gruppe",      erkenne: h => /^\s*(grp|gruppe)\.?\s*$/i.test(h) ? 3 : 0},
 ];
 const STANDARD_GEWICHTE = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.standard]));
+const STANDARD_KO = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.ko]));
+const STANDARD_QUOTEN = {melkend: 25, gesamt: 40};
 
-const BS_VERSION = 2;               // v2: ohne RZG, mit Stärke
-let bsSettings = ladeBsSettings();  // {v, quote, gewichte:{milch, rzs, …}, stand}
+const BS_VERSION = 3;               // v3: amerikanische Zuchtwerte, Quoten melkend/gesamt, KO-Grenzen
+let bsSettings = ladeBsSettings();  // {v, quoteMelkend, quoteGesamt, gewichte:{ptam, …}, ko:{ptat: 0, …}, stand}
 
 function ladeHerde(){
   try { const raw = localStorage.getItem(HERDE_KEY); return raw ? JSON.parse(raw) : null; }
@@ -2547,16 +2551,22 @@ function speichereHerde(){
     return false;
   }
 }
-// Einstellungen (Holstein-Anteil + Gewichtung) bleiben dauerhaft: im Browser UND verschlüsselt
-// im Hof-Speicher (zusammen mit der Netrind-Liste) – damit gelten sie auf allen Geräten
+// Einstellungen (Holstein-Anteile, Gewichtung, KO-Grenzen) bleiben dauerhaft: im Browser UND
+// verschlüsselt im Hof-Speicher (zusammen mit der Liste) – damit gelten sie auf allen Geräten
 // und auch nach dem Hochladen einer neuen Liste.
 function bsSettingsBereinigen(g){
   g = g || {};
-  const neu = {v: BS_VERSION, quote: Math.min(95, Math.max(5, parseInt(g.quote, 10) || 25)), stand: g.stand || null, gewichte: {...STANDARD_GEWICHTE}};
-  // ältere Fassung (mit RZG) → neue Standardwerte, eigene Werte erst ab v2 übernehmen
-  if (g.v === BS_VERSION && g.gewichte) KUH_KRITERIEN.forEach(k => {
-    const w = parseFloat(g.gewichte[k.id]);
+  const aktuell = g.v === BS_VERSION;   // ältere Fassung (deutsche Zuchtwerte) → neue Standardwerte
+  const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
+               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null};
+  if (!aktuell) return neu;
+  const anteil = (v, std) => { const n = parseInt(v, 10); return isNaN(n) ? std : Math.min(100, Math.max(0, n)); };
+  neu.quoteMelkend = anteil(g.quoteMelkend, neu.quoteMelkend);
+  neu.quoteGesamt = anteil(g.quoteGesamt, neu.quoteGesamt);
+  KUH_KRITERIEN.forEach(k => {
+    const w = parseFloat(g.gewichte && g.gewichte[k.id]);
     if (!isNaN(w)) neu.gewichte[k.id] = Math.max(0, Math.min(100, w));
+    if (g.ko && k.id in g.ko){ const v = parseFloat(g.ko[k.id]); neu.ko[k.id] = isNaN(v) ? null : v; }
   });
   return neu;
 }
@@ -2570,7 +2580,7 @@ function speichereBsSettings(){
   bsSettings.stand = new Date().toISOString();
   try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
   if (herde){
-    herde.einstellungen = {v: bsSettings.v, quote: bsSettings.quote, gewichte: {...bsSettings.gewichte}, stand: bsSettings.stand};
+    herde.einstellungen = JSON.parse(JSON.stringify(bsSettings));
     speichereHerde();
     clearTimeout(bsSettingsTimer);
     bsSettingsTimer = setTimeout(() => { if (typeof hsSpeichern === "function") hsSpeichern(); }, 1200);   // für alle Geräte sichern
@@ -2589,9 +2599,14 @@ function bsSettingsAusHerde(){
   if (fern <= hier) return false;
   bsSettings = bsSettingsBereinigen(herde.einstellungen);
   try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
-  const q = document.getElementById("quoteInput"); if (q) q.value = bsSettings.quote;
+  zeigeQuoten();
   if (document.getElementById("gewichtListe")) renderGewichte();
   return true;
+}
+function zeigeQuoten(){
+  const m = document.getElementById("quoteMelkend"), g = document.getElementById("quoteGesamt");
+  if (m) m.value = bsSettings.quoteMelkend;
+  if (g) g.value = bsSettings.quoteGesamt;
 }
 bsSettingsAusHerde();
 
@@ -2846,10 +2861,14 @@ async function leseTabelle(file){
   if (/\.pdf$/i.test(file.name)) return lesePDF(buf);
   if (/\.xlsx?$/i.test(file.name)){
     const XLSX = await ladeSheetJS();
-    const wb = XLSX.read(buf, {type: "array"});
+    const wb = XLSX.read(buf, {type: "array", cellDates: true});
     const ws = wb.Sheets[wb.SheetNames[0]];
-    return XLSX.utils.sheet_to_json(ws, {header: 1, raw: false, defval: ""})
-      .map(r => r.map(c => String(c).trim())).filter(r => r.some(c => c !== ""));
+    // Zahlen roh lesen (formatierte Texte wie "1,153" wären mehrdeutig) und deutsch schreiben,
+    // Datumszellen als TT.MM.JJJJ
+    const zelle = c => c instanceof Date ? new Date(Math.round(c.getTime() / 86400000) * 86400000).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC"})
+      : typeof c === "number" ? String(c).replace(".", ",") : String(c).trim();
+    return XLSX.utils.sheet_to_json(ws, {header: 1, raw: true, defval: ""})
+      .map(r => r.map(zelle)).filter(r => r.some(c => c !== ""));
   }
   return parseCSV(dekodiere(buf));
 }
@@ -2859,19 +2878,17 @@ function zahl(v){
   let s = String(v ?? "").trim().replace(/\s/g, "").replace(/^\+/, "");
   if (!s || s === "-" || s === "–") return null;
   if (/,\d+$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");   // 1.153 = Tausender, 0.530 nicht
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
 
 // --- Spalten automatisch erkennen ------------------------------------
-// Netrind-Exporte haben oft Titelzeilen über der eigentlichen Kopfzeile.
-// Kopfzeile = erste Zeile mit einer Ohrmarken-/Lebensnummer-Spalte.
-const RX_OHR = /ohrmarke|lebens-?n(umme)?r|\blom\b|ohrm|tier-?n(umme)?r/i;
+// Kopfzeile = erste Zeile mit einer Ohrmarken-Spalte (darüber kann Titeltext stehen).
+const RX_OHR = /ohrmarke|lebens-?n(umme)?r|\blom\b|ohrm|tier-?n(umme)?r|^\s*ohr\s*$/i;
 
 function findeKopfzeile(rows){
-  // Bis Zeile 300 suchen: beim Einfügen der ganzen Netrind-Seite steht vor der
-  // Tabelle noch Menütext (Startseite, Hilfe, Abmelden …)
+  // Bis Zeile 300 suchen: über der Tabelle kann noch Titel-/Menütext stehen
   for (let i = 0; i < Math.min(rows.length, 300); i++){
     if (rows[i].some(c => RX_OHR.test(c))) return i;
   }
@@ -2896,56 +2913,61 @@ function erkenneSpalten(header, rows){
     return bi;
   };
   const ohr = besteSpalte((h, i) => (RX_OHR.test(h) ? 2 : 0) + anteil(i, v => ohrKey(v) !== null));
-  const name = besteSpalte(h => /^\s*(tier)?name\s*$/i.test(h) ? 2 : (/name/i.test(h) ? 1 : 0));
+  const name = besteSpalte(h => /vater|mv|mutter|sire/i.test(h) ? 0 : (/^\s*(tier)?name\s*$/i.test(h) ? 2 : (/name/i.test(h) ? 1 : 0)));
   const mapping = {ohr, name};
-  for (const k of KUH_KRITERIEN){
-    mapping[k.id] = besteSpalte((h, i) => {
-      let s = k.erkenne(h);
-      if (!s) return 0;
-      // "RZG Sicherheit", "Milch Fett %" o.ä. sind nicht der Zuchtwert selbst
-      if (s < 3 && /sich|%|rang|b-?wert|fett|eiw/i.test(h)) s -= 2;
-      return s + anteil(i, v => zahl(v) !== null);
-    });
+  for (const k of [...KUH_KRITERIEN, ...INFO_SPALTEN]){
+    mapping[k.id] = besteSpalte((h, i) => { const s = k.erkenne(h); return s ? s + anteil(i, v => zahl(v) !== null) : 0; });
   }
   return mapping;
 }
 
-// Ältere gespeicherte Listen kannten nur RZG + Milch: fehlende Kriterien-
-// Spalten aus der gespeicherten Kopfzeile nachträglich erkennen.
+// Gespeicherte Listen um neu hinzugekommene Spalten-Arten ergänzen
 function ergaenzeMapping(h){
   if (!h) return;
-  const fehlt = KUH_KRITERIEN.filter(k => !(k.id in h.mapping));
+  const fehlt = [...KUH_KRITERIEN, ...INFO_SPALTEN].filter(k => !(k.id in h.mapping));
   if (!fehlt.length) return;
   const neu = erkenneSpalten(h.header, h.rows);
   fehlt.forEach(k => h.mapping[k.id] = neu[k.id]);
 }
 
-// --- Herde: Index berechnen + Platz in der Herde -----------------------
+// --- Herde: Index berechnen + einteilen ----------------------------------
 function herdenTiere(){
   if (!herde) return [];
   const m = herde.mapping;
-  const zelle = (r, i) => (i >= 0 && i !== undefined ? r[i] : "");
+  const zelle = (r, i) => (i >= 0 && i !== undefined ? String(r[i] ?? "").trim() : "");
+  const gesehen = new Set();
   return herde.rows.map(r => ({
     key: ohrKey(zelle(r, m.ohr)),
-    name: zelle(r, m.name) || "",
+    name: zelle(r, m.name),
+    info: Object.fromEntries(INFO_SPALTEN.map(s => [s.id, zelle(r, m[s.id])])),
+    lakt: m.lakt >= 0 ? (zahl(zelle(r, m.lakt)) ?? 0) : null,     // leer = noch nicht gekalbt
     werte: Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, m[k.id] >= 0 ? zahl(zelle(r, m[k.id])) : null])),
-  })).filter(t => t.key);
+  })).filter(t => t.key && !gesehen.has(t.key) && gesehen.add(t.key));
 }
+function hatSpalte(id){ return !!herde && herde.mapping[id] >= 0; }
+function koGrenze(k){ const v = bsSettings.ko[k.id]; return v === null || v === undefined || isNaN(v) ? null : v; }
 
-// Kriterien, die gerade zählen: Spalte vorhanden UND Gewicht > 0
+// Kriterien, die gerade in den Index eingehen: Spalte vorhanden UND Gewicht > 0
 function aktiveKriterien(){
   if (!herde) return [];
-  return KUH_KRITERIEN.filter(k => herde.mapping[k.id] >= 0 && (bsSettings.gewichte[k.id] || 0) > 0);
+  return KUH_KRITERIEN.filter(k => hatSpalte(k.id) && (bsSettings.gewichte[k.id] || 0) > 0);
+}
+// KO-Kriterien, die gerade gelten (auch mit Gewicht 0)
+function koKriterien(){ return KUH_KRITERIEN.filter(k => hatSpalte(k.id) && koGrenze(k) !== null); }
+function istKo(t, k){
+  const v = t.werte[k.id], g = koGrenze(k);
+  return v !== null && g !== null && (k.niedrigBesser ? v > g : v < g);
 }
 
-// Die Zuchtwerte haben völlig verschiedene Skalen (RZ ≈100, M-kg ≈±1000 kg).
+// Die Zuchtwerte haben völlig verschiedene Skalen (PTAM ≈ ±1000 lbs, SCS ≈ 3).
 // Deshalb wird jeder Wert erst relativ zur eigenen Herde ausgedrückt (Abstand
-// vom Herdenmittel in Standardabweichungen) und dann nach den Prozent-Anteilen
-// gewichtet. Fehlt einer Kuh ein Wert, zählen die übrigen anteilig mehr.
+// vom Herdenmittel in Standardabweichungen; bei SCS umgedreht, weil weniger
+// besser ist) und dann nach den Prozent-Anteilen gewichtet. Fehlt einem Tier
+// ein Wert, zählen die übrigen anteilig mehr.
 // Index = 100 + 12 × Ergebnis, also wie ein RZ: 100 = Herdenschnitt,
 // 112 = eine Standardabweichung besser.
 function bewerteHerde(tiere){
-  const krit = aktiveKriterien();
+  const krit = aktiveKriterien(), ko = koKriterien();
   const stat = {};
   for (const k of krit){
     const v = tiere.map(t => t.werte[k.id]).filter(x => x !== null);
@@ -2961,30 +2983,49 @@ function bewerteHerde(tiere){
       const v = t.werte[k.id];
       if (v === null || !stat[k.id]) continue;
       const g = bsSettings.gewichte[k.id];
-      summe += g * (v - stat[k.id].mw) / stat[k.id].sd;
+      summe += g * (v - stat[k.id].mw) / stat[k.id].sd * (k.niedrigBesser ? -1 : 1);
       gewicht += g;
     }
     if (!gewicht) continue;
     t.index = summe / gewicht;
     t.indexRZ = Math.round(100 + 12 * t.index);
+    t.ko = ko.filter(k => istKo(t, k));
     bewertet.push(t);
   }
   bewertet.sort((a, b) => b.index - a.index);
   bewertet.forEach((t, i) => { t.platz = i + 1; t.anteil = (i + 1) / bewertet.length; });
-  return new Map(bewertet.map(t => [t.key, t])).set("__n", bewertet.length);
+  return bewertet;
 }
 
-// Die Quote gilt INNERHALB der eingefügten Lely-Liste (z.B. 5 von 20), nicht
-// gegen die ganze Netrind-Liste: so ist egal, ob der Export auch Kälber oder
-// Jungrinder enthält (die genomisch oft höher stehen und sonst die Grenze
-// verschieben würden). Über viele Runden ergibt das ebenfalls ~25 % Holstein.
-function verteileEmpfehlung(gefunden){
-  const nHO = Math.max(1, Math.round(gefunden.length * bsSettings.quote / 100));
-  const nGrenz = Math.max(1, Math.round(gefunden.length * GRENZ_ANTEIL));
-  gefunden.forEach((z, i) => { z.rec = i < nHO ? "ho" : (i < nHO + nGrenz ? "grenz" : "bb"); });
-  return {nHO, nGrenz};
+// Ganze Herde einteilen. Melkend = Laktation ≥ 1. Die besten x % der melkenden
+// Kühe bekommen Holstein; insgesamt sollen y % aller Tiere Holstein bekommen –
+// die restlichen Holstein-Plätze bekommt das beste Jungvieh. Tiere mit KO
+// bekommen nie Holstein, ihr Platz geht an das nächstbeste Tier derselben Gruppe.
+// Ohne Laktations-Spalte gilt nur der Gesamt-Anteil.
+function einteilen(){
+  const tiere = bewerteHerde(herdenTiere());
+  const mitLakt = hatSpalte("lakt");
+  const gruppe = t => !mitLakt ? "alle" : (t.lakt >= 1 ? "melkend" : "jung");
+  tiere.forEach(t => { t.gruppe = gruppe(t); t.rec = "bb"; });
+  const vergib = (liste, anzahl) => {
+    let n = 0;
+    liste.forEach((t, i) => { t.platzGruppe = i + 1; t.nGruppe = liste.length; if (n < anzahl && !t.ko.length){ t.rec = "ho"; n++; } });
+    return n;
+  };
+  const zielGesamt = Math.round(tiere.length * bsSettings.quoteGesamt / 100);
+  const st = {n: tiere.length, zielGesamt, mitLakt, ko: tiere.filter(t => t.ko.length).length};
+  if (mitLakt){
+    const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
+    st.nMelk = melk.length; st.nJung = jung.length;
+    st.hoMelk = vergib(melk, Math.round(melk.length * bsSettings.quoteMelkend / 100));
+    st.hoJung = vergib(jung, Math.max(0, zielGesamt - st.hoMelk));
+    st.ho = st.hoMelk + st.hoJung;
+  } else {
+    st.ho = vergib(tiere, zielGesamt);
+  }
+  return {tiere, map: new Map(tiere.map(t => [t.key, t])), st};
 }
-const REC_TEXT = {ho: "Holstein", grenz: "Grenzfall", bb: "British Blue", nf: "nicht in Liste", nz: "keine Zuchtwerte"};
+const REC_TEXT = {ho: "Holstein", bb: "Fleischrasse", nf: "nicht in Liste", nz: "keine Zuchtwerte"};
 
 // --- Anzeige -----------------------------------------------------------
 function fmtDatum(iso){
@@ -2992,30 +3033,13 @@ function fmtDatum(iso){
   return isNaN(d) ? iso : d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"});
 }
 function vorzeichen(n){ return n === null ? "–" : (n > 0 ? "+" : "") + n.toLocaleString("de-DE"); }
-
-// Erinnerung, sobald eine neue Zuchtwertschätzung da ist: Banner oben im
-// Holstein/British-Blue-Bereich + Abzeichen am Tab (sieht man auch aus der
-// Bullensuche heraus). Verschwindet von selbst, sobald neu hochgeladen wurde.
-function renderZwsHinweis(){
-  const el = document.getElementById("zwsHinweis");
-  const alt = herdeVeraltet();
-  document.getElementById("tabBadge").hidden = !alt;
-  el.hidden = !alt;
-  if (!alt){ el.innerHTML = ""; return; }
-  const zws = zwsName(letzterZwsStichtag());
-  el.innerHTML = `<div class="alert warn zws-hinweis"><span class="alert-icon">⚠</span><div>
-    <b>Neue Zuchtwertschätzung (${zws}) – bitte die Netrind-Liste aktualisieren.</b><br>
-    Die gespeicherte Liste ist vom ${fmtDatum(herde.hochgeladen)} und enthält die neuen Zuchtwerte noch nicht. Die Auswertung läuft solange mit den alten Werten weiter.
-    <ol>
-      <li><a href="https://www.netrind.de/" target="_blank" rel="noopener">netrind.de ↗</a> öffnen und anmelden</li>
-      <li>Stall-Liste „Zuchtwerte wbl“ öffnen, oben links „alle auswählen“ anhaken</li>
-      <li>Drucker-Symbol neben „Buchen“ (links von „ZWS“) klicken → PDF herunterladen</li>
-      <li>Die PDF unten in Schritt 1 ins Feld ziehen – die alte Liste wird automatisch ersetzt</li>
-    </ol>
-    <button class="btn primary small" type="button" id="zwsUploadBtn">Neue Liste jetzt hochladen</button>
-  </div></div>`;
-  document.getElementById("zwsUploadBtn").addEventListener("click", () => document.getElementById("herdeFile").click());
+function koText(t){ return t.ko.map(k => `${k.kurz} ${t.werte[k.id].toLocaleString("de-DE")}`).join(", "); }
+function wertText(k, v){
+  if (v === null || v === undefined) return "–";
+  const s = v.toLocaleString("de-DE", {maximumFractionDigits: 2});
+  return (v > 0 && /^(ptam|ptaf|ptap|dpr|pl|fi|ptat)$/.test(k.id)) ? "+" + s : s;
 }
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 // Startseite: Begrüßung, Stand der Daten und alles, was gerade zu tun ist
 function renderStart(){
@@ -3028,56 +3052,47 @@ function renderStart(){
     const stand = bullen.map(b => b.stand).filter(Boolean).sort().pop();
     document.getElementById("homeBullen").textContent = `${bullen.length} Bullen aus 5 Katalogen · Stand ${fmtDatum(stand)}`;
   }
-  const veraltet = herdeVeraltet();
   document.getElementById("homeHerde").textContent = herde
-    ? `${herdenTiere().length} Tiere aus Netrind · Liste vom ${fmtDatum(herde.hochgeladen)}${veraltet ? " · Update fällig" : ""}`
-    : "Noch keine Netrind-Liste – einmal verbinden oder hochladen";
+    ? `${herdenTiere().length} Tiere · Zuchtwerte vom ${fmtDatum(herde.hochgeladen)}`
+    : "Noch keine Zuchtwert-Liste – einmal hochladen";
 
   const kaputt = (typeof state !== "undefined" && state.status && state.status.kaputte_quellen) || [];
   const hinweise = [];
-  if (veraltet) hinweise.push(["warn", "#besamung", "<b>Neue Zuchtwertschätzung</b> – bitte die Netrind-Liste aktualisieren"]);
   if (kaputt.length) hinweise.push(["warn", "#bullen", `<b>Bullen-Abruf:</b> ${esc(kaputt.join(", "))} gerade nicht erreichbar – es wird der letzte Stand angezeigt`]);
   if (!hsZugang && hsStatus.zustand === "getrennt" && /Neuer Speicher/.test(hsStatus.text || "")) hinweise.push(["warn", "#einstellungen", "<b>Neuer Speicher:</b> einmal mit dem neuen Hof-Passwort anmelden – deine Daten auf diesem Gerät werden übernommen"]);
   else if (!herde && HOF_SPEICHER_URL && !hsZugang) hinweise.push(["info", "#besamung", "<b>Kuhliste verbinden:</b> einmal das Hof-Passwort eingeben, dann ist sie auf allen Geräten da"]);
   if (hsZugang && HS_MODUS === "github"){ const a = ghSchluesselAblauf(); if (a && a - new Date() < 30 * 86400000) hinweise.push(["warn", "#einstellungen", `<b>GitHub-Schlüssel läuft am ${a.toLocaleDateString("de-DE")} ab</b> – Claude Bescheid geben`]); }
   document.getElementById("homeHinweise").innerHTML = hinweise.map(([cls, href, text]) =>
     `<a class="home-hinweis ${cls}" href="${href}"><span>${cls === "warn" ? "⚠" : "ℹ"}</span><span>${text}</span><span>›</span></a>`).join("");
-  document.getElementById("navPunkt").hidden = !(veraltet || kaputt.length);
+  document.getElementById("navPunkt").hidden = !kaputt.length;
 }
 
 function renderHerdeStatus(){
-  renderZwsHinweis();
   renderHofSpeicher();          // Abgleich-Status (alle Geräte)
   renderStart();                // Startseite aktuell halten
-  renderGewichte();             // zeigt pro Kriterium, welche Netrind-Spalte zählt
+  renderGewichte();             // zeigt pro Kriterium, welche Spalte zählt
   const el = document.getElementById("herdeStatus");
   document.getElementById("herdeLoeschen").hidden = !herde;
-  document.getElementById("herdeDropTitel").textContent = herde ? "Neue Netrind-Liste hier hineinziehen" : "Netrind-Liste hier hineinziehen";
-  document.getElementById("herdeAnleitung").open = !herde || herdeVeraltet();
+  document.getElementById("herdeDropTitel").textContent = herde ? "Neue Zuchtwert-Liste hier hineinziehen" : "Zuchtwert-Liste hier hineinziehen";
   if (!herde){
     el.className = "bs-status";
-    el.innerHTML = "Noch keine Netrind-Liste geladen. Am einfachsten: in Netrind die PDF herunterladen (Anleitung unten) und hier hineinziehen – Kälber dürfen mit drin sein.";
+    el.innerHTML = "Noch keine Liste geladen. Die Excel-, CSV- oder PDF-Datei mit den amerikanischen Zuchtwerten (PTAM, SCS, DPR, PTAT …) hier hineinziehen – Kälber und Jungvieh gehören mit dazu.";
     document.getElementById("herdeMapping").hidden = true;
+    renderHerdenliste();
     return;
   }
   const tiere = herdenTiere();
   const mitWerten = tiere.filter(t => KUH_KRITERIEN.some(k => t.werte[k.id] !== null)).length;
-  const gefunden = KUH_KRITERIEN.filter(k => herde.mapping[k.id] >= 0);
-  const fehlend = KUH_KRITERIEN.filter(k => !(herde.mapping[k.id] >= 0));
-  const alt = herdeVeraltet();
-  el.className = "bs-status " + (alt || !mitWerten ? "warn" : "ok");
+  const gefunden = KUH_KRITERIEN.filter(k => hatSpalte(k.id));
+  const fehlt = KUH_KRITERIEN.filter(k => !hatSpalte(k.id) && ((bsSettings.gewichte[k.id] || 0) > 0 || koGrenze(k) !== null));
+  el.className = "bs-status " + (!mitWerten || fehlt.length || !hatSpalte("lakt") ? "warn" : "ok");
   el.innerHTML =
-    `<b>${alt ? "⚠ Veraltet" : "✓ Aktuell"}: ${tiere.length} Tiere, ${herde.header.filter(Boolean).length} Spalten</b> (alle gespeichert)<br>` +
-    `Kriterien gefunden: ${gefunden.map(k => esc(herde.header[herde.mapping[k.id]])).join(", ") || "keine"}` +
-    (fehlend.length ? ` · nicht in der Liste: ${fehlend.map(k => k.label).join(", ")}` : "") + `<br>` +
-    `Hochgeladen am ${fmtDatum(herde.hochgeladen)} („${esc(herde.datei)}“)` +
-    (alt
-      ? `<br>Enthält die Zuchtwertschätzung ${zwsName(letzterZwsStichtag())} noch nicht.`
-      : `<br>Nächste Zuchtwertschätzung voraussichtlich Anfang ${zwsName(naechsterZwsStichtag())} – die Seite erinnert dann automatisch.`) +
-    (!mitWerten ? `<br><b>Keine Zuchtwerte erkannt</b> – unter „Spalten prüfen“ die richtigen Spalten auswählen.` : "") +
-    (herde.mapping.sta >= 0 ? "" : `<br><b>Stärke fehlt in dieser Liste vom ${fmtDatum(herde.hochgeladen)}</b> (in Netrind heißt die Spalte „sta“). ${hsStatus.zustand === "fehler"
-        ? "Hast du auf einem anderen Gerät schon eine neuere Liste hochgeladen? Die kommt hier an, sobald der Hof-Speicher wieder erreichbar ist – oder die PDF hier nochmal hochladen."
-        : "In Netrind die Spalte „sta“ (Stärke) einblenden und die Liste neu hochladen."}`) +
+    `<b>${mitWerten ? "✓" : "⚠"} ${tiere.length} Tiere, ${herde.header.filter(Boolean).length} Spalten</b> (alle gespeichert)<br>` +
+    `Zuchtwerte gefunden: ${gefunden.map(k => esc(k.kurz)).join(", ") || "keine"}` +
+    (fehlt.length ? `<br><b>Fehlt in der Liste: ${fehlt.map(k => k.kurz).join(", ")}</b> – zählt dann nicht mit` : "") +
+    (hatSpalte("lakt") ? "" : `<br><b>Keine Spalte „Laktation“ erkannt</b> – melkend/Jungvieh kann nicht unterschieden werden, es gilt nur der Gesamt-Anteil.`) +
+    `<br>Hochgeladen am ${fmtDatum(herde.hochgeladen)} („${esc(herde.datei)}“)` +
+    (!mitWerten ? `<br><b>Keine amerikanischen Zuchtwerte erkannt</b> – bitte die neue Liste (PTAM, SCS, DPR, PTAT …) hochladen oder unter „Spalten prüfen“ zuordnen.` : "") +
     ` · <a href="#" id="spaltenLink">Spalten prüfen</a>`;
   document.getElementById("spaltenLink").addEventListener("click", e => {
     e.preventDefault();
@@ -3085,14 +3100,15 @@ function renderHerdeStatus(){
     box.hidden = !box.hidden;
     if (!box.hidden) renderMapping();
   });
+  renderHerdenliste();
 }
 
 // Spaltenzuordnung: automatisch erkannt, aber kontrollier- und änderbar,
-// weil wir den genauen Aufbau des Netrind-Exports nicht garantieren können.
+// weil der genaue Aufbau der Liste nicht feststeht.
 function renderMapping(){
   const box = document.getElementById("herdeMapping");
-  const felder = [["ohr", "Ohrmarke", true], ["name", "Name", false],
-    ...KUH_KRITERIEN.map(k => [k.id, `${k.label} (${k.netrind})`, false])];
+  const felder = [["ohr", "Ohrmarke", true], ...INFO_SPALTEN.map(s => [s.id, s.label, false]),
+    ...KUH_KRITERIEN.map(k => [k.id, `${k.kurz} (${k.label})`, false])];
   const beispiel = i => {
     if (i < 0) return "";
     const v = herde.rows.map(r => r[i]).filter(x => x)[0];
@@ -3102,7 +3118,7 @@ function renderMapping(){
     <div class="bs-map-hint">Automatisch erkannt – bitte kurz prüfen, ob die Spalten stimmen:</div>
     ${felder.map(([k, label, pflicht]) => `<label>${label}
       <span><select data-map="${k}">
-        <option value="-1" ${herde.mapping[k] < 0 ? "selected" : ""}>${pflicht ? "– bitte wählen –" : "– keine –"}</option>
+        <option value="-1" ${!(herde.mapping[k] >= 0) ? "selected" : ""}>${pflicht ? "– bitte wählen –" : "– keine –"}</option>
         ${herde.header.map((h, i) => `<option value="${i}" ${herde.mapping[k] === i ? "selected" : ""}>${esc(h || "(Spalte " + (i + 1) + ")")}</option>`).join("")}
       </select> <span class="bs-map-hint">${beispiel(herde.mapping[k])}</span></span>
     </label>`).join("")}
@@ -3116,10 +3132,97 @@ function renderMapping(){
   }));
 }
 
+// --- Herdenliste: alle Tiere, sortier- und filterbar ---------------------
+const hl = {sort: "index", ab: true, rec: "alle", gruppe: "alle", suche: ""};
+function hlSpalten(){
+  const krit = KUH_KRITERIEN.filter(k => hatSpalte(k.id));
+  krit.sort((a, b) => (bsSettings.gewichte[b.id] || 0) - (bsSettings.gewichte[a.id] || 0));   // was zählt, zuerst
+  const info = id => hatSpalte(id) ? [INFO_SPALTEN.find(s => s.id === id)] : [];
+  return [
+    ...info("stall").map(s => ({id: "stall", titel: "Stall-Nr.", wert: t => t.info.stall, zahl: true})),
+    {id: "ohr", titel: "Ohrmarke", wert: t => t.key, zeige: t => ohrAnzeige(t.key), zahl: true},
+    ...info("lakt").map(s => ({id: "lakt", titel: "Lakt.", wert: t => t.lakt, zahl: true})),
+    {id: "rec", titel: "Empfehlung", wert: t => (t.rec === "ho" ? 1e6 : 0) + t.index, zahl: true},
+    {id: "index", titel: "Index", wert: t => t.index, zeige: t => `<b>${t.indexRZ}</b>`, zahl: true, tipp: "Gewichteter Gesamtwert, relativ zur eigenen Herde: 100 = Herdendurchschnitt"},
+    {id: "platz", titel: "Platz", wert: t => t.platzGruppe, zeige: t => `${t.platzGruppe}<span class="bs-erkannt"> / ${t.nGruppe}</span>`, zahl: true,
+     tipp: "Platz innerhalb der Gruppe (melkend bzw. Jungvieh)"},
+    ...krit.map(k => ({id: k.id, titel: k.kurz, unter: bsSettings.gewichte[k.id] ? `${bsSettings.gewichte[k.id]} %` : (koGrenze(k) !== null ? "KO" : ""),
+      tipp: `${k.label}${k.niedrigBesser ? " – kleiner ist besser" : ""}`, wert: t => t.werte[k.id], zeige: t => wertText(k, t.werte[k.id]), zahl: true, krit: k})),
+    ...["vater", "mv", "geburt", "grp"].flatMap(id => info(id).map(s => ({id, titel: s.label, zahl: id === "grp",
+      wert: id === "geburt" ? (t => (t.info.geburt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/) || []).slice(1).reverse().map(x => x.padStart(2, "0")).join("") || t.info.geburt) : (t => t.info[id])}))),
+  ];
+}
+function renderHerdenliste(){
+  const box = document.getElementById("hlListe");
+  if (!box) return;
+  if (!herde){ box.hidden = true; return; }
+  const {tiere, st} = einteilen();
+  box.hidden = false;
+  if (!tiere.length){
+    document.getElementById("hlZahlen").innerHTML = `<div class="bs-status warn">Noch keine Tiere mit amerikanischen Zuchtwerten – bitte die neue Liste hochladen.</div>`;
+    document.getElementById("hlKopf").innerHTML = ""; document.getElementById("hlBody").innerHTML = ""; document.getElementById("hlFilter").hidden = true;
+    return;
+  }
+  document.getElementById("hlFilter").hidden = false;
+  const ko = koKriterien();
+  const kachel = (titel, ho, von, ziel) => `<div class="hl-zahl"><span>${titel}</span><b>${ho} von ${von}</b><span>Holstein · ${pct(ho, von)} %${ziel ? ` (Ziel ${ziel} %)` : ""}</span></div>`;
+  document.getElementById("hlZahlen").innerHTML =
+    (st.mitLakt ? kachel("Melkende Kühe", st.hoMelk, st.nMelk, bsSettings.quoteMelkend) + kachel("Jungvieh", st.hoJung, st.nJung) : "") +
+    kachel("Ganze Herde", st.ho, st.n, bsSettings.quoteGesamt) +
+    (ko.length ? `<div class="hl-zahl"><span>KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? "über" : "unter"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}</span><b>${st.ko}</b><span>Tiere nie Holstein</span></div>` : "") +
+    (st.ho < st.zielGesamt ? `<div class="bs-status warn hl-breit">Nur ${st.ho} statt ${st.zielGesamt} Holstein-Plätze vergeben – es gibt nicht genug Tiere ohne KO.</div>` : "");
+
+  // Filter-Knöpfe mit Anzahl
+  const seg = (name, wert, text, n) => `<button type="button" data-hl-${name}="${wert}" aria-pressed="${hl[name] === wert}">${text}${n === undefined ? "" : ` <small>${n}</small>`}</button>`;
+  document.getElementById("hlRec").innerHTML = seg("rec", "alle", "Alle", tiere.length) + seg("rec", "ho", "Holstein", st.ho) + seg("rec", "bb", "Fleischrasse", tiere.length - st.ho);
+  const gr = document.getElementById("hlGruppe");
+  gr.hidden = !st.mitLakt;
+  gr.innerHTML = seg("gruppe", "alle", "Alle") + seg("gruppe", "melkend", "Melkend", st.nMelk) + seg("gruppe", "jung", "Jungvieh", st.nJung);
+
+  const spalten = hlSpalten();
+  if (!spalten.some(s => s.id === hl.sort)){ hl.sort = "index"; hl.ab = true; }
+  document.getElementById("hlKopf").innerHTML = spalten.map(s => `<th class="${s.zahl ? "krit" : ""} ${hl.sort === s.id ? "aktiv" : ""}" ${s.tipp ? `title="${esc(s.tipp)}"` : ""}>` +
+    `<button type="button" class="sort" data-sort="${s.id}">${esc(s.titel)}${s.unter ? `<small>${esc(s.unter)}</small>` : ""}<span class="pfeil">${hl.sort === s.id ? (hl.ab ? "▼" : "▲") : "↕"}</span></button></th>`).join("");
+
+  const q = hl.suche.trim().toLowerCase();
+  const passt = t => (hl.rec === "alle" || t.rec === hl.rec) && (hl.gruppe === "alle" || !st.mitLakt || t.gruppe === hl.gruppe) &&
+    (!q || [t.key, ohrAnzeige(t.key), t.info.stall, t.info.vater, t.info.mv, t.name].some(v => String(v || "").toLowerCase().includes(q)));
+  const s = spalten.find(x => x.id === hl.sort);
+  const leer = v => v === null || v === undefined || v === "";
+  const liste = tiere.filter(passt).sort((a, b) => {
+    const va = s.wert(a), vb = s.wert(b);
+    if (leer(va) || leer(vb)) return leer(va) - leer(vb);      // leere Werte immer ans Ende
+    const nz = v => typeof v === "number" ? v : (zahl(v) ?? 0);
+    const c = s.zahl ? nz(va) - nz(vb) : String(va).localeCompare(String(vb), "de", {numeric: true});
+    return hl.ab ? -c : c;
+  });
+  document.getElementById("hlAnzahl").textContent = liste.length === tiere.length ? `${tiere.length} Tiere` : `${liste.length} von ${tiere.length} Tieren`;
+  document.getElementById("hlBody").innerHTML = liste.map(t => `<tr class="${t.rec}">` + spalten.map(sp => {
+    if (sp.id === "rec") return `<td><span class="rec ${t.rec}">${REC_TEXT[t.rec]}</span>${t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}</td>`;
+    const v = sp.zeige ? sp.zeige(t) : esc(sp.wert(t) ?? "");
+    const koZelle = sp.krit && istKo(t, sp.krit);
+    return `<td class="${sp.zahl ? "num krit" : ""}${koZelle ? " hl-ko-zelle" : ""}">${v === "" ? "–" : v}</td>`;
+  }).join("") + `</tr>`).join("") || `<tr><td colspan="${spalten.length}" class="bs-erkannt">Kein Tier passt zum Filter.</td></tr>`;
+}
+(function(){
+  const box = document.getElementById("hlListe");
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.sort){ hl.ab = hl.sort === b.dataset.sort ? !hl.ab : !["stall", "ohr", "vater", "mv", "geburt", "grp", "platz", "scs"].includes(b.dataset.sort); hl.sort = b.dataset.sort; }
+    else if (b.dataset.hlRec) hl.rec = b.dataset.hlRec;
+    else if (b.dataset.hlGruppe) hl.gruppe = b.dataset.hlGruppe;
+    else return;
+    renderHerdenliste();
+  });
+  document.getElementById("hlSuche").addEventListener("input", e => { hl.suche = e.target.value; renderHerdenliste(); });
+})();
+
 // Lely-Liste: Screenshot (Texterkennung) oder Datei. Gemerkt wird pro Kuh Ohrmarke + Kuhnummer (Halsband).
 var lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []};   // var: wird evtl. schon vor dieser Zeile gebraucht
 function lelyTiere(){ return (lely && lely.tiere) || []; }
 function werteAus(){
+  renderHerdenliste();
   const tiere = lelyTiere();
   const keys = tiere.map(t => t.key);
   const nrVon = new Map(tiere.map(t => [t.key, t.nr || ""]));
@@ -3132,7 +3235,7 @@ function werteAus(){
         ? `✓ ${esc(quelle)}: <b>${keys.length} Ohrmarke${keys.length === 1 ? "" : "n"} erkannt</b>`
           + (lely.gesamt ? (lely.gesamt === keys.length ? ` · Lely zeigt ${lely.gesamt} Datensätze ✓` : ` · <span class="bs-erkannt">(Lely-Liste hat insgesamt ${lely.gesamt})</span>`) : "")
           + (ohneNr ? ` · <span class="warn">⚠ ${ohneNr} Kuhnummer${ohneNr === 1 ? "" : "n"} unsicher – orange markiert, im Lely prüfen</span>` : "")
-          + (lely.ocr && !herde ? `<br><span class="warn">⚠ Ohne Netrind-Liste (Schritt 1) kann die App die gelesenen Nummern nicht gegenprüfen – alles ist unsicher markiert.</span>` : "")
+          + (lely.ocr && !herde ? `<br><span class="warn">⚠ Ohne Zuchtwert-Liste (Schritt 1) kann die App die gelesenen Nummern nicht gegenprüfen – alles ist unsicher markiert.</span>` : "")
           + (lely.ocr ? `<br><span class="bs-erkannt">Weitere Screenshots einfach dazu einfügen (Strg + V) – Kopfzeile mit „Kuhnummer“ und „Lebensnummer“ am besten jeweils mit drauf.</span>` : "")
         : `In ${esc(quelle || "der Liste")} wurden keine Ohrmarken (DE …) gefunden – ist die Spalte „Lebensnummer“ mit im Bild bzw. in der Datei?`)
     : "";
@@ -3146,23 +3249,19 @@ function werteAus(){
   const summary = document.getElementById("bsSummary");
   const body = document.getElementById("bsBody");
   if (!herde){
-    summary.innerHTML = `<div class="bs-status warn">Zuerst in Schritt 1 die Netrind-Liste hochladen – ohne Zuchtwerte kann nichts eingestuft werden.</div>`;
+    summary.innerHTML = `<div class="bs-status warn">Zuerst in Schritt 1 die Zuchtwert-Liste hochladen – ohne Zuchtwerte kann nichts eingeteilt werden.</div>`;
     body.innerHTML = "";
     return;
   }
 
-  const bewertung = bewerteHerde(herdenTiere());
-  const n = bewertung.get("__n");
+  // Empfehlung kommt aus der Einteilung der GANZEN Herde (nicht nur dieser Liste)
+  const {map} = einteilen();
   const alleKeys = new Set(herdenTiere().map(t => t.key));
   const zeilen = keys.map(key => {
-    const t = bewertung.get(key);
-    if (t) return {key, nr: nrVon.get(key), t, rec: null};
-    return {key, nr: nrVon.get(key), t: null, rec: alleKeys.has(key) ? "nz" : "nf"};
+    const t = map.get(key);
+    return t ? {key, nr: nrVon.get(key), t, rec: t.rec} : {key, nr: nrVon.get(key), t: null, rec: alleKeys.has(key) ? "nz" : "nf"};
   });
-  // Beste zuerst, nicht gefundene ans Ende
-  zeilen.sort((a, b) => (b.t ? b.t.index : -Infinity) - (a.t ? a.t.index : -Infinity));
-  const gefunden = zeilen.filter(z => z.t);
-  const {nHO} = gefunden.length ? verteileEmpfehlung(gefunden) : {nHO: 0};
+  zeilen.sort((a, b) => (b.t ? b.t.index : -Infinity) - (a.t ? a.t.index : -Infinity));   // beste zuerst
 
   const zaehle = r => zeilen.filter(z => z.rec === r).length;
   const chip = (cls, anzahl, text) => anzahl ? `<span class="rec ${cls}">${anzahl} × ${text}</span>` : "";
@@ -3170,58 +3269,59 @@ function werteAus(){
   const gesamt = krit.reduce((a, k) => a + bsSettings.gewichte[k.id], 0);
   summary.innerHTML =
     chip("ho", zaehle("ho"), "Holstein") +
-    chip("grenz", zaehle("grenz"), "Grenzfall") +
-    chip("bb", zaehle("bb"), "British Blue") +
+    chip("bb", zaehle("bb"), "Fleischrasse") +
     chip("nf", zaehle("nf") + zaehle("nz"), "ohne Zuchtwert") +
-    `<span class="bs-erkannt" style="flex-basis:100%">Holstein = die besten ${bsSettings.quote} % dieser Liste (${nHO} von ${gefunden.length} Kühen mit Zuchtwert) · Grenzfall = knapp darunter, im Lely prüfen<br>` +
-    `Gewichtung: ${krit.map(k => `${k.label} ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %`).join(" · ")} · Zuchtwerte aus der Netrind-Liste vom ${fmtDatum(herde.hochgeladen)}</span>`;
+    `<span class="bs-erkannt" style="flex-basis:100%">Einteilung aus der ganzen Herde: Holstein = beste ${bsSettings.quoteMelkend} % der melkenden Kühe, insgesamt ${bsSettings.quoteGesamt} % aller Tiere<br>` +
+    `Index: ${krit.map(k => `${k.kurz} ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %`).join(" · ")} · Zuchtwerte vom ${fmtDatum(herde.hochgeladen)}</span>`;
 
-  // Spalten: feste + je ein aktives Kriterium (mit dem Spaltennamen aus Netrind)
   document.getElementById("bsKopf").innerHTML =
     `<th>#</th><th title="Kuhnummer aus Lely (Halsband)">Kuh-Nr.</th><th>Ohrmarke</th><th>Empfehlung</th>` +
     `<th class="krit" title="Gewichteter Gesamtwert, relativ zur eigenen Herde: 100 = Herdendurchschnitt">Index</th>` +
-    krit.map(k => `<th class="krit" title="${esc(k.label)} – zählt ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %">${esc(herde.header[herde.mapping[k.id]] || k.netrind)}</th>`).join("") +
-    `<th>Platz in Netrind-Liste</th>`;
+    krit.map(k => `<th class="krit" title="${esc(k.label)} – zählt ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %">${esc(k.kurz)}</th>`).join("") +
+    `<th>Platz in der Gruppe</th>`;
 
   let nr = 0;
   body.innerHTML = zeilen.map(z => {
     const t = z.t;
-    const top = t ? Math.max(1, Math.round(t.anteil * 100)) : null;
-    const wert = k => {
-      const v = t ? t.werte[k.id] : null;
-      return v === null ? "–" : (k.id === "milch" ? vorzeichen(v) : v.toLocaleString("de-DE"));
-    };
     return `<tr class="${z.rec}">
       <td class="num">${t ? ++nr : ""}</td>
       <td class="num">${(() => { const lt = tierVon.get(z.key) || {}; const unsicher = lt.sicher === false || !z.nr;
         return unsicher ? `<b class="bs-nr-unsicher" title="${esc(lt.hinweis || "nicht gelesen")} – im Lely prüfen">${esc(z.nr || "?")}${z.nr ? "?" : ""}</b><br><small class="bs-erkannt">${esc(lt.hinweis || "nicht gelesen")}</small>`
           : `<b>${esc(z.nr)}</b>${lt.hinweis ? `<br><small class="bs-erkannt">${esc(lt.hinweis)}</small>` : ""}`; })()}</td>
       <td class="num">${ohrAnzeige(z.key)}</td>
-      <td><span class="rec ${z.rec}">${REC_TEXT[z.rec]}</span>${z.rec === "nf" && lely.ocr ? `<br><small class="bs-erkannt">Ohrmarke evtl. falsch gelesen – im Lely prüfen</small>` : ""}</td>
+      <td><span class="rec ${z.rec}">${REC_TEXT[z.rec]}</span>${t && t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}${z.rec === "nf" && lely.ocr ? `<br><small class="bs-erkannt">Ohrmarke evtl. falsch gelesen – im Lely prüfen</small>` : ""}</td>
       <td class="num krit"><b>${t ? t.indexRZ : "–"}</b></td>
-      ${krit.map(k => `<td class="num krit">${wert(k)}</td>`).join("")}
-      <td class="num">${t ? `${t.platz} von ${n} <span class="bs-erkannt">(Top ${top} %)</span>` : ""}</td>
+      ${krit.map(k => `<td class="num krit">${t ? wertText(k, t.werte[k.id]) : "–"}</td>`).join("")}
+      <td class="num">${t ? `${t.platzGruppe} von ${t.nGruppe}${t.gruppe === "melkend" ? " melkenden" : t.gruppe === "jung" ? " Jungvieh" : ""}` : ""}</td>
     </tr>`;
   }).join("");
 }
 
-// Gewichtungs-Liste: pro Kriterium ein Prozentfeld. Summe muss nicht exakt 100
-// sein – gerechnet wird immer anteilig. Kriterien ohne Spalte in der
-// Netrind-Liste sind ausgegraut und zählen nicht (ihr Anteil verteilt sich).
+// Gewichtung + KO: pro Kriterium ein Prozentfeld und eine KO-Grenze. Die Summe
+// muss nicht exakt 100 sein – gerechnet wird immer anteilig. Kriterien ohne
+// Spalte in der Liste sind ausgegraut und zählen nicht.
 function renderGewichte(){
   const liste = document.getElementById("gewichtListe");
   const g = bsSettings.gewichte;
-  liste.innerHTML = KUH_KRITERIEN.map(k => {
-    const spalte = herde && herde.mapping[k.id] >= 0 ? herde.header[herde.mapping[k.id]] : null;
-    const info = !herde ? `Netrind: ${k.netrind}` : (spalte ? `Spalte: ${esc(spalte)}` : "nicht in der Netrind-Liste");
-    return `<label class="bs-gew-zeile ${herde && !spalte ? "aus" : ""}">
-      <span>${esc(k.label)}<br><span class="sp ${herde && !spalte ? "fehlt" : ""}">${info}</span></span>
-      <input type="number" min="0" max="100" step="1" inputmode="numeric" data-gewicht="${k.id}" value="${g[k.id] ?? 0}">
+  const zeigen = KUH_KRITERIEN.filter(k => !herde || hatSpalte(k.id) || (g[k.id] || 0) > 0 || koGrenze(k) !== null);
+  liste.innerHTML = `<div class="bs-gew-zeile kopf"><span></span><span>Anteil</span><span></span><span>KO-Grenze</span></div>` + zeigen.map(k => {
+    const da = !herde || hatSpalte(k.id);
+    const info = !herde ? (k.niedrigBesser ? "kleiner = besser" : "") : (da ? `Spalte: ${esc(herde.header[herde.mapping[k.id]])}${k.niedrigBesser ? " · kleiner = besser" : ""}` : "nicht in der Liste");
+    const ko = koGrenze(k);
+    return `<div class="bs-gew-zeile ${da ? "" : "aus"}">
+      <span><b>${esc(k.kurz)}</b> ${esc(k.label)}<br><span class="sp ${da ? "" : "fehlt"}">${info}</span></span>
+      <input type="number" min="0" max="100" step="1" inputmode="numeric" data-gewicht="${k.id}" value="${g[k.id] ?? 0}" aria-label="${esc(k.kurz)} Anteil in Prozent">
       <span>%</span>
-    </label>`;
+      <label class="bs-ko"><span>${k.niedrigBesser ? "über" : "unter"}</span><input type="number" step="any" inputmode="decimal" data-ko="${k.id}" value="${ko === null ? "" : ko}" placeholder="–" aria-label="${esc(k.kurz)} KO-Grenze"></label>
+    </div>`;
   }).join("");
   liste.querySelectorAll("[data-gewicht]").forEach(inp => inp.addEventListener("input", () => {
     bsSettings.gewichte[inp.dataset.gewicht] = Math.max(0, Math.min(100, parseFloat(inp.value) || 0));
+    speichereBsSettings(); renderGewichtSumme(); werteAus();
+  }));
+  liste.querySelectorAll("[data-ko]").forEach(inp => inp.addEventListener("change", () => {
+    const v = parseFloat(String(inp.value).replace(",", "."));
+    bsSettings.ko[inp.dataset.ko] = isNaN(v) ? null : v;
     speichereBsSettings(); renderGewichtSumme(); werteAus();
   }));
   renderGewichtSumme();
@@ -3229,17 +3329,19 @@ function renderGewichte(){
 
 function renderGewichtSumme(){
   const summe = KUH_KRITERIEN.reduce((a, k) => a + (bsSettings.gewichte[k.id] || 0), 0);
-  const ohneSpalte = herde ? KUH_KRITERIEN.filter(k => !(herde.mapping[k.id] >= 0) && bsSettings.gewichte[k.id] > 0) : [];
+  const ohneSpalte = herde ? KUH_KRITERIEN.filter(k => !hatSpalte(k.id) && bsSettings.gewichte[k.id] > 0) : [];
   document.getElementById("gewichtSumme").innerHTML =
     (summe === 100 ? `Summe: 100 %` : `<span class="warn">Summe: ${summe} %</span> – wird anteilig auf 100 % umgerechnet`) +
-    (ohneSpalte.length ? `<br>${ohneSpalte.map(k => k.label).join(", ")} ${ohneSpalte.length > 1 ? "fehlen" : "fehlt"} in der Netrind-Liste – der Anteil verteilt sich auf die anderen.` : "");
-  const kurz = KUH_KRITERIEN.filter(k => bsSettings.gewichte[k.id] > 0).sort((a, b) => bsSettings.gewichte[b.id] - bsSettings.gewichte[a.id]).slice(0, 3);
+    (ohneSpalte.length ? `<br>${ohneSpalte.map(k => k.kurz).join(", ")} ${ohneSpalte.length > 1 ? "fehlen" : "fehlt"} in der Liste – der Anteil verteilt sich auf die anderen.` : "");
+  const kurz = KUH_KRITERIEN.filter(k => bsSettings.gewichte[k.id] > 0).sort((a, b) => bsSettings.gewichte[b.id] - bsSettings.gewichte[a.id]);
+  const ko = KUH_KRITERIEN.filter(k => koGrenze(k) !== null);
   document.getElementById("gewichtKurz").textContent =
-    `Holstein ${bsSettings.quote} % · ${kurz.map(k => `${k.label} ${bsSettings.gewichte[k.id]} %`).join(" · ")} …`;
+    `Holstein: melkend ${bsSettings.quoteMelkend} % · gesamt ${bsSettings.quoteGesamt} % · ${kurz.map(k => `${k.kurz} ${bsSettings.gewichte[k.id]} %`).join(" · ")}` +
+    (ko.length ? ` · KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? ">" : "<"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}` : "");
 }
 
 // --- Ereignisse --------------------------------------------------------
-// Neue Netrind-Liste übernehmen. Die alte wird dabei KOMPLETT ersetzt (kein
+// Neue Zuchtwert-Liste übernehmen. Die alte wird dabei KOMPLETT ersetzt (kein
 // Zusammenmischen alter und neuer Werte). Eine unlesbare Datei lässt die alte
 // Liste unangetastet. Hat die neue Datei denselben Aufbau wie die alte, wird
 // die Spaltenzuordnung vom letzten Mal übernommen – dann muss nichts geprüft werden.
@@ -3289,13 +3391,13 @@ function uebernehmeTabelle(rows, quelle){
   const {header, daten} = baueTabelle(rows);
   const gleicherAufbau = herde && JSON.stringify(herde.header) === JSON.stringify(header);
   const mapping = gleicherAufbau ? {...herde.mapping} : erkenneSpalten(header, daten);
-  if (mapping.ohr < 0) throw new Error("Es wurde keine Spalte mit Ohrmarken gefunden. Ist es die Zuchtwert-Liste aus Netrind?");
+  if (mapping.ohr < 0) throw new Error("Es wurde keine Spalte mit Ohrmarken gefunden. Ist es die Zuchtwert-Liste?");
   if (!daten.some(r => ohrKey(r[mapping.ohr]) !== null)) throw new Error("Es wurden keine Tiere mit Ohrmarke gefunden.");
 
   const alt = herde ? {datum: herde.hochgeladen, anzahl: herdenTiere().length} : null;
   const kuhnummern = herde && herde.kuhnummern ? herde.kuhnummern : undefined, kuhnummernStand = herde && herde.kuhnummernStand;
   herde = {datei: quelle, hochgeladen: new Date().toISOString(), header, rows: daten, mapping, kuhnummern, kuhnummernStand,
-           einstellungen: {v: bsSettings.v, quote: bsSettings.quote, gewichte: {...bsSettings.gewichte}, stand: bsSettings.stand}};   // Einstellungen bleiben
+           einstellungen: JSON.parse(JSON.stringify(bsSettings))};   // Einstellungen bleiben
   speichereHerde();
   const neu = herdenTiere().length;
 
@@ -3308,7 +3410,7 @@ function uebernehmeTabelle(rows, quelle){
   // Spalten nur dann zum Prüfen aufklappen, wenn sich der Aufbau geändert hat
   // oder etwas nicht erkannt wurde
   const box = document.getElementById("herdeMapping");
-  box.hidden = gleicherAufbau && mapping.milch >= 0;
+  box.hidden = gleicherAufbau && mapping.ptam >= 0;
   if (!box.hidden) renderMapping();
   werteAus();
   hsSpeichern();                 // neue Liste auch für alle anderen Geräte sichern
@@ -3336,7 +3438,7 @@ document.getElementById("herdeFile").addEventListener("change", e => {
 })();
 
 document.getElementById("herdeLoeschen").addEventListener("click", () => {
-  if (!confirm("Die gespeicherte Netrind-Liste von diesem Gerät entfernen?")) return;
+  if (!confirm("Die gespeicherte Zuchtwert-Liste von diesem Gerät entfernen?")) return;
   herde = null;
   document.getElementById("herdeErsetzt").hidden = true;
   speichereHerde();
@@ -3362,7 +3464,7 @@ function renderLelyUnlesbar(){
       const nr = el.querySelector('[data-k="nr"]').value.trim().replace(/\D/g, ""), ohr = el.querySelector('[data-k="ohr"]').value;
       const key = ohrKey(ohr), m = el.querySelector("[data-meldung]");
       if (!key){ m.textContent = "Ohrmarke: DE und 10 Ziffern eingeben."; return; }
-      if (herde && !herdenTiere().some(t => t.key === key) && !confirm(`${ohrAnzeige(key)} steht nicht in der Netrind-Liste. Trotzdem übernehmen?`)) return;
+      if (herde && !herdenTiere().some(t => t.key === key) && !confirm(`${ohrAnzeige(key)} steht nicht in der Zuchtwert-Liste. Trotzdem übernehmen?`)) return;
       lely.tiere = lelyEindeutig([...lely.tiere, {key, nr, sicher: !!nr, ohrSicher: true, hinweis: "von Hand eingetragen"}]);
       lely.unlesbar.splice(i, 1);
       werteAus();
@@ -3488,7 +3590,7 @@ function ocrOhrmarken(text){
   }
   return out;
 }
-// Kuhnummern-Gedächtnis: sicher gelesene Paare Ohrmarke → Kuhnummer (verschlüsselt mit der Netrind-Liste gespeichert)
+// Kuhnummern-Gedächtnis: sicher gelesene Paare Ohrmarke → Kuhnummer (verschlüsselt mit der Zuchtwert-Liste gespeichert)
 function lelyBekannt(){ return (herde && herde.kuhnummern) || {}; }
 function lelyMerken(tiere){
   if (!herde) return;
@@ -3503,7 +3605,7 @@ function lelyMerken(tiere){
 }
 // --- Ziffern-Vergleich: Selbst-Kalibrierung am Screenshot ---------------------
 // Ein Screenshot zeigt jede Ziffer immer in exakt derselben Form. Aus den Ohrmarken,
-// die die Texterkennung gelesen hat UND die es in der Netrind-Liste gibt, werden die
+// die die Texterkennung gelesen hat UND die es in der Zuchtwert-Liste gibt, werden die
 // Ziffern 0–9 ausgeschnitten ("Vorlagen"). Damit wird danach jede Kuhnummer und jede
 // Ohrmarke Ziffer für Ziffer per Pixelvergleich nachgelesen.
 function lelyGrau(bitmap){
@@ -3751,7 +3853,7 @@ async function tiereAusBild(datei, fortschritt){
 
   const unlesbar = [];
   // Nachsuche: Zeilen, die die Texterkennung übersehen hat. Die Lebensnummer-Spalte wird von oben
-  // bis unten abgesucht; aufgenommen wird nur, was der Pixelvergleich eindeutig liest UND in Netrind steht.
+  // bis unten abgesucht; aufgenommen wird nur, was der Pixelvergleich eindeutig liest UND in der Zuchtwert-Liste steht.
   if (kalibriert && ohrX0 !== null){
     const xa = Math.floor(ohrX0 - 2), xe = Math.ceil(ohrX1 + 2);
     const zeileTinte = new Uint16Array(gb.h);
@@ -4041,20 +4143,25 @@ document.addEventListener("paste", e => {
 });
 window.addEventListener("online", () => { if (hsZugang && hsStatus.zustand === "fehler") hsAbgleichen(); });
 
-const quoteInput = document.getElementById("quoteInput");
-quoteInput.value = bsSettings.quote;
-quoteInput.addEventListener("change", () => {
-  const q = Math.min(95, Math.max(5, parseInt(quoteInput.value, 10) || 25));
-  quoteInput.value = q;
-  bsSettings.quote = q; speichereBsSettings(); renderGewichtSumme(); werteAus();
+zeigeQuoten();
+[["quoteMelkend", "quoteMelkend", STANDARD_QUOTEN.melkend], ["quoteGesamt", "quoteGesamt", STANDARD_QUOTEN.gesamt]].forEach(([id, feld, std]) => {
+  const inp = document.getElementById(id);
+  inp.addEventListener("change", () => {
+    const q = parseInt(inp.value, 10);
+    bsSettings[feld] = isNaN(q) ? std : Math.min(100, Math.max(0, q));
+    inp.value = bsSettings[feld];
+    speichereBsSettings(); renderGewichtSumme(); werteAus();
+  });
 });
 document.getElementById("gewichtReset").addEventListener("click", () => {
   bsSettings.gewichte = {...STANDARD_GEWICHTE};
-  speichereBsSettings(); renderGewichte(); werteAus();
+  bsSettings.ko = {...STANDARD_KO};
+  bsSettings.quoteMelkend = STANDARD_QUOTEN.melkend; bsSettings.quoteGesamt = STANDARD_QUOTEN.gesamt;
+  zeigeQuoten(); speichereBsSettings(); renderGewichte(); werteAus();
 });
 
 // ======================================================================
-// Hof-Speicher: dieselbe Netrind-Liste auf allen Geräten
+// Hof-Speicher: dieselbe Zuchtwert-Liste auf allen Geräten
 //
 // Die Liste wird im Browser mit dem Hof-Passwort verschlüsselt (AES-GCM,
 // Schlüssel per PBKDF2 aus dem Passwort) und erst dann an den kleinen
@@ -4431,7 +4538,7 @@ function renderHofSpeicher(){
     el.className = "bs-hof";
     el.innerHTML = `<div class="bs-hof-titel">☁ Auf allen Geräten dieselbe Liste</div>
       <div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text)
-        : "Hof-Passwort einmal eingeben – dann ist die Netrind-Liste auf Handy, Stall-PC usw. automatisch gleich, hochladen muss man sie nur an einem Gerät."}</div>
+        : "Hof-Passwort einmal eingeben – dann ist die Zuchtwert-Liste auf Handy, Stall-PC usw. automatisch gleich, hochladen muss man sie nur an einem Gerät."}</div>
       <form id="hsForm" class="bs-hof-form" method="post" action="#">
         <!-- Benutzername nur für den Passwort-Speicher des Browsers (unsichtbar, fest "Poolehof") -->
         <input type="text" name="username" autocomplete="username" value="Poolehof" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">
@@ -4448,9 +4555,6 @@ function renderHofSpeicher(){
 }
 
 ergaenzeMapping(herde);   // ältere gespeicherte Listen um die neuen Kriterien-Spalten ergänzen
-// Sobald die Bullendaten da sind, kennt die Seite das echte Datum der letzten
-// Zuchtwertschätzung → Erinnerung neu prüfen
-document.addEventListener("bullen-geladen", renderHerdeStatus);
 renderHerdeStatus();
 hsAbgleichen();          // neuere Liste von einem anderen Gerät holen (falls verbunden)
 </script>

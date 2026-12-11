@@ -72,7 +72,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       await page.click(".anl-schritt"); await warte(100);
       pruef("iPhone: Abhaken per Antippen", (await js(() => document.querySelectorAll(".anl-schritt.erledigt").length)) === 1);
       await js(() => { location.hash = "#besamung"; }); await warte(600);
-      await breitOk("Holstein/British Blue");
+      await breitOk("Holstein/Fleischrasse");
       await js(() => { location.hash = "#bullen"; }); await warte(800);
       await breitOk("Bullensuche");
     }

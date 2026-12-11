@@ -380,37 +380,104 @@
     pruef("Lely PDF: 3 Ohrmarken", anzahl() === "3", document.getElementById("erkanntInfo").textContent);
     await lelyDatei(new File(["Kuhnummer;Name\n12;Berta"], "falsch.csv"));
     pruef("Lely ohne Ohrmarken: klare Meldung", /keine Ohrmarken/.test(document.getElementById("erkanntInfo").textContent));
-    // Netrind-Liste als Datei (erfundene Tiere), dann Lely-Datei → Empfehlung Holstein/British Blue
-    pruef("Netrind: Einfügefeld entfernt", !document.getElementById("herdePaste"));
-    const netrind = ["Ohrmarke;Name;RZG;M-kg;RZS;stl;RZD;RZR;stä",
-      ...Array.from({length: 20}, (_, i) => `DE 08 123 456${String(70 + i).padStart(2, "0")};Kuh${i};${100 + i * 2};${200 + i * 40};${95 + i};${100 + (i % 5)};${98 + (i % 7)};${97 + (i % 4)};${96 + (i % 6)}`)].join("\r\n");
-    await uebernehmeDatei(new File([netrind], "Zuchtwerte wbl.csv", {type: "text/csv"}));
-    pruef("Netrind-Datei übernommen (20 Tiere)", herde && herdenTiere().length === 20, herde && herdenTiere().length);
-    pruef("Kriterien: kein RZG mehr, Stärke erkannt", !KUH_KRITERIEN.some(k => k.id === "rzg") && herde.mapping.sta >= 0 && herde.header[herde.mapping.sta] === "stä", JSON.stringify(herde.mapping));
+    // Zuchtwert-Liste mit amerikanischen Zuchtwerten (erfundene Tiere), dann Lely-Datei → Holstein/Fleischrasse
+    pruef("Netrind-Anleitung + ZWS-Erinnerung entfernt", !document.getElementById("herdeAnleitung") && !document.getElementById("zwsHinweis") && !document.getElementById("tabBadge"));
+    pruef("Umbenannt: Holstein oder Fleischrasse", /Holstein oder Fleischrasse/.test(document.getElementById("tabBtnBesamung").innerText) && !/British/.test(document.body.innerHTML));
+    // 10 melkende Kühe (i 0–9), 10 Jungvieh (i 10–19); PTAM steigt mit i; i=19 hat PTAT unter 0 (KO)
+    const usKopf = "OHR;STALL;RAS;GEBURT;LAKT;VATERNAME;MVNAME;PI_RZE;RZG_ZW;PI_PTAM;PI_PTAF;PI_NM;PI_SCS;PI_DPR;PI_TPI;PI_PTAT;Grp";
+    const usZeile = i => [`DE 08 123 456${String(70 + i).padStart(2, "0")}`, i < 10 ? 100 + i : "", 1, `0${1 + (i % 9)}.03.202${i < 10 ? 2 : 5}`, i < 10 ? 1 + (i % 3) : 0,
+      `Vater${i}`, `MV${i}`, "1.500", 100, `${200 + i * 50}`, 40, `${300 + i}`, (3 - i * 0.01).toFixed(2).replace(".", ","), "0,1", "2.800", i === 19 ? "-0,20" : "0,50", 1 + (i % 4)].join(";");
+    const usListe = [usKopf, ...Array.from({length: 20}, (_, i) => usZeile(i))].join("\r\n");
+    await uebernehmeDatei(new File([usListe], "Zuchtwerte USA.csv", {type: "text/csv"}));
+    pruef("Zuchtwert-Liste übernommen (20 Tiere)", herde && herdenTiere().length === 20, herde && herdenTiere().length);
+    const hm = herde.mapping, hk = i => herde.header[i];
+    pruef("Spalten erkannt: PTAM, SCS, DPR, PTAT, NM$, TPI, Stall, Laktation, Vater, MV", hk(hm.ptam) === "PI_PTAM" && hk(hm.scs) === "PI_SCS" && hk(hm.dpr) === "PI_DPR" && hk(hm.ptat) === "PI_PTAT" &&
+      hk(hm.nm) === "PI_NM" && hk(hm.tpi) === "PI_TPI" && hk(hm.stall) === "STALL" && hk(hm.lakt) === "LAKT" && hk(hm.vater) === "VATERNAME" && hk(hm.mv) === "MVNAME" && hm.name < 0, JSON.stringify(hm));
+    pruef("Deutsche Zuchtwerte (RZE/RZG) zählen nicht", !KUH_KRITERIEN.some(k => /rz/i.test(k.id)));
+    pruef("Standard-Index: PTAM 65, SCS 15, DPR 10, PTAT 10, KO PTAT unter 0", bsSettings.gewichte.ptam === 65 && bsSettings.gewichte.scs === 15 && bsSettings.gewichte.dpr === 10 && bsSettings.gewichte.ptat === 10 && bsSettings.ko.ptat === 0 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40, JSON.stringify(bsSettings));
+    let ein = einteilen();
+    const hoKeys = g => ein.tiere.filter(t => t.rec === "ho" && t.gruppe === g).map(t => t.key.slice(-2)).sort().join();
+    pruef("Melkend: beste 25 % → 3 von 10 Holstein (Kühe 77–79)", ein.st.hoMelk === 3 && hoKeys("melkend") === "77,78,79", JSON.stringify(ein.st) + " " + hoKeys("melkend"));
+    pruef("Insgesamt 40 % → 8 von 20; Rest (5) an bestes Jungvieh ohne KO", ein.st.ho === 8 && ein.st.hoJung === 5 && hoKeys("jung") === "84,85,86,87,88", hoKeys("jung"));
+    const koTier = ein.map.get("0812345689");
+    pruef("KO: PTAT unter 0 → Fleischrasse, obwohl bester PTAM", koTier.rec === "bb" && koTier.ko.length === 1 && koTier.werte.ptam === 1150 && ein.st.ko === 1, JSON.stringify({rec: koTier.rec, ko: koTier.ko.map(k => k.id), platz: koTier.platzGruppe}));
+    // SCS: kleiner ist besser
+    const gw = {...bsSettings.gewichte}; bsSettings.gewichte = Object.fromEntries(Object.keys(gw).map(k => [k, k === "scs" ? 100 : 0]));
+    const leerW = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, null]));
+    const scsTest = bewerteHerde([{key: "a", werte: {...leerW, scs: 3.2}}, {key: "b", werte: {...leerW, scs: 2.6}}]);
+    bsSettings.gewichte = gw;
+    pruef("SCS: niedrigere Zellzahl = höherer Index", scsTest[0].key === "b" && scsTest[0].indexRZ > 100, JSON.stringify(scsTest.map(t => [t.key, t.indexRZ])));
+    // Herdenliste: alle Tiere, sortier- und filterbar
+    const zeilenHL = () => [...document.querySelectorAll("#hlBody tr")];
+    pruef("Herdenliste zeigt alle 20 Tiere mit Index + Empfehlung", !document.getElementById("hlListe").hidden && zeilenHL().length === 20 && /Index/.test(document.getElementById("hlKopf").innerText) && zeilenHL().every(tr => /Holstein|Fleischrasse/.test(tr.innerText)));
+    pruef("Kacheln: melkend 3 von 10, Jungvieh 5 von 10, Herde 8 von 20, KO 1", /3 von 10[\s\S]*5 von 10[\s\S]*8 von 20/.test(document.getElementById("hlZahlen").innerText) && /KO: PTAT unter 0/.test(document.getElementById("hlZahlen").innerText), document.getElementById("hlZahlen").innerText);
+    document.querySelector('[data-hl-rec="ho"]').click();
+    pruef("Filter Holstein: 8 Tiere", zeilenHL().length === 8 && zeilenHL().every(tr => tr.classList.contains("ho")));
+    document.querySelector('[data-hl-gruppe="melkend"]').click();
+    pruef("Filter Holstein + melkend: 3 Kühe", zeilenHL().length === 3);
+    document.querySelector('[data-hl-rec="alle"]').click(); document.querySelector('[data-hl-gruppe="jung"]').click();
+    pruef("Filter Jungvieh: 10 Tiere, KO markiert", zeilenHL().length === 10 && zeilenHL().some(tr => /KO: PTAT/.test(tr.innerText)));
+    document.querySelector('[data-hl-gruppe="alle"]').click();
+    const ptamSpalte = () => [...document.querySelectorAll("#hlKopf th")].findIndex(th => /PTAM/.test(th.innerText));
+    const ptamWerte = () => zeilenHL().map(tr => zahl(tr.children[ptamSpalte()].innerText));
+    document.querySelector('[data-sort="ptam"]').click();
+    pruef("Sortieren nach PTAM: höchster zuerst", ptamWerte()[0] === 1150 && ptamWerte()[19] === 200, ptamWerte().join());
+    document.querySelector('[data-sort="ptam"]').click();
+    pruef("Nochmal klicken: umgedreht", ptamWerte()[0] === 200, ptamWerte().join());
+    const suche = document.getElementById("hlSuche"); suche.value = "45675"; suche.dispatchEvent(new Event("input"));
+    pruef("Suche nach Ohrmarke: 1 Tier", zeilenHL().length === 1 && /45675/.test(zeilenHL()[0].innerText));
+    suche.value = "105"; suche.dispatchEvent(new Event("input"));
+    pruef("Suche nach Stall-Nr.", zeilenHL().length === 1 && /45675/.test(zeilenHL()[0].innerText));
+    suche.value = ""; suche.dispatchEvent(new Event("input"));
+    document.querySelector('[data-sort="index"]').click();
+    pruef("Startseite: Zahl der Tiere statt Netrind", /20 Tiere · Zuchtwerte vom/.test(document.getElementById("homeHerde").textContent), document.getElementById("homeHerde").textContent);
+    // Lely-Liste: Empfehlung kommt aus der Einteilung der ganzen Herde
     await lelyDatei(new File([zeilen.map(r => r.join(";")).join("\r\n")], "Offene Kühe.csv"));
     const empf = [...document.querySelectorAll("#bsBody tr")].map(tr => tr.innerText);
-    pruef("Auswertung: 3 Kühe mit Empfehlung", empf.length === 3 && empf.every(t => /Holstein|British Blue|Grenzfall/.test(t)), JSON.stringify(empf).slice(0, 300));
+    pruef("Lely: 3 Kühe, Empfehlung aus der Herden-Einteilung (78, 79 Holstein; 80 Fleischrasse)", empf.length === 3 && empf.filter(t => /Holstein/.test(t)).length === 2 && empf.filter(t => /Fleischrasse/.test(t)).length === 1, JSON.stringify(empf).slice(0, 300));
     pruef("Ergebnis zeigt Kuh-Nr. statt Name", /Kuh-Nr/.test(document.getElementById("bsKopf").innerText) && !/Name/.test(document.getElementById("bsKopf").innerText) && empf.some(t => /\b12\b/.test(t)), document.getElementById("bsKopf").innerText);
-    // Gewichtung bleibt gespeichert – im Browser und im Hof-Speicher
-    const feld = document.querySelector('#gewichtListe [data-gewicht="sta"]');
-    feld.value = "25"; feld.dispatchEvent(new Event("input", {bubbles: true}));
-    const q = document.getElementById("quoteInput"); q.value = "30"; q.dispatchEvent(new Event("change"));
-    pruef("Gewicht + Holstein-Anteil im Browser gespeichert", ladeBsSettings().gewichte.sta === 25 && ladeBsSettings().quote === 30);
+    // Alles bearbeitbar: Gewicht, Anteile, KO – bleibt gespeichert, im Browser und im Hof-Speicher
+    document.getElementById("bsEinstellungen").open = true;
+    const feld = document.querySelector('#gewichtListe [data-gewicht="ptam"]');
+    feld.value = "50"; feld.dispatchEvent(new Event("input", {bubbles: true}));
+    const qm = document.getElementById("quoteMelkend"); qm.value = "30"; qm.dispatchEvent(new Event("change"));
+    const qg = document.getElementById("quoteGesamt"); qg.value = "50"; qg.dispatchEvent(new Event("change"));
+    pruef("Gewicht + Anteile im Browser gespeichert", ladeBsSettings().gewichte.ptam === 50 && ladeBsSettings().quoteMelkend === 30 && ladeBsSettings().quoteGesamt === 50);
+    ein = einteilen();
+    pruef("Neue Anteile wirken: melkend 3 von 10, gesamt 10 von 20", ein.st.hoMelk === 3 && ein.st.ho === 10, JSON.stringify(ein.st));
+    const ko = document.querySelector('#gewichtListe [data-ko="ptat"]'); ko.value = ""; ko.dispatchEvent(new Event("change"));
+    ein = einteilen();
+    pruef("KO-Grenze leeren: Tier mit PTAT unter 0 bekommt jetzt Holstein", bsSettings.ko.ptat === null && ein.map.get("0812345689").rec === "ho" && ein.st.ko === 0, JSON.stringify(bsSettings.ko));
+    ko.value = "0"; ko.dispatchEvent(new Event("change"));
     await warte(1800);   // Sicherung im Hof-Speicher läuft kurz verzögert
     const fern = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth});
     const fernKlar = await hsEntschluesseln(fern.daten);
-    pruef("Gewichtung verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.sta === 25 && fernKlar.einstellungen.quote === 30, JSON.stringify(fernKlar.einstellungen));
+    pruef("Einstellungen verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.ptam === 50 && fernKlar.einstellungen.quoteMelkend === 30 && fernKlar.einstellungen.ko.ptat === 0, JSON.stringify(fernKlar.einstellungen));
     // anderes Gerät: kennt die Einstellungen nicht, holt sie aus dem Hof-Speicher
     localStorage.removeItem(BS_SETTINGS_KEY); bsSettings = ladeBsSettings();
-    pruef("Ohne eigene Einstellungen: Standard ohne RZG", bsSettings.gewichte.sta === 10 && !("rzg" in bsSettings.gewichte));
+    pruef("Ohne eigene Einstellungen: Standardwerte", bsSettings.gewichte.ptam === 65 && bsSettings.quoteGesamt === 40);
     herde.hochgeladen = new Date(Date.now() - 60000).toISOString(); herde.einstellungen = {stand: new Date(0).toISOString()}; speichereHerde();
     await hsAbgleichen();
-    pruef("Anderes Gerät übernimmt Gewichtung aus dem Hof-Speicher", bsSettings.gewichte.sta === 25 && bsSettings.quote === 30 && document.querySelector('#gewichtListe [data-gewicht="sta"]').value === "25", JSON.stringify(bsSettings));
-    // neue Netrind-Liste hochladen: Einstellungen bleiben
-    await uebernehmeDatei(new File([netrind], "Zuchtwerte wbl neu.csv", {type: "text/csv"}));
-    pruef("Neue Netrind-Liste: Gewichtung bleibt", bsSettings.gewichte.sta === 25 && herde.einstellungen.gewichte.sta === 25);
-    // alte Einstellungen mit RZG werden auf die neuen Kriterien umgestellt
-    pruef("Alte Einstellungen mit RZG → neue Standardwerte", (() => { const b = bsSettingsBereinigen({quote: 20, gewichte: {rzg: 20, milch: 40}}); return !("rzg" in b.gewichte) && b.gewichte.sta === 10 && b.quote === 20; })());
+    pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
+    // alte deutsche Netrind-Liste: wird erkannt, aber ohne amerikanische Zuchtwerte → klarer Hinweis
+    const netrind = ["Ohrmarke;Name;RZG;M-kg;RZS;stl;RZD;RZR;stä", ...Array.from({length: 5}, (_, i) => `DE 08 123 456${70 + i};Kuh${i};${100 + i};${200 + i};99;100;98;97;96`)].join("\r\n");
+    await uebernehmeDatei(new File([netrind], "Zuchtwerte wbl.csv", {type: "text/csv"}));
+    pruef("Alte deutsche Liste: Hinweis „keine amerikanischen Zuchtwerte“", /Keine amerikanischen Zuchtwerte/.test(document.getElementById("herdeStatus").innerText), document.getElementById("herdeStatus").innerText);
+    // Excel mit echten Zahlen- und Datumszellen (0,53 darf nicht 530 werden, 1153 nicht 1,153)
+    const XLSX2 = await ladeSheetJS();
+    const wbUS = XLSX2.utils.book_new();
+    XLSX2.utils.book_append_sheet(wbUS, XLSX2.utils.aoa_to_sheet([usKopf.split(";"), ["DE000812345670", 12, 1, new Date(2021, 9, 9), 2, "Cohen", "Baldini", 1500, 100, 1153, 40, 300, 2.91, -0.6, 2800, 0.53, 1]]), "TPI");
+    await uebernehmeDatei(new File([XLSX2.write(wbUS, {type: "array", bookType: "xlsx"})], "Zuchtwerte.xlsx"));
+    const xt = herdenTiere()[0];
+    pruef("Excel: Zahlen richtig (PTAM 1153, PTAT 0,53, SCS 2,91, DPR −0,6), Datum lesbar", xt && xt.werte.ptam === 1153 && xt.werte.ptat === 0.53 && xt.werte.scs === 2.91 && xt.werte.dpr === -0.6 && xt.info.geburt === "09.10.2021" && xt.lakt === 2, JSON.stringify(xt));
+    pruef("Zahlen: 0.530 ist keine Tausender-Schreibweise", zahl("0.530") === 0.53 && zahl("1.153") === 1153 && zahl("2,91") === 2.91 && zahl("+1,9") === 1.9);
+    // neue Liste hochladen: Einstellungen bleiben
+    await uebernehmeDatei(new File([usListe], "Zuchtwerte USA neu.csv", {type: "text/csv"}));
+    pruef("Neue Liste: Einstellungen bleiben", bsSettings.gewichte.ptam === 50 && herde.einstellungen.gewichte.ptam === 50 && herde.einstellungen.quoteMelkend === 30);
+    // alte Einstellungen (deutsche Zuchtwerte) werden auf die neuen Standardwerte umgestellt
+    pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0; })());
+    document.getElementById("gewichtReset").click();
+    pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40");
     // Lely-Screenshot (erfundene Kühe) per Texterkennung lesen
     const soll = await (await fetch("http://127.0.0.1:8778/lely_tabelle_soll.json")).json();
     const png = await (await fetch("http://127.0.0.1:8778/lely_screenshot.png")).blob();
