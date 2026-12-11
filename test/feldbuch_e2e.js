@@ -221,6 +221,16 @@
     await fbAendern({typ: "neu", eintrag: {ID: "L-LANG", Datum: fbHeuteIso(), Mandant: "Beispiel", "Tätigkeit": "Pflanzenschutz", Kultur: "Winterweizen", "Ort / Schlag": "Oberfeld hinter dem Wald", Menge: "9,6", Einheit: "ha", Stunden: "", "Mittel / Dünger": "Herbizid: Vulcanus 0,4 + Trinity 2,0 + Netzmittel 0,1", Bemerkung: "2.10.–7.10.; WW Optimist 190 kg/ha, Bicross 180 kg/ha; Getreide gesamt 91,44 ha (Display 101,49), 2,8 ha/h, 10,1 l/ha, 1022 l, 36 Motorstunden, Arbeitszeit 20,2, 8,2 km/h, sehrlangeswortohneleerzeichenzumtestenderbreite", Rechnung: "", "Prüfen": ""}});
     const breite = () => { const t = L().querySelector(".fb-tab"); return [t.scrollWidth, $fb("fbListe").clientWidth]; };
     pruef("Lange Texte: Tabelle bleibt im Kasten (PC)", breite()[0] <= breite()[1] + 1, JSON.stringify(breite()));
+    {
+      // PC-Ansicht: Zeilen sind echte Tabellenzeilen über die ganze Breite (früher machte die E-Rechnung-Regel „.fb-e“ sie zu schmalen Kästchen)
+      const z = L().querySelector('[data-id="L-LANG"]'), t = L().querySelector(".fb-tab"), arb = z.querySelector(".c-arbeit");
+      const info = {display: getComputedStyle(z).display, zeile: Math.round(z.getBoundingClientRect().width), tabelle: Math.round(t.getBoundingClientRect().width), arbeit: Math.round(arb.getBoundingClientRect().width), rand: getComputedStyle(z).borderTopStyle};
+      pruef("PC-Liste: Zeilen über ganze Breite, Spalte Arbeit breit genug", info.display === "table-row" && Math.abs(info.zeile - info.tabelle) <= 2 && info.arbeit >= 200 && info.rand === "none", JSON.stringify(info));
+      const kopfX = L().querySelector("thead th:nth-child(3)").getBoundingClientRect().left;
+      pruef("PC-Liste: Seite lässt sich nicht seitlich schieben", document.documentElement.scrollWidth <= innerWidth + 1, [document.documentElement.scrollWidth, innerWidth]);
+      pruef("E-Rechnung-Schildchen hat eigenen Namen (kein „fb-e“ mehr)", !/<small class="fb-e">/.test(document.documentElement.innerHTML) && [...document.styleSheets].every(sh => { try { return ![...sh.cssRules].some(r => r.selectorText === ".fb-e"); } catch (e) { return true; } }));
+      pruef("PC-Liste: Arbeit steht unter der Überschrift", Math.abs(arb.getBoundingClientRect().left - kopfX) <= 2, [arb.getBoundingClientRect().left, kopfX]);
+    }
     pruef("Spalte Ort/Schlag entfernt, Schlag steht bei der Arbeit", !/Ort \/ Schlag/.test(L().querySelector("thead").innerText) && /Oberfeld hinter dem Wald/.test(L().querySelector('[data-id="L-LANG"] .c-arbeit').innerText));
     // neue Notiz
     $fb("fbAuswahlKnopf").click(); $fb("fbNotizNeu").click(); await warte(50);
