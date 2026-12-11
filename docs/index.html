@@ -265,9 +265,22 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-anleitung{margin-top:12px;font-size:13.5px;border:1px solid var(--border);border-radius:10px;padding:10px 13px;background:var(--surface)}
 .bs-anleitung summary{cursor:pointer;font-weight:600}
 .bs-anleitung ol{margin:10px 0 2px;padding-left:20px;display:grid;gap:6px}
-.bs-unlesbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
-.bs-unlesbar img{max-width:100%;image-rendering:pixelated;border:1px solid var(--border);background:#fff}
-.bs-unlesbar-felder{display:flex;gap:6px;flex-wrap:wrap}
+.tank-neu{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.tank-neu input{flex:1 1 220px;min-width:0;padding:9px 11px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface);font-size:16px;color:var(--ink)}
+.tank-treffer{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.tank-treffer button{text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink);cursor:pointer;font-size:14px}
+.tank-treffer button:hover,.tank-treffer button:focus-visible{border-color:var(--accent)}
+.tank-treffer small{color:var(--ink-dim)}
+.tank-form{margin:8px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.tank-form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 10px}
+.tank-form-grid label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--ink-dim)}
+.tank-form-grid label small{font-size:11px}
+.tank-form-grid .breit{grid-column:1/-1}
+.tank-form-grid input{padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);font-size:16px}
+.tank-table th,.tank-table td{padding-left:7px;padding-right:7px}
+.tank-table td small{display:block;color:var(--ink-dim)}
+.tank-table .tank-name{font-weight:600;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-size:inherit;text-align:left}
+.hl-bulle small{display:block;color:var(--ink-dim);font-weight:400}
 .bs-unlesbar-felder input{width:150px}
 .bs-unlesbar-felder input[data-k="nr"]{width:90px}
 .bs-nr-unsicher{color:var(--warn);background:var(--warn-soft);padding:0 4px;border-radius:4px}
@@ -454,12 +467,6 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .anl-text{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.45;margin:0 0 12px}
 .anl-video{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;padding:15px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;margin:0 0 14px}
 .anl-bearbeiten{margin:18px 0 6px}
-.lely-gespeichert{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.lely-dialog{width:min(1100px,100vw);max-width:100vw;max-height:100vh;padding:0;border:0;border-radius:12px;background:var(--surface);color:var(--ink)}
-.lely-dialog::backdrop{background:rgba(0,0,0,.75)}
-.lely-dialog-kopf{position:sticky;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);z-index:1}
-.lely-dialog-kopf b{margin-right:auto}
-#lelyBildListe img{display:block;width:100%;height:auto;border-bottom:1px solid var(--border)}
 .anl-ed{margin-bottom:6px}
 .anl-ed-schritte{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
 .anl-ed-schritt{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
@@ -1136,8 +1143,6 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <div id="anlInhalt"><p class="bs-help">Lade Anleitungen …</p></div>
   </div>
 </section>
-<dialog id="lelyBildDialog" class="lely-dialog"><div class="lely-dialog-kopf"><b id="lelyBildTitel">Lely-Screenshot</b>
-  <button class="btn small" type="button" id="lelyNochmal">🔄 Nochmal auswerten</button><button class="btn small" type="button" id="lelyBildZu">✕ Schließen</button></div><div id="lelyBildListe"></div></dialog>
 <dialog id="anlBild" class="anl-bild"><button type="button" class="anl-bild-zu" aria-label="Schließen">✕</button><img alt=""><p></p></dialog>
 
 <section id="viewEinstellungen" class="view" hidden>
@@ -1277,50 +1282,38 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         <p class="bs-privacy">🔒 Die Kuhdaten werden schon auf diesem Gerät mit dem Hof-Passwort verschlüsselt und nur verschlüsselt im Hof-Speicher abgelegt – ohne Passwort kann sie niemand lesen. Ohne Verbindung bleiben sie nur auf diesem Gerät.</p>
       </section>
 
-      <!-- Schritt 2 (optional): Lely-Liste – zeigt nur die Kühe, die gerade besamt werden -->
-      <section class="panel bs-card">
+      <!-- Schritt 2: Holstein-Bullen im Tank → Bullenempfehlung in der Herdenliste -->
+      <section class="panel bs-card" id="tankKarte">
         <div class="bs-step-head">
           <span class="bs-num">2</span>
           <div>
-            <h2>Kühe zum Besamen aus Lely <small class="bs-optional">optional</small></h2>
-            <p class="bs-help">Zeigt nur die Kühe, die gerade dran sind – mit der Einteilung aus der Herdenliste unten. In Lely Horizon die Liste „Offene Kühe Reproduktion“ öffnen, mit dem <b>Snipping-Tool</b> (Windows + Umschalt + S) einen Ausschnitt mit <b>Kuhnummer</b> und <b>Lebensnummer</b> machen und hier <b>Strg + V</b> drücken. Weitere Screenshots werden ergänzt.</p>
+            <h2>Holstein-Bullen im Tank</h2>
+            <p class="bs-help">Alle Holstein-Bullen, von denen gerade Sperma da ist. Namen eintippen und aus der Bullensuche übernehmen – fehlt ein Bulle dort, von Hand eintragen. Daraus kommt in der Herdenliste unten die Spalte <b>„Bullenempfehlung“</b>. Den Fleischrasse-Bullen wählt ihr selbst.</p>
           </div>
         </div>
-        <label class="bs-drop" id="lelyDrop">
-          <input type="file" id="lelyFile" accept="image/*,.png,.jpg,.jpeg,.xlsx,.xls,.csv,.txt,.xml,.pdf" multiple hidden>
-          <span class="bs-drop-icon">🐄</span>
-          <span>
-            <b id="lelyDropTitel">Screenshot der Lely-Liste einfügen: Strg + V</b>
-            <span class="bs-drop-sub">oder Bild hier hineinziehen / klicken und auswählen · geht auch mit Excel, CSV, XML oder PDF aus Lely</span>
-          </span>
-        </label>
-        <div class="bs-actions">
-          <button class="btn small" id="lelyEinfuegen" type="button">📋 Screenshot aus Zwischenablage einfügen</button>
-          <span id="erkanntInfo" class="bs-erkannt"></span>
-          <button class="btn ghost small" id="lelyLeeren" type="button" hidden>Liste leeren</button>
+        <div class="tank-neu">
+          <input type="search" id="tankSuche" placeholder="Bulle suchen: Name eintippen …" autocomplete="off" aria-label="Bulle suchen">
+          <button class="btn small" type="button" id="tankHand">✎ Von Hand eintragen</button>
         </div>
-        <div id="lelyUnlesbar" hidden></div>
-        <div id="lelyGespeichert" class="lely-gespeichert" hidden></div>
+        <div id="tankTreffer" class="tank-treffer"></div>
+        <form id="tankForm" class="tank-form" hidden>
+          <div class="tank-form-grid">
+            <label class="breit">Name<input name="name" autocomplete="off"></label>
+            <label>PTAM (lbs)<input name="ptam" autocomplete="off"></label>
+            <label>SCS<input name="scs" autocomplete="off"></label>
+            <label>DPR<input name="dpr" autocomplete="off"></label>
+            <label>PTAT<input name="ptat" autocomplete="off"></label>
+            <label>SCE % <small>Kalbeverlauf, optional</small><input name="sce" autocomplete="off"></label>
+            <label>Vater <small>optional</small><input name="vater" autocomplete="off"></label>
+            <label>Muttervater <small>optional</small><input name="mv" autocomplete="off"></label>
+          </div>
+          <p class="bs-help" id="tankFormHinweis"></p>
+          <div class="bs-actions"><button class="btn primary small" type="submit" id="tankFormOk">In den Tank</button><button class="btn ghost small" type="button" id="tankFormZu">Abbrechen</button><button class="btn ghost small" type="button" id="tankFormWeg" hidden>Aus dem Tank nehmen</button></div>
+        </form>
+        <div id="tankListe"></div>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). Jungvieh nur Bullen mit leichter Kalbung (SCE bis 2,0 %, wenn bekannt).</p>
       </section>
     </div>
-
-    <!-- Ergebnis für die Lely-Liste -->
-    <section class="panel bs-result" id="bsResult" hidden>
-      <div class="bs-result-head">
-        <h2>Kühe zum Besamen</h2>
-        <button class="btn small" type="button" onclick="window.print()">Drucken</button>
-      </div>
-      <div id="bsSummary" class="bs-summary"></div>
-      <div class="table-scroll">
-        <table class="bs-table">
-          <thead><tr id="bsKopf">
-            <th>#</th><th>Kuh-Nr.</th><th>Ohrmarke</th><th>Empfehlung</th><th title="Gewichteter Gesamtwert aller Kriterien, relativ zur eigenen Herde: 100 = Herdendurchschnitt">Index</th>
-          </tr></thead>
-          <tbody id="bsBody"></tbody>
-        </table>
-      </div>
-      <p class="bs-note"><b>Nur zur Orientierung.</b> Im Zweifel im Lely prüfen und selbst entscheiden.</p>
-    </section>
 
     <!-- Ganze Herde: Index + Einteilung Holstein / Fleischrasse -->
     <section class="panel bs-result" id="hlListe" hidden>
@@ -1998,7 +1991,6 @@ function zeigeTab(name){
   document.getElementById("bullenActions").hidden = bes;  // Katalog-Chips/Aktualisieren gehören nur zur Bullensuche
   document.getElementById("tabBtnBullen").setAttribute("aria-selected", String(!bes));
   document.getElementById("tabBtnBesamung").setAttribute("aria-selected", String(bes));
-  if (bes && typeof lelyGespeichertLaden === "function") setTimeout(() => lelyGespeichertLaden(), 0);
   try { localStorage.setItem(TAB_KEY, name); } catch(e) {}
 }
 
@@ -2527,6 +2519,13 @@ const STANDARD_GEWICHTE = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.sta
 const STANDARD_KO = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.ko]));
 const STANDARD_QUOTEN = {melkend: 25, gesamt: 40};
 
+// Bullen im Tank (Details weiter unten bei „Bullen im Tank + Bullenempfehlung“)
+const TANK_PFLICHT = ["ptam", "scs", "dpr", "ptat"];          // ohne diese kann ein Holstein-Bulle nicht bewertet werden
+const TANK_FELDER = {ptam: "milch_lbs", ptaf: "fett_lbs", ptap: "eiweiss_lbs", nm: "nm_usd", tpi: "tpi", pl: "pl", hhp: "hhp_usd", scs: "scs", dpr: "dpr", ptat: "ptat"};
+// Grenzen fangen falsch gelesene Katalogwerte ab (z. B. verrutschte Spalten) – dann lieber von Hand
+const TANK_PLAUSIBEL = {ptam: [-3000, 4500], ptaf: [-150, 250], ptap: [-100, 150], nm: [-1000, 2000], tpi: [1000, 4500], pl: [-8, 12], hhp: [-1000, 2000],
+                        scs: [2.2, 3.6], dpr: [-6, 6], ptat: [-4, 5], sce: [0, 8]};
+const SCE_FAERSE = 2.0;    // Jungvieh: nur Bullen mit leichter Kalbung (Schwergeburten bis 2,0 %), wenn bekannt
 const BS_VERSION = 3;               // v3: amerikanische Zuchtwerte, Quoten melkend/gesamt, KO-Grenzen
 let bsSettings = ladeBsSettings();  // {v, quoteMelkend, quoteGesamt, gewichte:{ptam, …}, ko:{ptat: 0, …}, stand}
 
@@ -2551,7 +2550,8 @@ function bsSettingsBereinigen(g){
   g = g || {};
   const aktuell = g.v === BS_VERSION;   // ältere Fassung (deutsche Zuchtwerte) → neue Standardwerte
   const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
-               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null};
+               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null,
+               tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : []};   // Bullen im Tank bleiben immer
   if (!aktuell) return neu;
   const anteil = (v, std) => { const n = parseInt(v, 10); return isNaN(n) ? std : Math.min(100, Math.max(0, n)); };
   neu.quoteMelkend = anteil(g.quoteMelkend, neu.quoteMelkend);
@@ -2987,6 +2987,7 @@ function bewerteHerde(tiere){
   }
   bewertet.sort((a, b) => b.index - a.index);
   bewertet.forEach((t, i) => { t.platz = i + 1; t.anteil = (i + 1) / bewertet.length; });
+  bewertet.stat = stat;            // Herdenmittel + Streuung je Zuchtwert (für die Bullenempfehlung)
   return bewertet;
 }
 
@@ -3104,8 +3105,11 @@ function hlSpalten(){
      tipp: "Platz innerhalb der Gruppe (melkend bzw. Jungvieh)"},
     ...krit.map(k => ({id: k.id, titel: k.kurz, unter: bsSettings.gewichte[k.id] ? `${bsSettings.gewichte[k.id]} %` : (koGrenze(k) !== null ? "KO" : ""),
       tipp: `${k.label}${k.niedrigBesser ? " – kleiner ist besser" : ""}`, wert: t => t.werte[k.id], zeige: t => wertText(k, t.werte[k.id]), zahl: true, krit: k})),
-    ...["vater", "mv", "geburt", "grp"].flatMap(id => info(id).map(s => ({id, titel: s.label, zahl: id === "grp",
+    ...["vater", "mv", "geburt"].flatMap(id => info(id).map(s => ({id, titel: s.label, zahl: id === "grp",
       wert: id === "geburt" ? (t => (t.info.geburt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/) || []).slice(1).reverse().map(x => x.padStart(2, "0")).join("") || t.info.geburt) : (t => t.info[id])}))),
+    {id: "bulle", titel: "Bullenempfehlung", cls: "hl-bulle", tipp: "Passender Holstein-Bulle aus dem Tank (Schritt 2), darunter die zweite Wahl",
+     wert: t => t.bulle || "", zeige: t => t.bulle ? `<b>${esc(t.bulle)}</b>${t.bulle2 ? `<small>sonst ${esc(t.bulle2)}</small>` : ""}${t.bulleHinweis ? `<small>${esc(t.bulleHinweis)}</small>` : ""}`
+       : `<span class="bs-erkannt">${esc(t.bulleHinweis || "–")}</span>`},
   ];
 }
 function renderHerdenliste(){
@@ -3113,6 +3117,7 @@ function renderHerdenliste(){
   if (!box) return;
   if (!herde){ box.hidden = true; return; }
   const {tiere, st} = einteilen();
+  bullenEmpfehlungen(tiere);
   box.hidden = false;
   if (!tiere.length){
     document.getElementById("hlZahlen").innerHTML = `<div class="bs-status warn">Noch keine Tiere mit amerikanischen Zuchtwerten – die neue Liste unter Einstellungen → „Zuchtwert-Liste austauschen“ einspielen.</div>`;
@@ -3142,7 +3147,7 @@ function renderHerdenliste(){
 
   const q = hl.suche.trim().toLowerCase();
   const passt = t => (hl.rec === "alle" || t.rec === hl.rec) && (hl.gruppe === "alle" || !st.mitLakt || t.gruppe === hl.gruppe) &&
-    (!q || [t.key, ohrAnzeige(t.key), t.info.stall, t.info.vater, t.info.mv, t.name].some(v => String(v || "").toLowerCase().includes(q)));
+    (!q || [t.key, ohrAnzeige(t.key), t.info.stall, t.info.vater, t.info.mv, t.name, t.bulle].some(v => String(v || "").toLowerCase().includes(q)));
   const s = spalten.find(x => x.id === hl.sort);
   const leer = v => v === null || v === undefined || v === "";
   const liste = tiere.filter(passt).sort((a, b) => {
@@ -3157,7 +3162,7 @@ function renderHerdenliste(){
     if (sp.id === "rec") return `<td><span class="rec ${t.rec}">${REC_TEXT[t.rec]}</span>${t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}</td>`;
     const v = sp.zeige ? sp.zeige(t) : esc(sp.wert(t) ?? "");
     const koZelle = sp.krit && istKo(t, sp.krit);
-    return `<td class="${sp.zahl ? "num krit" : ""}${koZelle ? " hl-ko-zelle" : ""}">${v === "" ? "–" : v}</td>`;
+    return `<td class="${sp.zahl ? "num krit" : ""}${sp.cls ? " " + sp.cls : ""}${koZelle ? " hl-ko-zelle" : ""}">${v === "" ? "–" : v}</td>`;
   }).join("") + `</tr>`).join("") || `<tr><td colspan="${spalten.length}" class="bs-erkannt">Kein Tier passt zum Filter.</td></tr>`;
 }
 (function(){
@@ -3165,7 +3170,7 @@ function renderHerdenliste(){
   box.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.sort){ hl.ab = hl.sort === b.dataset.sort ? !hl.ab : !["stall", "ohr", "vater", "mv", "geburt", "grp", "platz", "scs"].includes(b.dataset.sort); hl.sort = b.dataset.sort; }
+    if (b.dataset.sort){ hl.ab = hl.sort === b.dataset.sort ? !hl.ab : !["stall", "ohr", "vater", "mv", "geburt", "bulle", "platz", "scs"].includes(b.dataset.sort); hl.sort = b.dataset.sort; }
     else if (b.dataset.hlRec) hl.rec = b.dataset.hlRec;
     else if (b.dataset.hlGruppe) hl.gruppe = b.dataset.hlGruppe;
     else return;
@@ -3174,84 +3179,191 @@ function renderHerdenliste(){
   document.getElementById("hlSuche").addEventListener("input", e => { hl.suche = e.target.value; renderHerdenliste(); });
 })();
 
-// Lely-Liste: Screenshot (Texterkennung) oder Datei. Gemerkt wird pro Kuh Ohrmarke + Kuhnummer (Halsband).
-var lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []};   // var: wird evtl. schon vor dieser Zeile gebraucht
-function lelyTiere(){ return (lely && lely.tiere) || []; }
+// --- Bullen im Tank + Bullenempfehlung ------------------------------------
+// Im Tank stehen die Bullen, von denen gerade Sperma da ist. Gespeichert mit den
+// Einstellungen (bsSettings.tank) – also verschlüsselt im Hof-Speicher, auf allen Geräten gleich.
+// Nur Holstein – den Fleischrasse-Bullen wählt Julian selbst.
+// Bulle: {id, name, firma, werte: {ptam, scs, dpr, ptat, …}, sce, vater, mv}
+function tankPlausibel(id, v){ const g = TANK_PLAUSIBEL[id]; return typeof v === "number" && isFinite(v) && (!g || (v >= g[0] && v <= g[1])); }
+// Namen vergleichbar machen: "Lionel-ET", "LIONEL P", "lionel" → "LIONEL"
+function bullKern(n){ return String(n || "").toUpperCase().replace(/[^A-Z0-9ÄÖÜ]+/g, " ").split(" ").filter(w => w && !/^(ET|P|PP|RC|RED|I|TV|TL|TY)$/.test(w)).join(""); }
+function tankBereinigen(b){
+  if (!b || !String(b.name || "").trim()) return null;
+  const werte = {};
+  Object.keys(TANK_FELDER).forEach(id => { const v = b.werte && b.werte[id]; if (tankPlausibel(id, v)) werte[id] = v; });
+  return {id: String(b.id || "h-" + bullKern(b.name)), name: String(b.name).trim(), firma: String(b.firma || ""),
+          werte, sce: tankPlausibel("sce", b.sce) ? b.sce : null, vater: String(b.vater || "").trim(), mv: String(b.mv || "").trim()};
+}
+function tankKomplett(b){ return TANK_PFLICHT.every(id => b.werte[id] !== undefined); }
+function bullAusKatalog(b){
+  const werte = {};
+  Object.entries(TANK_FELDER).forEach(([id, feld]) => { if (tankPlausibel(id, b[feld])) werte[id] = b[feld]; });
+  const name = v => /^(A[12]){2}$|^[AB]{2}$|^\d/.test(String(v || "")) ? "" : (v || "");   // Semex: dort stehen Kasein-Typen statt Vater
+  return tankBereinigen({id: "k-" + (b.id || bullKern(b.name)), name: b.name, firma: b.firma, werte, sce: b.sce, vater: name(b.vater), mv: name(b.mv)});
+}
+function tank(){ return bsSettings.tank || (bsSettings.tank = []); }
+function tankSpeichern(b){
+  const liste = tank().filter(x => x.id !== b.id && bullKern(x.name) !== bullKern(b.name));   // gleicher Bulle → ersetzen
+  liste.push(b);
+  liste.sort((a, c) => a.name.localeCompare(c.name, "de"));
+  bsSettings.tank = liste;
+  speichereBsSettings(); werteAus();
+}
+
+// Verwandt? Bulle ist Vater/Muttervater der Kuh oder hat denselben Vater wie sie (Halbgeschwister)
+function verwandt(t, b){
+  const kv = bullKern(t.info && t.info.vater), km = bullKern(t.info && t.info.mv), bn = bullKern(b.name), bv = bullKern(b.vater);
+  if (bn && bn === kv) return "Vater der Kuh";
+  if (bn && bn === km) return "Muttervater der Kuh";
+  if (bv && bv === kv) return "gleicher Vater wie die Kuh";
+  return "";
+}
+// Wie gut wird das Kalb? Erwarteter Zuchtwert = Mittel aus Kuh und Bulle, relativ zur Herde,
+// gewichtet wie der Index. Liegt das Kalb in einem Merkmal unter dem Herdenschnitt, zählt das
+// doppelt – so gewinnt der Bulle, der ausgleicht, was der Kuh fehlt.
+function paarungsWert(t, b, stat){
+  let summe = 0, gewicht = 0;
+  for (const k of aktiveKriterien()){
+    const bw = b.werte[k.id], s = stat && stat[k.id];
+    if (bw === undefined || bw === null || !s) continue;
+    const kw = t.werte[k.id] ?? s.mw;
+    let z = ((kw + bw) / 2 - s.mw) / s.sd * (k.niedrigBesser ? -1 : 1);
+    if (z < 0) z *= 2;
+    const g = bsSettings.gewichte[k.id];
+    summe += g * z; gewicht += g;
+  }
+  return gewicht ? summe / gewicht : null;
+}
+// Für jedes Tier: t.bulle (1. Wahl), t.bulle2 (2. Wahl), t.bulleHinweis
+function bullenEmpfehlungen(tiere){
+  const ho = tank().filter(tankKomplett);
+  for (const t of tiere){
+    t.bulle = null; t.bulle2 = null; t.bulleHinweis = "";
+    if (t.rec !== "ho"){ t.bulleHinweis = "selbst wählen"; continue; }
+    if (!ho.length){ t.bulleHinweis = "kein Holstein-Bulle im Tank"; continue; }
+    let kand = ho.filter(b => !verwandt(t, b));
+    if (!kand.length){ t.bulleHinweis = "alle Tank-Bullen verwandt"; continue; }
+    if (t.gruppe === "jung"){
+      const leicht = kand.filter(b => b.sce === null || b.sce <= SCE_FAERSE);
+      if (leicht.length) kand = leicht; else t.bulleHinweis = "Achtung: kein Bulle mit leichter Kalbung im Tank";
+    }
+    const bewertet = kand.map(b => ({b, w: paarungsWert(t, b, tiere.stat)})).sort((x, y) => (y.w ?? -1e9) - (x.w ?? -1e9));
+    t.bulle = bewertet[0].b.name;
+    t.bulle2 = bewertet[1] ? bewertet[1].b.name : null;
+  }
+}
+
+let tankZaehlung = new Map();   // Bulle → bei wie vielen Tieren 1. Wahl (aus der letzten Herdenliste)
+function renderTank(){
+  const box = document.getElementById("tankListe");
+  if (!box) return;
+  const liste = tank();
+  if (!liste.length){ box.innerHTML = `<p class="bs-help">Noch keine Bullen im Tank – oben einen Namen eintippen.</p>`; return; }
+  const kr = id => KUH_KRITERIEN.find(k => k.id === id);
+  box.innerHTML = `<div class="table-scroll"><table class="bs-table tank-table"><thead><tr><th>Bulle</th>` +
+    TANK_PFLICHT.map(id => `<th class="krit">${esc(kr(id).kurz)}</th>`).join("") +
+    `<th class="krit" title="Schwergeburten bei Färsen in %">SCE</th><th class="krit" title="Bei so vielen Tieren ist der Bulle die 1. Wahl">1. Wahl</th></tr></thead><tbody>` +
+    liste.map(b => `<tr><td><button type="button" class="tank-name" data-tank-bearb="${esc(b.id)}" title="Werte ändern oder aus dem Tank nehmen">${esc(b.name)}</button>${b.firma || b.vater ? `<small>${esc([b.firma, b.vater ? "V: " + b.vater : ""].filter(Boolean).join(" · "))}</small>` : ""}${tankKomplett(b) ? "" : `<small class="warn">⚠ Werte fehlen – antippen und eintragen</small>`}</td>` +
+      TANK_PFLICHT.map(id => `<td class="num krit">${wertText(kr(id), b.werte[id] ?? null)}</td>`).join("") +
+      `<td class="num krit">${b.sce === null ? "–" : b.sce.toLocaleString("de-DE")}</td>` +
+      `<td class="num krit">${herde ? `${tankZaehlung.get(b.name) || 0}×` : "–"}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+}
 function werteAus(){
   renderHerdenliste();
-  const tiere = lelyTiere();
-  const keys = tiere.map(t => t.key);
-  const nrVon = new Map(tiere.map(t => [t.key, t.nr || ""]));
-  const tierVon = new Map(tiere.map(t => [t.key, t]));
-  const info = document.getElementById("erkanntInfo");
-  const quelle = lely.quellen.length > 1 ? `${lely.quellen.length} ${lely.ocr ? "Bilder" : "Dateien"}` : (lely.quellen[0] ? "„" + lely.quellen[0] + "“" : "");
-  const ohneNr = tiere.filter(t => !t.nr || t.sicher === false).length;
-  info.innerHTML = lely.quellen.length
-    ? (keys.length
-        ? `✓ ${esc(quelle)}: <b>${keys.length} Ohrmarke${keys.length === 1 ? "" : "n"} erkannt</b>`
-          + (lely.gesamt ? (lely.gesamt === keys.length ? ` · Lely zeigt ${lely.gesamt} Datensätze ✓` : ` · <span class="bs-erkannt">(Lely-Liste hat insgesamt ${lely.gesamt})</span>`) : "")
-          + (ohneNr ? ` · <span class="warn">⚠ ${ohneNr} Kuhnummer${ohneNr === 1 ? "" : "n"} unsicher – orange markiert, im Lely prüfen</span>` : "")
-          + (lely.ocr && !herde ? `<br><span class="warn">⚠ Ohne Zuchtwert-Liste (Schritt 1) kann die App die gelesenen Nummern nicht gegenprüfen – alles ist unsicher markiert.</span>` : "")
-          + (lely.ocr ? `<br><span class="bs-erkannt">Weitere Screenshots einfach dazu einfügen (Strg + V) – Kopfzeile mit „Kuhnummer“ und „Lebensnummer“ am besten jeweils mit drauf.</span>` : "")
-        : `In ${esc(quelle || "der Liste")} wurden keine Ohrmarken (DE …) gefunden – ist die Spalte „Lebensnummer“ mit im Bild bzw. in der Datei?`)
-    : "";
-  document.getElementById("lelyLeeren").hidden = !lely.quellen.length;
-  renderLelyUnlesbar();
-  document.getElementById("lelyDropTitel").textContent = lely.quellen.length ? "Weiteren Screenshot einfügen (Strg + V) oder andere Liste hineinziehen" : "Screenshot der Lely-Liste einfügen: Strg + V";
-  const result = document.getElementById("bsResult");
-  if (!keys.length){ result.hidden = true; return; }
-  result.hidden = false;
-
-  const summary = document.getElementById("bsSummary");
-  const body = document.getElementById("bsBody");
-  if (!herde){
-    summary.innerHTML = `<div class="bs-status warn">Noch keine Zuchtwert-Liste – ohne Zuchtwerte kann nichts eingeteilt werden (Einstellungen → „Zuchtwert-Liste austauschen“).</div>`;
-    body.innerHTML = "";
-    return;
+  tankZaehlung = new Map();
+  if (herde){
+    const {tiere} = einteilen(); bullenEmpfehlungen(tiere);
+    tiere.forEach(t => { if (t.bulle) tankZaehlung.set(t.bulle, (tankZaehlung.get(t.bulle) || 0) + 1); });
   }
-
-  // Empfehlung kommt aus der Einteilung der GANZEN Herde (nicht nur dieser Liste)
-  const {map} = einteilen();
-  const alleKeys = new Set(herdenTiere().map(t => t.key));
-  const zeilen = keys.map(key => {
-    const t = map.get(key);
-    return t ? {key, nr: nrVon.get(key), t, rec: t.rec} : {key, nr: nrVon.get(key), t: null, rec: alleKeys.has(key) ? "nz" : "nf"};
-  });
-  zeilen.sort((a, b) => (b.t ? b.t.index : -Infinity) - (a.t ? a.t.index : -Infinity));   // beste zuerst
-
-  const zaehle = r => zeilen.filter(z => z.rec === r).length;
-  const chip = (cls, anzahl, text) => anzahl ? `<span class="rec ${cls}">${anzahl} × ${text}</span>` : "";
-  const krit = aktiveKriterien();
-  const gesamt = krit.reduce((a, k) => a + bsSettings.gewichte[k.id], 0);
-  summary.innerHTML =
-    chip("ho", zaehle("ho"), "Holstein") +
-    chip("bb", zaehle("bb"), "Fleischrasse") +
-    chip("nf", zaehle("nf") + zaehle("nz"), "ohne Zuchtwert") +
-    `<span class="bs-erkannt" style="flex-basis:100%">Einteilung aus der ganzen Herde: Holstein = beste ${bsSettings.quoteMelkend} % der melkenden Kühe, insgesamt ${bsSettings.quoteGesamt} % aller Tiere<br>` +
-    `Index: ${krit.map(k => `${k.kurz} ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %`).join(" · ")} · Zuchtwerte vom ${fmtDatum(herde.hochgeladen)}</span>`;
-
-  document.getElementById("bsKopf").innerHTML =
-    `<th>#</th><th title="Kuhnummer aus Lely (Halsband)">Kuh-Nr.</th><th>Ohrmarke</th><th>Empfehlung</th>` +
-    `<th class="krit" title="Gewichteter Gesamtwert, relativ zur eigenen Herde: 100 = Herdendurchschnitt">Index</th>` +
-    krit.map(k => `<th class="krit" title="${esc(k.label)} – zählt ${Math.round(bsSettings.gewichte[k.id] / gesamt * 100)} %">${esc(k.kurz)}</th>`).join("") +
-    `<th>Platz in der Gruppe</th>`;
-
-  let nr = 0;
-  body.innerHTML = zeilen.map(z => {
-    const t = z.t;
-    return `<tr class="${z.rec}">
-      <td class="num">${t ? ++nr : ""}</td>
-      <td class="num">${(() => { const lt = tierVon.get(z.key) || {}; const unsicher = lt.sicher === false || !z.nr;
-        return unsicher ? `<b class="bs-nr-unsicher" title="${esc(lt.hinweis || "nicht gelesen")} – im Lely prüfen">${esc(z.nr || "?")}${z.nr ? "?" : ""}</b><br><small class="bs-erkannt">${esc(lt.hinweis || "nicht gelesen")}</small>`
-          : `<b>${esc(z.nr)}</b>${lt.hinweis ? `<br><small class="bs-erkannt">${esc(lt.hinweis)}</small>` : ""}`; })()}</td>
-      <td class="num">${ohrAnzeige(z.key)}</td>
-      <td><span class="rec ${z.rec}">${REC_TEXT[z.rec]}</span>${t && t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}${z.rec === "nf" && lely.ocr ? `<br><small class="bs-erkannt">Ohrmarke evtl. falsch gelesen – im Lely prüfen</small>` : ""}</td>
-      <td class="num krit"><b>${t ? t.indexRZ : "–"}</b></td>
-      ${krit.map(k => `<td class="num krit">${t ? wertText(k, t.werte[k.id]) : "–"}</td>`).join("")}
-      <td class="num">${t ? `${t.platzGruppe} von ${t.nGruppe}${t.gruppe === "melkend" ? " melkenden" : t.gruppe === "jung" ? " Jungvieh" : ""}` : ""}</td>
-    </tr>`;
-  }).join("");
+  renderTank();
 }
+
+// Suche in der Bullensuche (alle Kataloge)
+function tankTreffer(q){
+  const k = bullKern(q);
+  if (k.length < 2 || !state.bulls) return [];
+  const gesehen = new Set();
+  return state.bulls.filter(b => bullKern(b.name).includes(k))
+    .sort((a, b) => (bullKern(a.name).startsWith(k) ? 0 : 1) - (bullKern(b.name).startsWith(k) ? 0 : 1) || a.name.localeCompare(b.name, "de"))
+    .filter(b => { const id = (b.firma || "") + bullKern(b.name); return !gesehen.has(id) && gesehen.add(id); }).slice(0, 8);
+}
+function renderTankTreffer(){
+  const q = document.getElementById("tankSuche").value.trim(), box = document.getElementById("tankTreffer");
+  if (!q){ box.innerHTML = ""; return; }
+  const treffer = tankTreffer(q);
+  box.innerHTML = treffer.map(b => {
+    const t = bullAusKatalog(b), w = t.werte;
+    return `<button type="button" data-tank-k="${b.__i}"><b>${esc(b.name)}</b> <small>· ${esc(b.firma || "")}` +
+      (tankKomplett(t) ? ` · PTAM ${wertText(KUH_KRITERIEN[0], w.ptam)} · SCS ${w.scs.toLocaleString("de-DE")} · DPR ${wertText(KUH_KRITERIEN[2], w.dpr)} · PTAT ${wertText(KUH_KRITERIEN[3], w.ptat)}`
+        : " · keine amerikanischen Zuchtwerte im Katalog – Werte von Hand ergänzen") + `</small></button>`;
+  }).join("") + `<button type="button" data-tank-hand="1">✎ „${esc(q)}“ von Hand eintragen</button>`;
+}
+function tankFormOeffnen(b, hinweis){
+  const f = document.getElementById("tankForm");
+  f.hidden = false;
+  f.dataset.id = b && b.id || "";
+  const schonDa = !!(b && b.id && tank().some(x => x.id === b.id));
+  document.getElementById("tankFormWeg").hidden = !schonDa;   // nur bei Bullen, die schon im Tank sind
+  document.getElementById("tankFormOk").textContent = schonDa ? "Speichern" : "In den Tank";
+  f.dataset.firma = b && b.firma || "";
+  f.elements.name.value = b && b.name || "";
+  [...TANK_PFLICHT].forEach(id => { const v = b && b.werte && b.werte[id]; f.elements[id].value = v === undefined || v === null ? "" : String(v).replace(".", ","); });
+  f.elements.sce.value = b && b.sce !== null && b.sce !== undefined ? String(b.sce).replace(".", ",") : "";
+  f.elements.vater.value = b && b.vater || "";
+  f.elements.mv.value = b && b.mv || "";
+  f.dataset.werte = JSON.stringify(b && b.werte || {});
+  document.getElementById("tankFormHinweis").textContent = hinweis || "";
+  (f.elements.name.value ? f.elements[TANK_PFLICHT.find(id => !f.elements[id].value) || "name"] : f.elements.name).focus();
+}
+(function(){
+  const suche = document.getElementById("tankSuche"), f = document.getElementById("tankForm");
+  suche.addEventListener("input", renderTankTreffer);
+  document.getElementById("tankTreffer").addEventListener("click", e => {
+    const knopf = e.target.closest("button");
+    if (!knopf) return;
+    if (knopf.dataset.tankHand){ tankFormOeffnen({name: suche.value.trim()}); }
+    else {
+      const b = bullAusKatalog(state.bulls.find(x => String(x.__i) === knopf.dataset.tankK));
+      if (tankKomplett(b)) tankSpeichern(b);
+      else tankFormOeffnen(b, `Für ${b.name} stehen im Katalog keine (sicheren) amerikanischen Zuchtwerte – bitte PTAM, SCS, DPR und PTAT vom Bullenblatt eintragen.`);
+    }
+    suche.value = ""; renderTankTreffer();
+  });
+  document.getElementById("tankHand").addEventListener("click", () => tankFormOeffnen({name: suche.value.trim()}));
+  document.getElementById("tankFormZu").addEventListener("click", () => { f.hidden = true; });
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = f.elements.name.value.trim();
+    if (!name){ alert("Bitte den Namen des Bullen eintragen."); return; }
+    let werte = {};
+    try { werte = JSON.parse(f.dataset.werte || "{}"); } catch(err) {}
+    const falsch = [];
+    TANK_PFLICHT.forEach(id => {
+      const v = zahl(f.elements[id].value);
+      if (tankPlausibel(id, v)) werte[id] = v; else falsch.push(KUH_KRITERIEN.find(k => k.id === id).kurz);
+    });
+    if (falsch.length){ alert(`Bitte prüfen: ${falsch.join(", ")} fehlt oder ist kein üblicher Wert (z. B. PTAM +1200, SCS 2,8, DPR −0,5, PTAT 1,2).`); return; }
+    const sceText = f.elements.sce.value.trim(), sce = zahl(sceText);
+    if (sceText && !tankPlausibel("sce", sce)){ alert("SCE bitte als Prozent eintragen, z. B. 1,8 – oder leer lassen."); return; }
+    const b = tankBereinigen({id: f.dataset.id || "h-" + bullKern(name), name, firma: f.dataset.firma || (f.dataset.id ? "" : "von Hand"),
+                              werte, sce, vater: f.elements.vater.value, mv: f.elements.mv.value});
+    f.hidden = true;
+    tankSpeichern(b);
+  });
+  document.getElementById("tankFormWeg").addEventListener("click", () => {
+    const b = tank().find(x => x.id === f.dataset.id);
+    if (!b || !confirm(`${b.name} aus dem Tank nehmen?`)) return;
+    bsSettings.tank = tank().filter(x => x !== b);
+    f.hidden = true;
+    speichereBsSettings(); werteAus();
+  });
+  document.getElementById("tankListe").addEventListener("click", e => {
+    const bearb = e.target.closest("[data-tank-bearb]");
+    const b = bearb && tank().find(x => x.id === bearb.dataset.tankBearb);
+    if (b) tankFormOeffnen(b);
+  });
+})();
 
 // Gewichtung + KO: pro Kriterium ein Prozentfeld und eine KO-Grenze. Die Summe
 // muss nicht exakt 100 sein – gerechnet wird immer anteilig. Kriterien ohne
@@ -3376,704 +3488,9 @@ document.getElementById("herdeFile").addEventListener("change", e => {
   if (file) uebernehmeDatei(file);
 });
 
-// Daneben fallen gelassene Dateien (z. B. neben das Lely-Feld) sollen nicht den Browser-Tab "öffnen"
+// Daneben fallen gelassene Dateien sollen nicht den Browser-Tab "öffnen"
 ["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
 
-// Zeilen, die im Screenshot nicht sicher lesbar waren: Bildausschnitt zeigen + von Hand nachtragen
-function renderLelyUnlesbar(){
-  const box = document.getElementById("lelyUnlesbar");
-  const liste = (lely && lely.unlesbar) || [];
-  box.hidden = !liste.length;
-  if (!liste.length){ box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="bs-status warn"><b>⚠ ${liste.length === 1 ? "1 Zeile" : liste.length + " Zeilen"} im Bild nicht sicher lesbar</b> – lieber nachfragen als raten. Bitte im Bild nachsehen und eintragen (oder einen schärferen Screenshot einfügen):</div>
-    ${liste.map((u, i) => `<div class="bs-unlesbar" data-i="${i}"><img src="${u.bild}" alt="nicht lesbare Zeile">
-      <span class="bs-unlesbar-felder"><input placeholder="Kuh-Nr." inputmode="numeric" data-k="nr"><input placeholder="Ohrmarke (DE …)" data-k="ohr">
-      <button class="btn small primary" type="button" data-ok>Übernehmen</button><button class="btn small ghost" type="button" data-weg>Ignorieren</button></span>
-      <span class="bs-erkannt" data-meldung></span></div>`).join("")}`;
-  box.querySelectorAll(".bs-unlesbar").forEach(el => {
-    const i = Number(el.dataset.i);
-    el.querySelector("[data-weg]").addEventListener("click", () => { lely.unlesbar.splice(i, 1); werteAus(); });
-    el.querySelector("[data-ok]").addEventListener("click", () => {
-      const nr = el.querySelector('[data-k="nr"]').value.trim().replace(/\D/g, ""), ohr = el.querySelector('[data-k="ohr"]').value;
-      const key = ohrKey(ohr), m = el.querySelector("[data-meldung]");
-      if (!key){ m.textContent = "Ohrmarke: DE und 10 Ziffern eingeben."; return; }
-      if (herde && !herdenTiere().some(t => t.key === key) && !confirm(`${ohrAnzeige(key)} steht nicht in der Zuchtwert-Liste. Trotzdem übernehmen?`)) return;
-      lely.tiere = lelyEindeutig([...lely.tiere, {key, nr, sicher: !!nr, ohrSicher: true, hinweis: "von Hand eingetragen"}]);
-      lely.unlesbar.splice(i, 1);
-      werteAus();
-    });
-  });
-}
-
-// --- Lely-Liste einlesen ------------------------------------------------
-// Ergebnis immer: [{key (letzte 10 Ziffern der Ohrmarke), nr (Kuhnummer/Halsband)}]
-const RX_KUHNR_SPALTE = /kuh\s*-?\s*n(umme)?r|kuhnum|halsband|tier\s*-?\s*nr|stall\s*-?\s*nr/i;
-function lelyEindeutig(liste){
-  const m = new Map();
-  liste.forEach(t => {
-    if (!t.key) return;
-    const alt = m.get(t.key);
-    if (!alt) m.set(t.key, {...t, nr: t.nr || ""});
-    else if ((!alt.nr && t.nr) || (!alt.sicher && t.sicher)) m.set(t.key, {...alt, ...t});
-  });
-  return [...m.values()];
-}
-// Zeilen aus Text (PDF, eingefügter Text): Kuhnummer = erste ganze Zahl vor der Ohrmarke
-function tiereAusZeilen(zeilen){
-  const out = [];
-  zeilen.forEach(z => {
-    const re = /(?<![A-Za-z])DE[\s.\-]*(\d(?:[\s.\-]?\d){9})(?!\d)/gi;
-    let m, erster = true;
-    while ((m = re.exec(z))){
-      const key = m[1].replace(/\D/g, "");
-      let nr = "";
-      if (erster){ const v = z.slice(0, m.index).match(/(?:^|\s)(\d{1,5})(?=\s|$)/); if (v) nr = v[1]; }
-      out.push({key, nr}); erster = false;
-    }
-  });
-  if (!out.length) ohrmarkenAusText(zeilen.join("\n")).forEach(key => out.push({key, nr: ""}));   // z. B. 276…-Schreibweise
-  return lelyEindeutig(out);
-}
-// Tabelle (CSV/Excel): Spalten "Kuhnummer" und "Lebensnummer" suchen
-function tiereAusTabelle(rows){
-  const kopf = rows.findIndex(r => r.some(c => RX_KUHNR_SPALTE.test(c)) && r.some(c => /lebensn|ohrmarke|ohr-?nr/i.test(c)));
-  if (kopf >= 0){
-    const h = rows[kopf];
-    const nrI = h.findIndex(c => RX_KUHNR_SPALTE.test(c) && !/lebens/i.test(c));
-    const ohrI = h.findIndex(c => /lebensn|ohrmarke|ohr-?nr/i.test(c));
-    const mitDe = rows.slice(kopf + 1).map(r => ({key: (ohrmarkenAusText(String(r[ohrI] || ""))[0]) || null, nr: String(r[nrI] || "").trim()})).filter(t => t.key);
-    if (mitDe.length) return lelyEindeutig(mitDe);
-  }
-  return tiereAusZeilen(rows.map(r => r.join("  ")));
-}
-// XML: Datensatz = Element, das eine Ohrmarke enthält; Kuhnummer aus Nachbar-Element oder Attribut
-function tiereAusXml(text){
-  try {
-    const doc = new DOMParser().parseFromString(text, "application/xml");
-    if (doc.querySelector("parsererror")) throw new Error("kein XML");
-    const out = [];
-    doc.querySelectorAll("*").forEach(el => {
-      if (el.children.length) return;
-      const key = ohrmarkenAusText(el.textContent)[0];
-      if (!key) return;
-      let nr = "";
-      for (let rec = el.parentElement; rec && !nr; rec = rec.parentElement){
-        for (const att of rec.attributes) if (RX_KUHNR_SPALTE.test(att.name) || /^nummer$|^nr$/i.test(att.name)) { if (/^\d{1,5}$/.test(att.value.trim())) { nr = att.value.trim(); break; } }
-        if (!nr) for (const kind of rec.children) if (kind !== el && (RX_KUHNR_SPALTE.test(kind.tagName) || /^(nummer|nr)$/i.test(kind.tagName)) && /^\s*\d{1,5}\s*$/.test(kind.textContent)) { nr = kind.textContent.trim(); break; }
-        if (rec.parentElement === doc.documentElement) break;
-      }
-      out.push({key, nr});
-    });
-    if (out.length) return lelyEindeutig(out);
-  } catch(e) {}
-  return tiereAusZeilen(text.replace(/[<>"]/g, " ").split(/\n/));
-}
-
-// --- Screenshot lesen (Texterkennung mit Tesseract, läuft komplett im Browser) ---
-let lelyOcrWorker = null;
-function ladeTesseract(){
-  return new Promise((res, rej) => {
-    if (window.Tesseract) return res(window.Tesseract);
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-    s.onload = () => res(window.Tesseract);
-    s.onerror = () => rej(new Error("Die Texterkennung konnte nicht geladen werden – beim ersten Mal braucht es Internet."));
-    document.head.appendChild(s);
-  });
-}
-async function lelyOcr(fortschritt){
-  if (lelyOcrWorker) return lelyOcrWorker;
-  const T = await ladeTesseract();
-  lelyOcrWorker = await T.createWorker("eng", 1, {logger: m => { if (m.status === "recognizing text" && fortschritt) fortschritt(m.progress); }});
-  await lelyOcrWorker.setParameters({tessedit_pageseg_mode: "6", preserve_interword_spaces: "1"});
-  return lelyOcrWorker;
-}
-// Bild vergrößern + in Graustufen mit kräftigem Kontrast → deutlich weniger Lesefehler
-async function lelyBildVorbereiten(datei){
-  const bild = await createImageBitmap(datei);
-  const f = bild.width < 1400 ? 2.5 : bild.width < 2400 ? 2 : 1;
-  const c = document.createElement("canvas");
-  c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
-  const g = c.getContext("2d", {willReadFrequently: true});
-  g.imageSmoothingQuality = "high";
-  g.drawImage(bild, 0, 0, c.width, c.height);
-  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-  let summe = 0;
-  for (let i = 0; i < p.length; i += 4) summe += (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114);
-  const dunkel = summe / (p.length / 4) < 110;              // dunkler Hintergrund → umdrehen
-  for (let i = 0; i < p.length; i += 4){
-    let y = p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114;
-    if (dunkel) y = 255 - y;
-    y = Math.max(0, Math.min(255, (y - 128) * 1.6 + 150));   // Kontrast: Schrift dunkler, Hintergrund heller
-    p[i] = p[i + 1] = p[i + 2] = y;
-  }
-  g.putImageData(d, 0, 0);
-  c.roh = bild; c.faktor = f;
-  return c;
-}
-// Ohrmarke in erkanntem Text: typische Verwechsler (O→0, I/l→1, S→5, B→8) nur hinter "DE" korrigieren
-function ocrOhrmarken(text){
-  const out = [];
-  const re = /D\s?[E€F]\s*[:.\-]?\s*([0-9OoIl|SB](?:[\s.]?[0-9OoIl|SB]){9,11})/g;
-  let m;
-  while ((m = re.exec(text))){
-    const z = m[1].replace(/[\s.]/g, "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
-    if (/^\d{10}$/.test(z)) out.push({key: z, index: m.index});
-    else if (/^\d{11,12}$/.test(z)) out.push({key: z.slice(0, 10), index: m.index});
-  }
-  return out;
-}
-// Kuhnummern-Gedächtnis: sicher gelesene Paare Ohrmarke → Kuhnummer (verschlüsselt mit der Zuchtwert-Liste gespeichert)
-function lelyBekannt(){ return (herde && herde.kuhnummern) || {}; }
-function lelyMerken(tiere){
-  if (!herde) return;
-  const m = {...lelyBekannt()};
-  let neu = false;
-  tiere.forEach(t => { if (t.nr && t.sicher && m[t.key] !== t.nr){ m[t.key] = t.nr; neu = true; } });
-  if (!neu) return;
-  herde.kuhnummern = m;
-  herde.kuhnummernStand = new Date().toISOString();   // damit andere Geräte es übernehmen
-  speichereHerde();
-  if (typeof hsSpeichern === "function") hsSpeichern();
-}
-// --- Ziffern-Vergleich: Selbst-Kalibrierung am Screenshot ---------------------
-// Ein Screenshot zeigt jede Ziffer immer in exakt derselben Form. Aus den Ohrmarken,
-// die die Texterkennung gelesen hat UND die es in der Zuchtwert-Liste gibt, werden die
-// Ziffern 0–9 ausgeschnitten ("Vorlagen"). Damit wird danach jede Kuhnummer und jede
-// Ohrmarke Ziffer für Ziffer per Pixelvergleich nachgelesen.
-function lelyGrau(bitmap){
-  const c = document.createElement("canvas");
-  c.width = bitmap.width; c.height = bitmap.height;
-  const g = c.getContext("2d", {willReadFrequently: true});
-  g.drawImage(bitmap, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height).data;
-  const y = new Float32Array(c.width * c.height);
-  for (let i = 0, j = 0; i < d.length; i += 4, j++) y[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-  return {w: c.width, h: c.height, y};
-}
-// Ziffern in einem Bildausschnitt finden: Spalten mit "Tinte" = Ziffer, Lücken trennen
-function lelyGlyphen(gb, x0, y0, x1, y1, opt = {}){
-  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(gb.w, Math.ceil(x1)); y1 = Math.min(gb.h, Math.ceil(y1));
-  const W = x1 - x0, H = y1 - y0;
-  if (W < 3 || H < 5) return [];
-  const hist = new Uint32Array(64);
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[Math.min(63, gb.y[y * gb.w + x] >> 2)]++;
-  let bgI = 0; for (let i = 1; i < 64; i++) if (hist[i] > hist[bgI]) bgI = i;
-  const bg = bgI * 4 + 2;                                          // häufigste Helligkeit = Hintergrund
-  const t = new Float32Array(W * H);
-  for (let y = 0; y < H; y++){
-    let zeileTinte = 0;
-    for (let x = 0; x < W; x++){
-      const d = Math.abs(gb.y[(y + y0) * gb.w + x + x0] - bg);
-      const v = d < 28 ? 0 : Math.min(1, (d - 28) / 90);
-      t[y * W + x] = v; if (v > 0.3) zeileTinte++;
-    }
-    if (zeileTinte > W * 0.8) for (let x = 0; x < W; x++) t[y * W + x] = 0;   // durchgehende Linie, keine Schrift
-  }
-  // Spalten: Summe und stärkster Punkt. Lücke = nirgends kräftige Tinte (leichtes Grau vom Kantenglätten zählt nicht)
-  const summe = new Float32Array(W), stark = new Float32Array(W);
-  for (let x = 0; x < W; x++){ let sum = 0, mx = 0; for (let y = 0; y < H; y++){ const v = t[y * W + x]; sum += v; if (v > mx) mx = v; } summe[x] = sum; stark[x] = mx; }
-  let stuecke = [];
-  for (let x = 0; x < W;){
-    if (stark[x] < 0.45){ x++; continue; }
-    let xe = x; while (xe < W && stark[xe] >= 0.45) xe++;
-    stuecke.push([x, xe]);
-    x = xe;
-  }
-  // an der dünnsten Stelle teilen
-  const teile = st => {
-    const [xa, xe] = st; let bi = -1, bv = Infinity;
-    for (let x = xa + 2; x < xe - 2; x++) if (summe[x] < bv){ bv = summe[x]; bi = x; }
-    return bi < 0 ? null : [[xa, bi], [bi + 1, xe]];
-  };
-  const breite = st => st[1] - st[0];
-  if (opt.anzahl){
-    for (let n = 0; stuecke.length < opt.anzahl && n < 20; n++){
-      const i = stuecke.reduce((bi, st, j) => breite(st) > breite(stuecke[bi]) ? j : bi, 0);
-      const t2 = teile(stuecke[i]); if (!t2) break;
-      stuecke.splice(i, 1, ...t2);
-    }
-  } else if (opt.maxBreite){
-    for (let n = 0; n < 20; n++){
-      const i = stuecke.findIndex(st => breite(st) > opt.maxBreite);
-      if (i < 0) break;
-      const t2 = teile(stuecke[i]); if (!t2) break;
-      stuecke.splice(i, 1, ...t2);
-    }
-  }
-  const out = [];
-  for (const [x, xe] of stuecke){
-    let ya = H, ye = -1;
-    for (let y = 0; y < H; y++) for (let xx = x; xx < xe; xx++) if (t[y * W + xx] > 0.3){ if (y < ya) ya = y; if (y > ye) ye = y; }
-    if (ye >= ya){
-      const gw = xe - x, gh = ye - ya + 1;
-      const map = new Float32Array(gw * gh);
-      for (let yy = 0; yy < gh; yy++) for (let xx = 0; xx < gw; xx++) map[yy * gw + xx] = t[(yy + ya) * W + xx + x];
-      out.push(lelyGlyphFein({x: x + x0, w: gw, h: gh, y: ya + y0, map}));
-    }
-  }
-  return out;
-}
-// Feinbild einer Ziffer: am Tinten-Schwerpunkt ausgerichtet und im Halb-Pixel-Raster neu abgetastet.
-// Dadurch sieht dieselbe Ziffer gleich aus, auch wenn der Bildschirm sie um Bruchteile eines Pixels versetzt zeichnet.
-const GLYPH_STEP = 0.5, GLYPH_FW = 28, GLYPH_FH = 40;      // Fenster 14 × 20 Pixel
-function lelyGlyphFein(g){
-  let sx = 0, sy = 0, sm = 0;
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++){ const v = g.map[y * g.w + x]; sx += v * x; sy += v * y; sm += v; }
-  const cx = sm ? sx / sm : g.w / 2, cy = sm ? sy / sm : g.h / 2;
-  const wert = (x, y) => (x < 0 || y < 0 || x >= g.w || y >= g.h) ? 0 : g.map[y * g.w + x];
-  const fein = new Float32Array(GLYPH_FW * GLYPH_FH);
-  for (let j = 0; j < GLYPH_FH; j++) for (let i = 0; i < GLYPH_FW; i++){
-    const px = cx + (i - GLYPH_FW / 2 + 0.5) * GLYPH_STEP, py = cy + (j - GLYPH_FH / 2 + 0.5) * GLYPH_STEP;
-    const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
-    fein[j * GLYPH_FW + i] = wert(x0, y0) * (1 - fx) * (1 - fy) + wert(x0 + 1, y0) * fx * (1 - fy) + wert(x0, y0 + 1) * (1 - fx) * fy + wert(x0 + 1, y0 + 1) * fx * fy;
-  }
-  return {...g, fein};
-}
-// Abstand zweier Ziffern (0 = gleich, 1 = nichts gemeinsam); kleine Rest-Verschiebung erlaubt
-function lelyGlyphAbstand(a, b){
-  if (Math.abs(a.w - b.w) > 3 || Math.abs(a.h - b.h) > 2) return 1;
-  let best = Infinity;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
-    let diff = 0, tinte = 0;
-    for (let j = 1; j < GLYPH_FH - 1; j++){
-      const jb = j - dy;
-      for (let i = 1; i < GLYPH_FW - 1; i++){
-        const va = a.fein[j * GLYPH_FW + i], vb = b.fein[jb * GLYPH_FW + i - dx];
-        diff += Math.abs(va - vb); tinte += va > vb ? va : vb;
-      }
-    }
-    const d = tinte ? diff / tinte : 1;
-    if (d < best) best = d;
-  }
-  return best;
-}
-// Vorlagen je Ziffer: Beispiele von möglichst verschiedenen Stellen der Ohrmarke (jede Stelle ist
-// anders versetzt gezeichnet) – erst eins je Stelle, dann weitere, die sich deutlich unterscheiden
-function lelyVorlagen(proben){
-  const v = {};
-  for (const [ziffer, liste] of Object.entries(proben)){
-    if (!liste.length) continue;
-    const gewaehlt = [], stellen = new Set();
-    for (const p of liste) if (!stellen.has(p.pos)){ stellen.add(p.pos); gewaehlt.push(p); }
-    for (const p of liste){
-      if (gewaehlt.length >= 16) break;
-      if (!gewaehlt.includes(p) && gewaehlt.every(q => lelyGlyphAbstand(p, q) > 0.08)) gewaehlt.push(p);
-    }
-    v[ziffer] = gewaehlt.slice(0, 16);
-  }
-  return v;
-}
-// Ziffer = Klasse mit dem nächsten Beispiel (Abstand 0 = gleich, 1 = passt gar nicht/andere Größe).
-//  exakt:     < 0,10 – praktisch pixelgleich
-//  eindeutig: < 0,30 UND mind. 0,22 besser als die zweitbeste Ziffer; ist die zweitbeste nur wegen
-//             anderer Größe "weit weg" (1,0), zählt das nicht als Beleg → dann nur bei exakt
-//  plausibel: < 0,35 – reicht nur, wenn die Texterkennung dieselbe Ziffer liest
-function lelyLesenMitVorlagen(glyphen, vorlagen, protokoll){
-  const ziffern = Object.keys(vorlagen);
-  if (!glyphen.length || ziffern.length < 10) return {text: "", sicher: false, plausibel: false, exakt: false};
-  let text = "", sicher = true, plausibel = true, exakt = true;
-  for (const g of glyphen){
-    const ab = ziffern.map(z => ({z, d: Math.min(...vorlagen[z].map(v => lelyGlyphAbstand(g, v)))})).sort((x, y) => x.d - y.d);
-    text += ab[0].z;
-    if (protokoll) protokoll.push(`${ab[0].z}:${ab[0].d.toFixed(2)}/${ab[1].z}:${ab[1].d.toFixed(2)}`);
-    const d1 = ab[0].d, d2 = ab[1].d;
-    if (!(d1 < 0.35)) plausibel = false;
-    if (!(d1 < 0.10)) exakt = false;
-    // Sonderfall "1": die einzige schmale Ziffer – alle anderen sind zu breit (Abstand 1,0); passt sie gut, ist das eindeutig
-    const eins = ab[0].z === "1" && d1 < 0.30 && ab.slice(1).every(x => x.d - d1 >= 0.22);
-    if (!(d1 < 0.10 || eins || (d1 < 0.30 && d2 - d1 >= 0.22 && d2 < 1))) sicher = false;
-  }
-  return {text, sicher, plausibel, exakt};
-}
-
-async function tiereAusBild(datei, fortschritt){
-  const worker = await lelyOcr(fortschritt);
-  const bild = await lelyBildVorbereiten(datei);
-  const f = bild.faktor, gb = lelyGrau(bild.roh);
-  const {data} = await worker.recognize(bild);
-  const woerter = (data.words || []);
-  const mitte = b => (b.y0 + b.y1) / 2;
-  const ziffern = async (canvas, psm) => {
-    try {
-      await worker.setParameters({tessedit_char_whitelist: "0123456789", tessedit_pageseg_mode: psm});
-      return (await worker.recognize(canvas)).data;
-    } finally {
-      await worker.setParameters({tessedit_char_whitelist: "", tessedit_pageseg_mode: "6"});
-    }
-  };
-  const herdeKeys = new Set(herdenTiere().map(t => t.key));
-  // Zeilen mit Ohrmarke + Lage der Ohrmarke im Bild
-  const zeilen = (data.lines || []).map(l => {
-    const treffer = ocrOhrmarken(l.text);
-    if (!treffer.length) return null;
-    const norm = t => t.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
-    const wort = (l.words || []).find(w => /^(D\s?E)?\d{10,12}$/.test(norm(w.text.replace(/[^\dA-Za-z|]/g, ""))) && norm(w.text).replace(/\D/g, "").slice(0, 10) === treffer[0].key)
-      || (l.words || []).find(w => norm(w.text).replace(/\D/g, "").length >= 10);
-    return {l, key: treffer[0].key, wort};
-  }).filter(Boolean);
-  // 1) Kalibrieren: Ziffern aus bestätigten Ohrmarken ausschneiden
-  const glyphenVonOhr = z => {
-    if (!z.wort) return [];
-    const mitDe = /^\s*D/i.test(z.wort.text);
-    let g = lelyGlyphen(gb, z.wort.bbox.x0 / f - 1, z.wort.bbox.y0 / f - 1, z.wort.bbox.x1 / f + 1, z.wort.bbox.y1 / f + 1, {anzahl: mitDe ? 12 : 10});
-    if (mitDe && g.length === 12) g = g.slice(2);                    // "DE" hing mit dran
-    return g;
-  };
-  const proben = {};
-  for (const z of zeilen){
-    if (!herdeKeys.has(z.key)) continue;
-    const g = glyphenVonOhr(z);
-    if (g.length !== 10) continue;
-    g.forEach((gl, i) => (proben[z.key[i]] = proben[z.key[i]] || []).push({...gl, pos: i}));
-  }
-  if (window.__ocrLog) window.__ocrKal = zeilen.map(z => ({key: z.key, wort: z.wort && z.wort.text, bbox: z.wort && z.wort.bbox, n: glyphenVonOhr(z).length, inHerde: herdeKeys.has(z.key)}));   // nur für Tests
-  const vorlagen = lelyVorlagen(proben);
-  const kalibriert = Object.keys(vorlagen).length === 10;
-  const maxBreite = kalibriert ? Math.max(...Object.values(vorlagen).flat().map(v => v.w)) + 1 : null;
-
-  // Lage der Lebensnummer-Spalte (Ziffern) und Texthöhe im Rohbild – aus den bestätigten Zeilen
-  const median = arr => { const a = arr.filter(v => isFinite(v)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
-  const ohrLage = [];
-  for (const z of zeilen){
-    if (!herdeKeys.has(z.key)) continue;
-    const g = glyphenVonOhr(z);
-    if (g.length === 10) ohrLage.push({x0: g[0].x, x1: g[9].x + g[9].w, h: Math.max(...g.map(q => q.h))});
-  }
-  const ohrX0 = median(ohrLage.map(o => o.x0)), ohrX1 = median(ohrLage.map(o => o.x1)), textH = median(ohrLage.map(o => o.h));
-
-  // 2) Spalte "Kuhnummer": über die Kopfzeile finden – oder (Screenshot ohne Kopfzeile) über den
-  //    gemerkten Abstand zur Lebensnummer-Spalte vom letzten Screenshot mit Kopfzeile
-  const LAYOUT_KEY = "poolehof-lely-layout-v1";
-  const kopf = woerter.find(w => /^kuhn/i.test(w.text));
-  let links = null, rechtsX = null, oben = 0, spalteQuelle = "";
-  if (kopf){
-    const hoehe = kopf.bbox.y1 - kopf.bbox.y0;
-    const rechts = woerter.filter(w => w !== kopf && w.bbox.x0 > kopf.bbox.x1 && Math.abs(mitte(w.bbox) - mitte(kopf.bbox)) < hoehe * 2)
-      .sort((x, y) => x.bbox.x0 - y.bbox.x0)[0];
-    links = Math.max(0, kopf.bbox.x0 - Math.round(hoehe * 0.4));
-    rechtsX = rechts ? rechts.bbox.x0 - Math.round(hoehe * 0.3) : kopf.bbox.x1 + hoehe * 2;
-    oben = kopf.bbox.y1 + 2; spalteQuelle = "kopf";
-    if (ohrX0 !== null && textH) try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({dl: ohrX0 - links / f, dr: ohrX0 - rechtsX / f, h: textH})); } catch(e) {}
-  } else if (ohrX0 !== null && textH){
-    let lay = null; try { lay = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); } catch(e) {}
-    if (lay && Math.abs(lay.h - textH) / lay.h < 0.15 && ohrX0 - lay.dl >= 0){
-      links = (ohrX0 - lay.dl) * f; rechtsX = (ohrX0 - lay.dr) * f; spalteQuelle = "gemerkt";
-    }
-  }
-  let streifenWerte = [], zelle = null, spalteX = null;
-  if (links !== null){
-    spalteX = [links, rechtsX];
-    const streifen = document.createElement("canvas");
-    streifen.width = Math.max(10, rechtsX - links); streifen.height = Math.max(10, bild.height - oben);
-    streifen.getContext("2d").drawImage(bild, links, oben, streifen.width, streifen.height, 0, 0, streifen.width, streifen.height);
-    const d2 = await ziffern(streifen, "6");
-    streifenWerte = (d2.lines || []).map(l => ({nr: l.text.replace(/\D/g, ""), y: mitte(l.bbox) + oben})).filter(z => z.nr && z.nr.length <= 5);
-    zelle = async (yMitte, h, art) => {
-      const pad = 16;
-      const quelle = art === "B" ? bild.roh : bild, sc = art === "B" ? 1 / f : 1;
-      const zoom = art === "B" ? 4 : 3 / f;
-      const sx = links * sc, sw = (rechtsX - links) * sc, sh = h * 1.5 * sc, sy = Math.max(0, (yMitte - h * 0.75) * sc);
-      const c = document.createElement("canvas");
-      c.width = Math.round(sw * zoom) + pad * 2; c.height = Math.round(sh * zoom) + pad * 2;
-      const g = c.getContext("2d");
-      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
-      g.drawImage(quelle, sx, sy, sw, sh, pad, pad, c.width - pad * 2, c.height - pad * 2);
-      const z = ((await ziffern(c, "7")).text || "").replace(/\D/g, "");
-      return z.length >= 1 && z.length <= 5 ? z : "";
-    };
-  }
-
-  const unlesbar = [];
-  // Nachsuche: Zeilen, die die Texterkennung übersehen hat. Die Lebensnummer-Spalte wird von oben
-  // bis unten abgesucht; aufgenommen wird nur, was der Pixelvergleich eindeutig liest UND in der Zuchtwert-Liste steht.
-  if (kalibriert && ohrX0 !== null){
-    const xa = Math.floor(ohrX0 - 2), xe = Math.ceil(ohrX1 + 2);
-    const zeileTinte = new Uint16Array(gb.h);
-    // Hintergrund je Zeile = häufigster Wert; Tinte = deutlich anders
-    for (let y = 0; y < gb.h; y++){
-      let mn = 255, mx = 0;
-      for (let x = xa; x < xe; x++){ const v = gb.y[y * gb.w + x]; if (v < mn) mn = v; if (v > mx) mx = v; }
-      zeileTinte[y] = mx - mn > 70 ? 1 : 0;
-    }
-    const baender = [];
-    for (let y = 0; y < gb.h;){
-      if (!zeileTinte[y]){ y++; continue; }
-      let ye = y; while (ye < gb.h && zeileTinte[ye]) ye++;
-      if (ye - y >= textH * 0.6 && ye - y <= textH * 1.6) baender.push([y, ye]);
-      y = ye;
-    }
-    const bekannteY = zeilen.map(z => mitte((z.wort || z.l).bbox) / f);
-    const ausschnitt = (y0, y1) => {
-      const xl = spalteX ? Math.max(0, spalteX[0] / f - 4) : 0, c = document.createElement("canvas");
-      const sw = Math.min(gb.w, xe + 6) - xl, sh = (y1 - y0) + 10;
-      c.width = sw; c.height = sh;
-      c.getContext("2d").drawImage(bild.roh, xl, y0 - 5, sw, sh, 0, 0, sw, sh);
-      return c.toDataURL("image/png");
-    };
-    for (const [y0, y1] of baender){
-      const ym = (y0 + y1) / 2;
-      if (bekannteY.some(y => Math.abs(y - ym) < textH * 0.8)) continue;
-      // sieht nach einer Ohrmarken-Zeile aus (ca. 10–12 Ziffern breit)? Dann merken, falls sie unlesbar bleibt
-      const roh = lelyGlyphen(gb, xa, y0 - 2, xe, y1 + 2, {anzahl: 10});
-      const alle = Object.values(vorlagen).flat();
-      const zifferArtig = roh.filter(g => Math.min(...alle.map(v => lelyGlyphAbstand(g, v))) < 0.35).length;
-      if (roh.length >= 8 && zifferArtig >= 7) unlesbar.push({y: ym, bild: ausschnitt(y0, y1)});   // überwiegend Ziffern, aber nicht lesbar
-      const protN = window.__ocrLog ? [] : null;
-      const te = lelyLesenMitVorlagen(lelyGlyphen(gb, xa, y0 - 2, xe, y1 + 2, {anzahl: 10}), vorlagen, protN);
-      if (protN) (window.__ocrNach = window.__ocrNach || []).push({ym, text: te.text, sicher: te.sicher, prot: protN.join(" ")});   // nur für Tests
-      if (!(te.text.length === 10 && herdeKeys.has(te.text) && te.plausibel)) continue;
-      if (!te.exakt){
-        // Gegenprobe: Texterkennung liest genau diesen Streifen – beide müssen dieselbe Ohrmarke lesen
-        const pad = 16, zoom = 4, c = document.createElement("canvas");
-        const sx = xa - textH * 2.5, sw = (xe - sx) + 4, sy = y0 - 3, sh = (y1 - y0) + 6;
-        c.width = Math.round(sw * zoom) + pad * 2; c.height = Math.round(sh * zoom) + pad * 2;
-        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
-        g.drawImage(bild.roh, Math.max(0, sx), sy, sw, sh, pad, pad, c.width - pad * 2, c.height - pad * 2);
-        let R = "";
-        try {
-          await worker.setParameters({tessedit_char_whitelist: "DE0123456789 ", tessedit_pageseg_mode: "7"});
-          R = (((await worker.recognize(c)).data.text) || "").replace(/\D/g, "").slice(-10);
-        } finally { await worker.setParameters({tessedit_char_whitelist: "", tessedit_pageseg_mode: "6"}); }
-        if (R !== te.text) continue;
-      }
-      if (unlesbar.length && unlesbar[unlesbar.length - 1].y === ym) unlesbar.pop();   // doch gelesen
-      if (zeilen.some(z => z.key === te.text)) continue;
-      zeilen.push({nachsuche: true, key: te.text, l: {bbox: {x0: xa * f, x1: xe * f, y0: (y0 - 1) * f, y1: (y1 + 1) * f}, words: [], text: ""},
-                   wort: {text: te.text, bbox: {x0: xa * f, x1: xe * f, y0: (y0 - 1) * f, y1: (y1 + 1) * f}}});
-    }
-    zeilen.sort((p, q) => mitte(p.l.bbox) - mitte(q.l.bbox));
-  }
-
-  // 3) jede Zeile: Ohrmarke gegenlesen, Kuhnummer lesen
-  if (window.__ocrLog) window.__ocrInfo = {ohrX0, ohrX1, textH, nZeilen: zeilen.length, spalteQuelle};   // nur für Tests
-  const bekannt = lelyBekannt();
-  const out = [];
-  for (let i = 0; i < zeilen.length; i++){
-    const z = zeilen[i], zeile = z.l;
-    if (fortschritt) fortschritt(0.5 + 0.5 * i / zeilen.length);
-    let key = z.key, ohrSicher = false, hinweis = "";
-    if (kalibriert){
-      const protOhr = window.__ocrLog ? [] : null;
-      const te = lelyLesenMitVorlagen(glyphenVonOhr(z), vorlagen, protOhr);
-      if (protOhr) z.protOhr = te.text + " " + protOhr.join(" ");
-      // Texterkennung und Pixelvergleich müssen alle 10 Ziffern gleich lesen
-      if (te.plausibel && te.text === key) ohrSicher = true;
-      else if (te.exakt && te.text.length === 10 && herdeKeys.has(te.text) && !herdeKeys.has(key)){ key = te.text; ohrSicher = true; }
-      else hinweis = "Ohrmarke unsicher gelesen";
-    }
-    // Höhe/Lage der Zeile von der Ohrmarke selbst (die Zeilen-Box der Texterkennung kann zwei Zeilen umfassen)
-    const lage = z.wort ? z.wort.bbox : zeile.bbox;
-    const zh = lage.y1 - lage.y0, zy = mitte(lage);
-    let nr = "", sicher = false, dbg = {};
-    if (zelle){
-      // Vorlagen-Lesung der Kuhnummer (Pixelvergleich)
-      const prot = window.__ocrLog ? [] : null;
-      const T = kalibriert ? lelyLesenMitVorlagen(lelyGlyphen(gb, spalteX[0] / f, lage.y0 / f - 2, spalteX[1] / f, lage.y1 / f + 2, {maxBreite}), vorlagen, prot) : {text: "", sicher: false};
-      const nah = streifenWerte.length ? streifenWerte.reduce((x, y) => Math.abs(y.y - zy) < Math.abs(x.y - zy) ? y : x) : null;
-      const A = nah && Math.abs(nah.y - zy) < zh * 0.7 ? nah.nr : "";
-      const B = await zelle(zy, zh, "B");
-      dbg = {T: T.text + (T.sicher ? "" : "~"), A, B, prot: prot && prot.join(" ")};
-      if (T.exakt && T.text){ nr = T.text; sicher = true; }                                     // pixelgleich mit bestätigten Ziffern – stärkster Beleg
-      else if (T.sicher && T.text && !(A && A === B && A !== T.text)){ nr = T.text; sicher = true; }   // Pixelvergleich eindeutig (und kein Widerspruch)
-      else if (A && A === B && T.plausibel && T.text === A){ nr = A; sicher = true; }           // alle drei Verfahren einig
-      else if (A && A === B && !kalibriert){ nr = A; sicher = false; }
-      else {
-        const C = await zelle(zy, zh, "C"); dbg.C = C;
-        const stimmen = [A, B, C, T.text].filter(Boolean);
-        const mehrheit = stimmen.find(v => stimmen.filter(x => x === v).length >= 2);
-        nr = mehrheit || B || A || C || T.text;
-        sicher = false;
-      }
-      if (!sicher && !hinweis) hinweis = "Kuhnummer unsicher gelesen";
-    } else {
-      const alsZahl = t => /^[\dOoIl]{1,5}$/.test(t) && /\d/.test(t) ? t.replace(/[Oo]/g, "0").replace(/[Il]/g, "1") : null;
-      nr = (zeile.words || []).map(w => alsZahl(w.text)).find(Boolean) || "";
-      hinweis = "Kopfzeile „Kuhnummer“ fehlt im Bild";
-    }
-    // Gedächtnis (gehört zur Ohrmarke, nicht zum Halsband): sicher gelesene neue Nummer gilt – nur ein Hinweis;
-    // eine knappe Lesung, die mit der früheren Nummer übereinstimmt, ist damit bestätigt
-    if (bekannt[key] && ohrSicher !== false){
-      if (sicher && bekannt[key] !== nr) hinweis = `Kuh-Nr. geändert (bisher ${bekannt[key]})`;
-      else if (!sicher && nr && bekannt[key] === nr){ sicher = true; hinweis = ""; }
-      else if (!sicher) hinweis = (hinweis ? hinweis + " · " : "") + `früher Kuh-Nr. ${bekannt[key]}`;
-    }
-    if (kalibriert && !ohrSicher) sicher = false;
-    if (window.__ocrLog) window.__ocrLog.push({key, nr, sicher, hinweis, ohrSicher, protOhr: z.protOhr, ...dbg});   // nur für Tests
-    out.push({key, nr, sicher, ohrSicher, hinweis});
-  }
-  const ges = (data.text || "").match(/Gesamt\s*:?\s*(\d{1,4})\s*Daten/i);
-  return {tiere: lelyEindeutig(out), gesamt: ges ? Number(ges[1]) : null, ohneKopf: !kopf, spalteQuelle, kalibriert, unlesbar};
-}
-
-async function lelyDateiTiere(file, fortschritt){
-  if (/^image\//.test(file.type) || /\.(png|jpe?g|bmp|gif|webp)$/i.test(file.name)) return {...(await tiereAusBild(file, fortschritt)), ocr: true};
-  const buf = await file.arrayBuffer();
-  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf"){
-    const pdfjs = await ladePdfJs();
-    const pdf = await pdfjs.getDocument({data: buf}).promise;
-    const zeilen = [];
-    for (let i = 1; i <= pdf.numPages; i++){
-      const inhalt = await (await pdf.getPage(i)).getTextContent();
-      const nachY = new Map();
-      inhalt.items.forEach(t => { const y = Math.round(t.transform[5] / 3); if (!nachY.has(y)) nachY.set(y, []); nachY.get(y).push(t); });
-      [...nachY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, teile]) => zeilen.push(teile.sort((a, b) => a.transform[4] - b.transform[4]).map(t => t.str).join("  ")));
-    }
-    return {tiere: tiereAusZeilen(zeilen)};
-  }
-  if (/\.xlsx?$/i.test(file.name)){
-    const XLSX = await ladeSheetJS();
-    const wb = XLSX.read(buf, {type: "array"});
-    const rows = [].concat(...wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: false, defval: ""}).map(r => r.map(c => String(c).trim()))));
-    return {tiere: tiereAusTabelle(rows)};
-  }
-  const text = dekodiere(buf);
-  if (/\.xml$/i.test(file.name) || /^\s*<\?xml|^\s*</.test(text)) return {tiere: tiereAusXml(text)};
-  return {tiere: tiereAusTabelle(parseCSV(text))};
-}
-// Bilder ergänzen sich (mehrere Screenshots einer langen Liste), Dateien ersetzen die Liste.
-// Immer eins nach dem anderen – zwei Erkennungen gleichzeitig würden sich gegenseitig stören.
-let lelyKette = Promise.resolve();
-function lelyDatei(file){
-  const lauf = lelyKette.then(() => lelyDateiEinlesen(file));
-  lelyKette = lauf.catch(() => {});
-  return lauf;
-}
-async function lelyDateiEinlesen(file){
-  const drop = document.getElementById("lelyDrop"), info = document.getElementById("erkanntInfo");
-  drop.classList.add("busy");
-  const bild = /^image\//.test(file.type) || /\.(png|jpe?g|bmp|gif|webp)$/i.test(file.name);
-  if (bild) info.textContent = "Lese den Screenshot … (beim ersten Mal lädt die Texterkennung kurz)";
-  try {
-    const erg = await lelyDateiTiere(file, p => { info.textContent = `Lese den Screenshot … ${Math.round(p * 100)} %`; });
-    const name = file.name && !/^image\.(png|jpe?g)$/i.test(file.name) ? file.name : "Screenshot";
-    const ergaenzt = bild && lely.ocr;
-    if (bild && lely.ocr){
-      lely = {tiere: lelyEindeutig([...lely.tiere, ...erg.tiere]), quellen: [...lely.quellen, name], ocr: true, gesamt: erg.gesamt || lely.gesamt,
-              unlesbar: [...(lely.unlesbar || []), ...(erg.unlesbar || [])]};
-    } else lely = {tiere: erg.tiere, quellen: [name], ocr: !!erg.ocr, gesamt: erg.gesamt || null, unlesbar: erg.unlesbar || []};
-    if (bild && erg.ocr && !erg.kalibriert && herde) lely.hinweis = "kalibrierung";
-    if (bild && erg.ocr && !lelyNochmalLaeuft) lelyBildMerken(file, ergaenzt).catch(() => {});   // für alle Geräte aufheben
-    lelyMerken(erg.tiere.map(t => ({...t, sicher: t.sicher !== false})));   // Dateien gelten als sicher, Bilder nur bei Übereinstimmung
-    werteAus();
-    if (erg.tiere.length) document.getElementById("bsResult").scrollIntoView({behavior: "smooth", block: "start"});
-  } catch(err) {
-    info.textContent = "";
-    alert("Die Lely-Liste konnte nicht gelesen werden.\n\n" + err.message);
-  } finally {
-    drop.classList.remove("busy");
-  }
-}
-document.getElementById("lelyFile").addEventListener("change", async e => {
-  const dateien = [...e.target.files];
-  e.target.value = "";
-  for (const f of dateien) await lelyDatei(f);
-});
-(function(){
-  const drop = document.getElementById("lelyDrop");
-  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
-  ["dragleave", "dragend"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("drag")));
-  drop.addEventListener("drop", async e => {
-    e.preventDefault(); drop.classList.remove("drag");
-    for (const f of [...e.dataTransfer.files]) await lelyDatei(f);
-  });
-})();
-// --- Lely-Screenshot für alle Geräte aufheben (verschlüsselt im privaten Speicher, wie die Kuhliste) ---
-// Gilt, bis ein neuer Screenshot eingefügt wird. Mehrere Ausschnitte einer Liste gehören zusammen.
-let lelyBilder = [], lelyGespeichert = null, lelyGespeichertGeladen = false, lelyNochmalLaeuft = false;
-async function lelyBildKlein(file){
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((ok, f) => { const i = new Image(); i.onload = () => ok(i); i.onerror = f; i.src = url; });
-    const k = Math.min(1, 1800 / img.naturalWidth);
-    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.85);
-  } finally { URL.revokeObjectURL(url); }
-}
-async function lelyBildMerken(file, ergaenzt){
-  const bild = await lelyBildKlein(file);
-  lelyBilder = ergaenzt ? [...lelyBilder, bild].slice(-8) : [bild];
-  lelyGespeichert = {stand: new Date().toISOString(), bilder: lelyBilder.map(b => ({bild: b}))};
-  renderLelyGespeichert();
-  if (typeof hsZugang === "undefined" || !hsZugang) return;
-  try {
-    const j = await hsAnfrage({aktion: "speichern", fach: "lely", schluessel: hsZugang.auth, daten: await hsVerschluesseln(lelyGespeichert)});
-    lelyGespeichert.fehler = j.ok ? "" : (j.fehler || "nicht gespeichert");
-  } catch(e) { lelyGespeichert.fehler = e.message; }
-  renderLelyGespeichert();
-}
-async function lelyGespeichertLaden(neu){
-  if ((lelyGespeichertGeladen && !neu) || typeof hsZugang === "undefined" || !hsZugang) return;
-  lelyGespeichertGeladen = true;
-  try {
-    const j = await hsAnfrage({aktion: "laden", fach: "lely", schluessel: hsZugang.auth});
-    if (j.ok && j.daten){
-      const d = await hsEntschluesseln(j.daten);
-      if (!lelyGespeichert || new Date(d.stand) > new Date(lelyGespeichert.stand)){ lelyGespeichert = d; lelyBilder = (d.bilder || []).map(b => b.bild); }
-    }
-  } catch(e) { lelyGespeichertGeladen = false; }
-  renderLelyGespeichert();
-}
-function renderLelyGespeichert(){
-  const el = document.getElementById("lelyGespeichert");
-  const n = lelyGespeichert && lelyGespeichert.bilder ? lelyGespeichert.bilder.length : 0;
-  el.hidden = !n;
-  if (!n) return;
-  const wann = new Date(lelyGespeichert.stand);
-  el.innerHTML = `<span>📷 Lely-Screenshot vom <b>${wann.toLocaleDateString("de-DE")} ${wann.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})}</b>${n > 1 ? ` (${n} Bilder)` : ""}${lelyGespeichert.fehler ? ` – <span class="einst-warn">nur auf diesem Gerät (${esc(lelyGespeichert.fehler)})</span>` : ""}</span>
-    <button class="btn small" type="button" id="lelyBildAnsehen">Ansehen</button>`;
-  document.getElementById("lelyBildAnsehen").addEventListener("click", () => {
-    document.getElementById("lelyBildTitel").textContent = `Lely-Screenshot vom ${wann.toLocaleDateString("de-DE")}`;
-    document.getElementById("lelyBildListe").innerHTML = lelyGespeichert.bilder.map(b => `<img src="${b.bild}" alt="Lely-Screenshot">`).join("");
-    document.getElementById("lelyBildDialog").showModal();
-  });
-}
-document.getElementById("lelyBildZu").addEventListener("click", () => document.getElementById("lelyBildDialog").close());
-document.getElementById("lelyBildDialog").addEventListener("click", e => { if (e.target.id === "lelyBildDialog") e.target.close(); });
-// Gespeicherte Screenshots auf diesem Gerät nochmal auswerten (Liste neu aufbauen)
-document.getElementById("lelyNochmal").addEventListener("click", async () => {
-  document.getElementById("lelyBildDialog").close();
-  const bilder = (lelyGespeichert && lelyGespeichert.bilder) || [];
-  lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []};
-  lelyNochmalLaeuft = true;
-  try { for (const b of bilder){ const blob = await (await fetch(b.bild)).blob(); await lelyDatei(new File([blob], "Screenshot", {type: "image/jpeg"})); } }
-  finally { lelyNochmalLaeuft = false; }
-});
-document.getElementById("lelyLeeren").addEventListener("click", () => { lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []}; werteAus(); });
-// Knopf "aus Zwischenablage" (Chrome/Edge; sonst einfach Strg + V)
-document.getElementById("lelyEinfuegen").addEventListener("click", async () => {
-  try {
-    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("nicht unterstützt");
-    const teile = await navigator.clipboard.read();
-    for (const t of teile){
-      const typ = t.types.find(x => x.startsWith("image/"));
-      if (typ){ const blob = await t.getType(typ); await lelyDatei(new File([blob], "Screenshot", {type: typ})); return; }
-    }
-    alert("In der Zwischenablage ist kein Bild. Erst mit dem Snipping-Tool (Windows + Umschalt + S) einen Ausschnitt machen.");
-  } catch(e) {
-    alert("Bitte einfach Strg + V drücken (am Mac ⌘ + V) – dann wird der Screenshot eingefügt.");
-  }
-});
-// Strg + V irgendwo in der Zuchtplanung: Screenshot (Bild) oder kopierter Text mit Ohrmarken
-document.addEventListener("paste", e => {
-  if (document.getElementById("viewZucht").hidden || (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))) return;
-  const cd = e.clipboardData || window.clipboardData;
-  const bild = [...(cd.items || [])].find(i => i.kind === "file" && /^image\//.test(i.type));
-  if (bild){
-    e.preventDefault();
-    if (location.hash !== "#besamung") navigiere("besamung");
-    lelyDatei(new File([bild.getAsFile()], "Screenshot", {type: bild.type}));
-    return;
-  }
-  const text = cd.getData("text");
-  const tiere = tiereAusZeilen(String(text).split(/\r?\n/));
-  if (!tiere.length) return;
-  e.preventDefault();
-  lely = {tiere, quellen: ["eingefügt"], ocr: false, gesamt: null, unlesbar: []};
-  if (location.hash !== "#besamung") navigiere("besamung");
-  werteAus();
-});
 window.addEventListener("online", () => { if (hsZugang && hsStatus.zustand === "fehler") hsAbgleichen(); });
 
 zeigeQuoten();
@@ -4370,7 +3787,6 @@ async function hsAnmelden(pw){
   hsDauerhaftSpeichern();
   hsAbgleichen();
   if (typeof fbSync === "function") fbSync();
-  if (typeof lelyGespeichertLaden === "function") lelyGespeichertLaden(true);
   anlDaten = null;   // Anleitungen nach dem Anmelden frisch (mit Bearbeiten-Knöpfen) laden
   if (typeof renderEinstellungen === "function") renderEinstellungen();
 }

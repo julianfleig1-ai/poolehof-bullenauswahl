@@ -369,28 +369,10 @@
     pruef("Installiert bleibt nach Neuzeichnen", /Installiert/.test(document.getElementById("einstInstall").innerText));
     navigiere("feld");
   });
-  await schritt("Lely-Import", async () => {
-    // nur erfundene Test-Ohrmarken
-    const zeilen = [["Kuhnummer", "Halsband", "Lebensnummer", "Laktation", "Tage"], ["12", "305", "DE 08 123 45678", "2", "61"], ["13", "306", "DE0812345679", "3", "75"], ["14", "307", "DE 0812345680", "1", "58"]];
-    const anzahl = () => (document.getElementById("erkanntInfo").textContent.match(/(\d+) Ohrmarke/) || [])[1];
-    pruef("Lely: Einfügefeld entfernt, Datei-Feld da", !document.getElementById("lelyInput") && document.getElementById("lelyFile"));
-    await lelyDatei(new File([zeilen.map(r => r.join(";")).join("\r\n")], "Offene Kühe.csv", {type: "text/csv"}));
-    pruef("Lely CSV: 3 Ohrmarken", anzahl() === "3", document.getElementById("erkanntInfo").textContent);
-    pruef("Lely CSV: Kuhnummer je Kuh", lely.tiere.map(t => t.nr).join() === "12,13,14", JSON.stringify(lely.tiere));
-    await lelyDatei(new File([`<?xml version="1.0"?><Liste>${zeilen.slice(1).map(r => `<Kuh Nummer="${r[0]}"><Lebensnummer>${r[2]}</Lebensnummer></Kuh>`).join("")}</Liste>`], "Offene Kühe.xml", {type: "text/xml"}));
-    pruef("Lely XML: 3 Ohrmarken", anzahl() === "3", document.getElementById("erkanntInfo").textContent);
-    pruef("Lely XML: Kuhnummer je Kuh", lely.tiere.map(t => t.nr).join() === "12,13,14", JSON.stringify(lely.tiere));
-    const XLSX = await ladeSheetJS();
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(zeilen), "Offene Kühe");
-    await lelyDatei(new File([XLSX.write(wb, {type: "array", bookType: "xlsx"})], "Offene Kühe.xlsx"));
-    pruef("Lely Excel: 3 Ohrmarken", anzahl() === "3", document.getElementById("erkanntInfo").textContent);
-    await fbSkriptLaden("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => window.jspdf);
-    const pdf = new jspdf.jsPDF(); zeilen.forEach((r, i) => pdf.text(r.join("   "), 10, 20 + i * 8));
-    await lelyDatei(new File([pdf.output("arraybuffer")], "Offene Kühe.pdf", {type: "application/pdf"}));
-    pruef("Lely PDF: 3 Ohrmarken", anzahl() === "3", document.getElementById("erkanntInfo").textContent);
-    await lelyDatei(new File(["Kuhnummer;Name\n12;Berta"], "falsch.csv"));
-    pruef("Lely ohne Ohrmarken: klare Meldung", /keine Ohrmarken/.test(document.getElementById("erkanntInfo").textContent));
-    // Zuchtwert-Liste mit amerikanischen Zuchtwerten (erfundene Tiere), dann Lely-Datei → Holstein/Fleischrasse
+  await schritt("Zuchtplanung", async () => {
+    pruef("Lely-Teil entfernt (kein Screenshot-Feld, keine Ergebnisliste, kein Strg+V)", !document.getElementById("lelyFile") && !document.getElementById("bsResult") && !document.getElementById("lelyBildDialog") &&
+      typeof lelyDatei === "undefined" && typeof ladeTesseract === "undefined" && !/Lely/.test(document.getElementById("viewZucht").innerText));
+    // Zuchtwert-Liste mit amerikanischen Zuchtwerten (erfundene Tiere) → Holstein/Fleischrasse
     pruef("Netrind-Anleitung + ZWS-Erinnerung entfernt", !document.getElementById("herdeAnleitung") && !document.getElementById("zwsHinweis") && !document.getElementById("tabBadge"));
     pruef("Umbenannt: Holstein oder Fleischrasse", /Holstein oder Fleischrasse/.test(document.getElementById("tabBtnBesamung").innerText) && !/British/.test(document.body.innerHTML));
     // 10 melkende Kühe (i 0–9), 10 Jungvieh (i 10–19); PTAM steigt mit i; i=19 hat PTAT unter 0 (KO)
@@ -441,11 +423,80 @@
     suche.value = ""; suche.dispatchEvent(new Event("input"));
     document.querySelector('[data-sort="index"]').click();
     pruef("Startseite: Zahl der Tiere statt Netrind", /20 Tiere · Zuchtwerte vom/.test(document.getElementById("homeHerde").textContent), document.getElementById("homeHerde").textContent);
-    // Lely-Liste: Empfehlung kommt aus der Einteilung der ganzen Herde
-    await lelyDatei(new File([zeilen.map(r => r.join(";")).join("\r\n")], "Offene Kühe.csv"));
-    const empf = [...document.querySelectorAll("#bsBody tr")].map(tr => tr.innerText);
-    pruef("Lely: 3 Kühe, Empfehlung aus der Herden-Einteilung (78, 79 Holstein; 80 Fleischrasse)", empf.length === 3 && empf.filter(t => /Holstein/.test(t)).length === 2 && empf.filter(t => /Fleischrasse/.test(t)).length === 1, JSON.stringify(empf).slice(0, 300));
-    pruef("Ergebnis zeigt Kuh-Nr. statt Name", /Kuh-Nr/.test(document.getElementById("bsKopf").innerText) && !/Name/.test(document.getElementById("bsKopf").innerText) && empf.some(t => /\b12\b/.test(t)), document.getElementById("bsKopf").innerText);
+    // Herdenliste: letzte Spalte „Bullenempfehlung“ statt „Gruppe“
+    const kopf = () => [...document.querySelectorAll("#hlKopf th")].map(th => th.innerText.replace(/[▼▲↕]/g, "").trim());
+    const spalte = name => kopf().findIndex(k => k.startsWith(name));
+    pruef("Letzte Spalte „Bullenempfehlung“, keine Spalte „Gruppe“", /^Bullenempfehlung/.test(kopf().at(-1)) && !kopf().some(k => /^Gruppe/.test(k)), kopf().join(" | "));
+    const bulleVon = key => { const tr = zeilenHL().find(z => z.innerText.includes(key.slice(-5))); return tr ? tr.children[spalte("Bullenempfehlung")].innerText : null; };
+    pruef("Tank leer: Holstein „kein Holstein-Bulle im Tank“, Fleischrasse „selbst wählen“", /kein Holstein-Bulle/.test(bulleVon("0812345679")) && /selbst wählen/.test(bulleVon("0812345670")), bulleVon("0812345679") + " / " + bulleVon("0812345670"));
+    pruef("Tank: Hinweis wenn leer, nur Holstein (keine Rasse-Auswahl)", /Noch keine Bullen im Tank/.test(document.getElementById("tankListe").innerText) && !document.querySelector("#tankForm [name=rasse]"));
+    // Bulle aus der Bullensuche übernehmen (Katalog der App, keine Hofdaten)
+    for (let i = 0; i < 40 && !(state.bulls && state.bulls.length); i++) await warte(250);
+    const kat = state.bulls.find(b => b.firma === "WWS" && tankKomplett(bullAusKatalog(b)));
+    const tankSuche = document.getElementById("tankSuche");
+    tankSuche.value = kat.name.slice(0, 5).toLowerCase(); tankSuche.dispatchEvent(new Event("input"));
+    const trefferKnopf = [...document.querySelectorAll("#tankTreffer [data-tank-k]")].find(k => k.dataset.tankK === String(kat.__i));
+    pruef("Suche findet den Bullen aus dem Katalog (mit PTAM/SCS/DPR/PTAT)", !!trefferKnopf && /PTAM/.test(trefferKnopf.innerText), document.getElementById("tankTreffer").innerText.slice(0, 200));
+    trefferKnopf.click();
+    const imTank = name => tank().find(b => b.name === name);
+    pruef("Katalog-Bulle im Tank mit US-Werten (PTAM = Milch lbs)", imTank(kat.name) && imTank(kat.name).werte.ptam === kat.milch_lbs && imTank(kat.name).werte.dpr === kat.dpr && imTank(kat.name).firma === "WWS" && tankSuche.value === "", JSON.stringify(imTank(kat.name)));
+    // Katalog mit verrutschten/fehlenden US-Werten (z. B. Semex, deutsche Bullen): Formular statt falscher Zahlen
+    const schlecht = state.bulls.find(b => !tankKomplett(bullAusKatalog(b)));
+    tankSuche.value = schlecht.name; tankSuche.dispatchEvent(new Event("input"));
+    const sk = [...document.querySelectorAll("#tankTreffer [data-tank-k]")].find(k => k.dataset.tankK === String(schlecht.__i));
+    pruef("Bulle ohne sichere US-Werte: Hinweis in der Trefferliste", sk && /keine amerikanischen Zuchtwerte/.test(sk.innerText), sk && sk.innerText);
+    sk.click();
+    const tf = document.getElementById("tankForm");
+    pruef("… öffnet das Formular mit Namen, nicht im Tank", !tf.hidden && tf.elements.name.value === schlecht.name && !imTank(schlecht.name) && /keine \(sicheren\) amerikanischen/.test(document.getElementById("tankFormHinweis").textContent));
+    document.getElementById("tankFormZu").click();
+    pruef("Semex-Katalog: Kasein-Typ wird nicht als Vater übernommen", bullAusKatalog({name: "X", firma: "Semex", vater: "A1A2", mv: "AB"}).vater === "" && bullAusKatalog({name: "X", vater: "Lionel"}).vater === "Lionel");
+    // von Hand: unvollständig → Meldung
+    const alertTank = window.alert; let meldung = "";
+    window.alert = m => { meldung = String(m); };
+    const hand = (werte) => { document.getElementById("tankHand").click(); Object.entries(werte).forEach(([k, v]) => { tf.elements[k].value = v; }); tf.requestSubmit(); };
+    hand({name: "Ohne Werte", ptam: "1200", scs: "", dpr: "1", ptat: "9"});
+    pruef("Neuer Bulle: kein „Aus dem Tank nehmen“", document.getElementById("tankFormWeg").hidden);
+    pruef("Von Hand: fehlende/unübliche Werte werden gemeldet, nichts gespeichert", /SCS, PTAT/.test(meldung) && !imTank("Ohne Werte") && !tf.hidden, meldung);
+    document.getElementById("tankFormZu").click();
+    // Testbullen (erfunden): „Vater8 P“ = Vater von Kuh 78; „Schwer“ = beste Werte, aber schwere Kalbung; „Halbbruder“ hat denselben Vater wie Kuh 79
+    hand({name: "Vater8 P", ptam: "3000", scs: "2,7", dpr: "1", ptat: "1", sce: "1,2", vater: "", mv: ""});
+    hand({name: "Schwer", ptam: "3500", scs: "2,6", dpr: "2", ptat: "2", sce: "3,0", vater: "", mv: ""});
+    hand({name: "Halbbruder", ptam: "4000", scs: "2,5", dpr: "3", ptat: "3", sce: "1,0", vater: "Vater9", mv: ""});
+    window.alert = alertTank;
+    pruef("Von Hand eingetragen, Komma-Zahlen richtig", imTank("Schwer") && imTank("Schwer").werte.scs === 2.6 && imTank("Schwer").sce === 3 && imTank("Schwer").firma === "von Hand" && tank().length === 4, JSON.stringify(tank().map(b => b.name)));
+    ein = einteilen(); bullenEmpfehlungen(ein.tiere);
+    const tier = k => ein.map.get(k);
+    pruef("Nie der Vater der Kuh (Kuh 78 ← Vater8)", verwandt(tier("0812345678"), imTank("Vater8 P")) === "Vater der Kuh" && verwandt(tier("0812345677"), imTank("Vater8 P")) === "" &&
+      tier("0812345678").bulle !== "Vater8 P" && tier("0812345678").bulle2 !== "Vater8 P",
+      JSON.stringify([tier("0812345678").bulle, tier("0812345678").bulle2, tier("0812345677").bulle, tier("0812345677").bulle2]));
+    pruef("Kein Bulle mit demselben Vater (Kuh 79 ← Vater9 / Halbbruder)", tier("0812345679").bulle !== "Halbbruder" && tier("0812345679").bulle2 !== "Halbbruder" && tier("0812345677").bulle === "Halbbruder", tier("0812345679").bulle + " / " + tier("0812345677").bulle);
+    const jungHo = ein.tiere.filter(t => t.rec === "ho" && t.gruppe === "jung");
+    pruef("Jungvieh: kein Bulle mit schwerer Kalbung (SCE 3,0)", jungHo.length === 5 && jungHo.every(t => t.bulle && t.bulle !== "Schwer" && t.bulle2 !== "Schwer"), JSON.stringify(jungHo.map(t => [t.key.slice(-2), t.bulle, t.bulle2])));
+    pruef("Fleischrasse: keine Bullenempfehlung (selbst wählen)", ein.tiere.filter(t => t.rec === "bb").every(t => !t.bulle && /selbst wählen/.test(t.bulleHinweis)));
+    pruef("Herdenliste zeigt Bulle + „sonst …“", /Halbbruder[\s\S]*sonst/.test(bulleVon("0812345677")), bulleVon("0812345677"));
+    pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").innerText) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
+    suche.value = "schwer"; suche.dispatchEvent(new Event("input"));
+    pruef("Herdenliste: Suche nach Bullenname", zeilenHL().length >= 1 && zeilenHL().every(tr => /Schwer/.test(tr.innerText)));
+    suche.value = ""; suche.dispatchEvent(new Event("input"));
+    // Ausgleich: Kuh mit schlechter Fruchtbarkeit bekommt den Fruchtbarkeits-Bullen, gute Kuh den Milch-Bullen
+    const st0 = {ptam: {mw: 0, sd: 500}, scs: {mw: 2.9, sd: 0.2}, dpr: {mw: 0, sd: 1}, ptat: {mw: 0, sd: 1}};
+    const bX = {werte: {ptam: 1500, scs: 2.9, dpr: -2, ptat: 0}}, bY = {werte: {ptam: 1000, scs: 2.9, dpr: 3, ptat: 0}};
+    const kuhA = {werte: {ptam: 0, scs: 2.9, dpr: -5, ptat: 0}}, kuhB = {werte: {ptam: 0, scs: 2.9, dpr: 3, ptat: 0}};
+    pruef("Ausgleichende Paarung: schwache DPR → Fruchtbarkeits-Bulle, gute DPR → Milch-Bulle",
+      paarungsWert(kuhA, bY, st0) > paarungsWert(kuhA, bX, st0) && paarungsWert(kuhB, bX, st0) > paarungsWert(kuhB, bY, st0),
+      [paarungsWert(kuhA, bX, st0), paarungsWert(kuhA, bY, st0), paarungsWert(kuhB, bX, st0), paarungsWert(kuhB, bY, st0)].map(x => x.toFixed(2)).join());
+    pruef("Namen vergleichbar (Lionel-ET = LIONEL P)", bullKern("Lionel-ET") === bullKern("LIONEL P") && bullKern("Lionel") === "LIONEL");
+    // Werte ändern: Name antippen → Formular
+    document.querySelector('#tankListe [data-tank-bearb="h-SCHWER"]').click();
+    pruef("Bulle antippen: Formular mit seinen Werten + „Aus dem Tank nehmen“", !tf.hidden && tf.elements.name.value === "Schwer" && tf.elements.scs.value === "2,6" && !document.getElementById("tankFormWeg").hidden && document.getElementById("tankFormOk").textContent === "Speichern");
+    tf.elements.sce.value = "1,5"; tf.requestSubmit();
+    pruef("Geändert statt doppelt", tank().length === 4 && imTank("Schwer").sce === 1.5);
+    // Rausnehmen (mit Rückfrage)
+    const confirmAlt = window.confirm; window.confirm = () => true;
+    document.querySelector('#tankListe [data-tank-bearb="h-VATER8"]').click();
+    document.getElementById("tankFormWeg").click();
+    window.confirm = confirmAlt;
+    pruef("Bulle aus dem Tank nehmen", tf.hidden && tank().length === 3 && !imTank("Vater8 P") && !/Vater8 P/.test(document.getElementById("tankListe").innerText));
     // Alles bearbeitbar: Gewicht, Anteile, KO – bleibt gespeichert, im Browser und im Hof-Speicher
     document.getElementById("bsEinstellungen").open = true;
     const feld = document.querySelector('#gewichtListe [data-gewicht="ptam"]');
@@ -462,12 +513,14 @@
     await warte(1800);   // Sicherung im Hof-Speicher läuft kurz verzögert
     const fern = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth});
     const fernKlar = await hsEntschluesseln(fern.daten);
+    pruef("Bullen im Tank verschlüsselt im Hof-Speicher", fernKlar.einstellungen && fernKlar.einstellungen.tank.length === 3 && fernKlar.einstellungen.tank.some(b => b.name === "Halbbruder"), JSON.stringify(fernKlar.einstellungen && fernKlar.einstellungen.tank).slice(0, 200));
     pruef("Einstellungen verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.ptam === 50 && fernKlar.einstellungen.quoteMelkend === 30 && fernKlar.einstellungen.ko.ptat === 0, JSON.stringify(fernKlar.einstellungen));
     // anderes Gerät: kennt die Einstellungen nicht, holt sie aus dem Hof-Speicher
     localStorage.removeItem(BS_SETTINGS_KEY); bsSettings = ladeBsSettings();
-    pruef("Ohne eigene Einstellungen: Standardwerte", bsSettings.gewichte.ptam === 65 && bsSettings.quoteGesamt === 40);
+    pruef("Ohne eigene Einstellungen: Standardwerte, Tank leer", bsSettings.gewichte.ptam === 65 && bsSettings.quoteGesamt === 40 && tank().length === 0);
     herde.hochgeladen = new Date(Date.now() - 60000).toISOString(); herde.einstellungen = {stand: new Date(0).toISOString()}; speichereHerde();
     await hsAbgleichen();
+    pruef("Anderes Gerät übernimmt die Bullen im Tank", tank().length === 3 && /Halbbruder/.test(document.getElementById("tankListe").innerText), JSON.stringify(tank().map(b => b.name)));
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
     // alte deutsche Netrind-Liste: wird erkannt, aber ohne amerikanische Zuchtwerte → klarer Hinweis
     const netrind = ["Ohrmarke;Name;RZG;M-kg;RZS;stl;RZD;RZR;stä", ...Array.from({length: 5}, (_, i) => `DE 08 123 456${70 + i};Kuh${i};${100 + i};${200 + i};99;100;98;97;96`)].join("\r\n");
@@ -495,59 +548,13 @@
     pruef("Zahlen: 0.530 ist keine Tausender-Schreibweise", zahl("0.530") === 0.53 && zahl("1.153") === 1153 && zahl("2,91") === 2.91 && zahl("+1,9") === 1.9);
     // neue Liste hochladen: Einstellungen bleiben
     await uebernehmeDatei(new File([usListe], "Zuchtwerte USA neu.csv", {type: "text/csv"}));
+    pruef("Neue Liste: Bullen im Tank bleiben", tank().length === 3 && herde.einstellungen.tank.length === 3);
     pruef("Neue Liste: Einstellungen bleiben", bsSettings.gewichte.ptam === 50 && herde.einstellungen.gewichte.ptam === 50 && herde.einstellungen.quoteMelkend === 30);
     // alte Einstellungen (deutsche Zuchtwerte) werden auf die neuen Standardwerte umgestellt
     pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0; })());
     document.getElementById("gewichtReset").click();
+    pruef("Standard-Knopf lässt die Bullen im Tank", tank().length === 3);
     pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40");
-    // Lely-Screenshot (erfundene Kühe) per Texterkennung lesen
-    const soll = await (await fetch("http://127.0.0.1:8778/lely_tabelle_soll.json")).json();
-    const png = await (await fetch("http://127.0.0.1:8778/lely_screenshot.png")).blob();
-    // Gedächtnis: für eine Kuh ist schon eine ANDERE Kuhnummer bekannt → muss auffallen
-    herde.kuhnummern = {"0812345678": "12"};
-    const t0 = Date.now();
-    await lelyDatei(new File([png], "image.png", {type: "image/png"}));
-    const ist = new Map(lely.tiere.map(t => [t.key, t.nr]));
-    const falsch = soll.filter(z => ist.get(z.ohr.replace(/\D/g, "")) !== z.nr).map(z => `${z.ohr}/${z.nr}→${ist.get(z.ohr.replace(/\D/g, ""))}`);
-    pruef("Screenshot: alle 22 Ohrmarken + Kuhnummern richtig gelesen", lely.ocr && lely.tiere.length === 22 && !falsch.length, `${lely.tiere.length} gelesen, falsch: ${falsch.join(" ")} (${Math.round((Date.now() - t0) / 1000)} s)`);
-    pruef("Screenshot: „Gesamt: 22 Datensätze“ erkannt und bestätigt", lely.gesamt === 22 && /Lely zeigt 22 Datensätze ✓/.test(document.getElementById("erkanntInfo").innerText), document.getElementById("erkanntInfo").innerText);
-    const nf = [...document.querySelectorAll("#bsBody tr.nf")];
-    pruef("Screenshot: 2 erfundene Ohrmarken als „nicht in Liste“ markiert", nf.length === 2 && nf.every(tr => /falsch gelesen/.test(tr.innerText)), nf.map(tr => tr.innerText).join(" | "));
-    const konflikt = lely.tiere.find(t => t.key === "0812345678");
-    pruef("Gedächtnis: neue Kuhnummer (z. B. neues Halsband) wird übernommen, nur Hinweis", konflikt && konflikt.sicher && konflikt.nr === "189" && /geändert \(bisher 12\)/.test(konflikt.hinweis), JSON.stringify(konflikt));
-    pruef("Screenshot: alle Kuhnummern sicher (keine orange)", lely.tiere.every(t => t.sicher), JSON.stringify(lely.tiere.filter(t => !t.sicher)));
-    pruef("Sicher gelesene Paare werden gemerkt (auch die geänderte)", herde.kuhnummern["0812345670"] === "167" && herde.kuhnummern["0812345678"] === "189", JSON.stringify(herde.kuhnummern).slice(0, 200));
-    // nicht lesbare Zeile: Bildausschnitt + von Hand nachtragen
-    lely.unlesbar = [{y: 1, bild: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="}]; werteAus();
-    const ub = document.querySelector("#lelyUnlesbar .bs-unlesbar");
-    pruef("Unlesbare Zeile wird mit Bild angezeigt", ub && ub.querySelector("img") && !document.getElementById("lelyUnlesbar").hidden);
-    ub.querySelector('[data-k="nr"]').value = "999"; ub.querySelector('[data-k="ohr"]').value = "DE 08 123 45670";
-    ub.querySelector("[data-ok]").click();
-    pruef("Von Hand nachgetragen übernommen", document.getElementById("lelyUnlesbar").hidden && lely.tiere.some(t => t.key === "0812345670"), JSON.stringify(lely.tiere.find(t => t.key === "0812345670")));
-    await lelyDatei(new File([png], "image.png", {type: "image/png"}));
-    await Promise.all([lelyDatei(new File([png], "a.png", {type: "image/png"})), lelyDatei(new File([png], "b.png", {type: "image/png"}))]);
-    pruef("Zwei Screenshots gleichzeitig: sauber nacheinander gelesen", lely.tiere.length === 22 && lely.tiere.filter(t => t.key !== "0812345678").every(t => t.sicher), JSON.stringify(lely.tiere.filter(t => !t.sicher)).slice(0, 200));
-    lely = {tiere: [], quellen: [], ocr: false, gesamt: null, unlesbar: []};
-    await lelyDatei(new File([png], "image.png", {type: "image/png"}));
-    await lelyDatei(new File([png], "image.png", {type: "image/png"}));
-    pruef("Zweiter Screenshot ergänzt ohne Doppelte", lely.quellen.length === 2 && lely.tiere.length === 22 && /2 Bilder/.test(document.getElementById("erkanntInfo").innerText));
-    document.getElementById("lelyLeeren").click();
-    pruef("Lely-Liste leeren", document.getElementById("erkanntInfo").textContent === "" && document.getElementById("bsResult").hidden);
-  });
-  await schritt("Lely-Screenshot aufheben", async () => {
-    const M = "http://127.0.0.1:8781/";
-    for (let i = 0; i < 40 && !(lelyGespeichert && lelyGespeichert.bilder && lelyGespeichert.fehler !== undefined); i++) await warte(250);
-    const z = await (await fetch(M + "?zaehler=1")).json();
-    pruef("Screenshot gespeichert (verschlüsselt im privaten Fach)", lelyGespeichert && lelyGespeichert.bilder.length >= 1 && !lelyGespeichert.fehler && z.dateien.includes("lely.json"), JSON.stringify(lelyGespeichert && {n: lelyGespeichert.bilder.length, f: lelyGespeichert.fehler}) + " " + z.dateien);
-    const roh = await hsAnfrage({aktion: "laden", fach: "lely"});
-    pruef("Screenshot nicht im Klartext gespeichert", roh.daten && roh.daten.iv && !JSON.stringify(roh.daten).includes("data:image"));
-    // anderes Gerät: lädt den Screenshot aus dem Speicher und zeigt ihn an
-    lelyGespeichert = null; lelyBilder = []; lelyGespeichertGeladen = false; renderLelyGespeichert();
-    await lelyGespeichertLaden();
-    pruef("Anderes Gerät: Knopf „Ansehen“", !document.getElementById("lelyGespeichert").hidden && /Lely-Screenshot vom/.test(document.getElementById("lelyGespeichert").innerText));
-    document.getElementById("lelyBildAnsehen").click(); await warte(200);
-    pruef("Screenshot wird angezeigt", document.getElementById("lelyBildDialog").open && document.querySelectorAll("#lelyBildListe img").length === lelyGespeichert.bilder.length);
-    document.getElementById("lelyBildZu").click();
   });
   await schritt("MwSt, Nummern, Zurück", async () => {
     const jahr = new Date().getFullYear();
@@ -764,7 +771,8 @@
       anlDaten = null; geheZu("anleitung-guelle-kanal"); await warte(1500);
       const knopf = document.getElementById("anlBearb");
       pruef("Angemeldet: Knopf „bearbeiten“", !!knopf);
-      knopf.click(); await warte(300);
+      knopf.click();
+      for (let i = 0; i < 40 && !document.querySelector('#anlInhalt [data-f="titel"]'); i++) await warte(100);   // Bearbeiten-Ansicht abwarten
       const titel = document.querySelector('#anlInhalt [data-f="titel"]');
       titel.value = "Gülle von unten in Kanal (geändert)"; titel.dispatchEvent(new Event("input"));
       document.getElementById("anlEdSchritt").click(); await warte(100);
