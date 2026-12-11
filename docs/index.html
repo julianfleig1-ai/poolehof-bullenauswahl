@@ -1160,6 +1160,11 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         <div class="fb-form-knoepfe breit"><button class="btn primary" type="submit">Passwort ändern</button></div>
       </form><div id="fbPwAendernMeldung" class="bs-hof-meldung"></div>
     </section>
+    <section class="panel einst-karte"><h2>Zuchtwert-Liste austauschen</h2>
+      <p class="bs-help">Nur nötig, wenn es <b>neue Zuchtwerte</b> gibt. Die Excel-Liste braucht die Spalten Ohrmarke, Laktation, PTAM, SCS, DPR und PTAT – sonst wird sie abgelehnt und die bisherige Liste bleibt. Die neue Liste ersetzt die alte auf allen Geräten.</p>
+      <div class="einst-zeile"><label class="btn" id="herdeDrop"><input type="file" id="herdeFile" accept=".xlsx,.xls,.csv,.txt" hidden>📄 Neue Zuchtwert-Liste auswählen …</label><span class="bs-help" id="herdeStandEinst"></span></div>
+      <div id="herdeErsetzt" class="bs-status ok" hidden></div>
+    </section>
     <section class="panel einst-karte"><h2>Als App aufs Handy</h2><div id="einstInstall"></div></section>
     <section class="panel einst-karte"><h2>App</h2>
       <div class="einst-zeile"><button class="btn" type="button" id="einstAktualisieren">↻ App aktualisieren</button><span class="bs-help">holt sofort die neueste Version (falls am Handy noch die alte angezeigt wird)</span></div>
@@ -1264,24 +1269,11 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <span class="bs-num">1</span>
           <div>
             <h2>Zuchtwerte der Herde (amerikanisch)</h2>
-            <p class="bs-help">Liste mit allen Tieren und den amerikanischen Zuchtwerten (PTAM, SCS, DPR, PTAT …), am besten als Excel. Nur nötig, wenn es neue Zuchtwerte gibt – bis dahin bleibt die Liste hier gespeichert.</p>
+            <p class="bs-help">Alle Tiere mit den amerikanischen Zuchtwerten (PTAM, SCS, DPR, PTAT …). Die Liste ist gespeichert und gilt auf allen Geräten – hier muss nichts hochgeladen werden.</p>
           </div>
         </div>
         <div id="herdeStatus" class="bs-status"></div>
         <div id="hofSpeicher" class="bs-hof" hidden></div>
-        <label class="bs-drop" id="herdeDrop">
-          <input type="file" id="herdeFile" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden>
-          <span class="bs-drop-icon">📄</span>
-          <span>
-            <b id="herdeDropTitel">Zuchtwert-Liste hier hineinziehen</b>
-            <span class="bs-drop-sub">oder klicken und Datei auswählen · Excel, CSV oder PDF · die alte Liste wird automatisch ersetzt</span>
-          </span>
-        </label>
-        <div id="herdeErsetzt" class="bs-status ok" hidden></div>
-        <div class="bs-actions">
-          <button class="btn ghost small" id="herdeLoeschen" type="button" hidden>Gespeicherte Liste entfernen</button>
-        </div>
-        <div id="herdeMapping" hidden></div>
         <p class="bs-privacy">🔒 Die Kuhdaten werden schon auf diesem Gerät mit dem Hof-Passwort verschlüsselt und nur verschlüsselt im Hof-Speicher abgelegt – ohne Passwort kann sie niemand lesen. Ohne Verbindung bleiben sie nur auf diesem Gerät.</p>
       </section>
 
@@ -3055,7 +3047,7 @@ function renderStart(){
   }
   document.getElementById("homeHerde").textContent = herde
     ? `${herdenTiere().length} Tiere · Zuchtwerte vom ${fmtDatum(herde.hochgeladen)}`
-    : "Noch keine Zuchtwert-Liste – einmal hochladen";
+    : "Noch keine Zuchtwert-Liste – unter Einstellungen einspielen";
 
   const kaputt = (typeof state !== "undefined" && state.status && state.status.kaputte_quellen) || [];
   const hinweise = [];
@@ -3073,12 +3065,10 @@ function renderHerdeStatus(){
   renderStart();                // Startseite aktuell halten
   renderGewichte();             // zeigt pro Kriterium, welche Spalte zählt
   const el = document.getElementById("herdeStatus");
-  document.getElementById("herdeLoeschen").hidden = !herde;
-  document.getElementById("herdeDropTitel").textContent = herde ? "Neue Zuchtwert-Liste hier hineinziehen" : "Zuchtwert-Liste hier hineinziehen";
+  document.getElementById("herdeStandEinst").textContent = herde ? `Jetzt gespeichert: „${herde.datei}“ (${herdenTiere().length} Tiere, eingespielt am ${fmtDatum(herde.hochgeladen)})` : "Noch keine Liste gespeichert.";
   if (!herde){
     el.className = "bs-status";
-    el.innerHTML = "Noch keine Liste geladen. Die Excel-, CSV- oder PDF-Datei mit den amerikanischen Zuchtwerten (PTAM, SCS, DPR, PTAT …) hier hineinziehen – Kälber und Jungvieh gehören mit dazu.";
-    document.getElementById("herdeMapping").hidden = true;
+    el.innerHTML = "Noch keine Zuchtwert-Liste auf diesem Gerät. Mit dem Hof-Passwort anmelden, dann wird sie automatisch geladen.";
     renderHerdenliste();
     return;
   }
@@ -3092,46 +3082,11 @@ function renderHerdeStatus(){
     `Zuchtwerte gefunden: ${gefunden.map(k => esc(k.kurz)).join(", ") || "keine"}` +
     (fehlt.length ? `<br><b>Fehlt in der Liste: ${fehlt.map(k => k.kurz).join(", ")}</b> – zählt dann nicht mit` : "") +
     (hatSpalte("lakt") ? "" : `<br><b>Keine Spalte „Laktation“ erkannt</b> – melkend/Jungvieh kann nicht unterschieden werden, es gilt nur der Gesamt-Anteil.`) +
-    `<br>Hochgeladen am ${fmtDatum(herde.hochgeladen)} („${esc(herde.datei)}“)` +
-    (!mitWerten ? `<br><b>Keine amerikanischen Zuchtwerte erkannt</b> – bitte die neue Liste (PTAM, SCS, DPR, PTAT …) hochladen oder unter „Spalten prüfen“ zuordnen.` : "") +
-    ` · <a href="#" id="spaltenLink">Spalten prüfen</a>`;
-  document.getElementById("spaltenLink").addEventListener("click", e => {
-    e.preventDefault();
-    const box = document.getElementById("herdeMapping");
-    box.hidden = !box.hidden;
-    if (!box.hidden) renderMapping();
-  });
+    `<br>Liste: „${esc(herde.datei)}“ (eingespielt am ${fmtDatum(herde.hochgeladen)})` +
+    (!mitWerten ? `<br><b>Das ist noch eine alte Liste ohne amerikanische Zuchtwerte</b> – die neue Liste unter Einstellungen → „Zuchtwert-Liste austauschen“ einspielen.` : "");
   renderHerdenliste();
 }
 
-// Spaltenzuordnung: automatisch erkannt, aber kontrollier- und änderbar,
-// weil der genaue Aufbau der Liste nicht feststeht.
-function renderMapping(){
-  const box = document.getElementById("herdeMapping");
-  const felder = [["ohr", "Ohrmarke", true], ...INFO_SPALTEN.map(s => [s.id, s.label, false]),
-    ...KUH_KRITERIEN.map(k => [k.id, `${k.kurz} (${k.label})`, false])];
-  const beispiel = i => {
-    if (i < 0) return "";
-    const v = herde.rows.map(r => r[i]).filter(x => x)[0];
-    return v ? `z. B. „${esc(v)}“` : "";
-  };
-  box.innerHTML = `<div class="bs-map">
-    <div class="bs-map-hint">Automatisch erkannt – bitte kurz prüfen, ob die Spalten stimmen:</div>
-    ${felder.map(([k, label, pflicht]) => `<label>${label}
-      <span><select data-map="${k}">
-        <option value="-1" ${!(herde.mapping[k] >= 0) ? "selected" : ""}>${pflicht ? "– bitte wählen –" : "– keine –"}</option>
-        ${herde.header.map((h, i) => `<option value="${i}" ${herde.mapping[k] === i ? "selected" : ""}>${esc(h || "(Spalte " + (i + 1) + ")")}</option>`).join("")}
-      </select> <span class="bs-map-hint">${beispiel(herde.mapping[k])}</span></span>
-    </label>`).join("")}
-  </div>`;
-  box.querySelectorAll("select").forEach(sel => sel.addEventListener("change", () => {
-    herde.mapping[sel.dataset.map] = parseInt(sel.value, 10);
-    speichereHerde();
-    renderMapping();
-    renderHerdeStatus();
-    werteAus();
-  }));
-}
 
 // --- Herdenliste: alle Tiere, sortier- und filterbar ---------------------
 const hl = {sort: "index", ab: true, rec: "alle", gruppe: "alle", suche: ""};
@@ -3160,7 +3115,7 @@ function renderHerdenliste(){
   const {tiere, st} = einteilen();
   box.hidden = false;
   if (!tiere.length){
-    document.getElementById("hlZahlen").innerHTML = `<div class="bs-status warn">Noch keine Tiere mit amerikanischen Zuchtwerten – bitte die neue Liste hochladen.</div>`;
+    document.getElementById("hlZahlen").innerHTML = `<div class="bs-status warn">Noch keine Tiere mit amerikanischen Zuchtwerten – die neue Liste unter Einstellungen → „Zuchtwert-Liste austauschen“ einspielen.</div>`;
     document.getElementById("hlKopf").innerHTML = ""; document.getElementById("hlBody").innerHTML = ""; document.getElementById("hlFilter").hidden = true;
     return;
   }
@@ -3250,7 +3205,7 @@ function werteAus(){
   const summary = document.getElementById("bsSummary");
   const body = document.getElementById("bsBody");
   if (!herde){
-    summary.innerHTML = `<div class="bs-status warn">Zuerst in Schritt 1 die Zuchtwert-Liste hochladen – ohne Zuchtwerte kann nichts eingeteilt werden.</div>`;
+    summary.innerHTML = `<div class="bs-status warn">Noch keine Zuchtwert-Liste – ohne Zuchtwerte kann nichts eingeteilt werden (Einstellungen → „Zuchtwert-Liste austauschen“).</div>`;
     body.innerHTML = "";
     return;
   }
@@ -3394,6 +3349,9 @@ function uebernehmeTabelle(rows, quelle){
   const mapping = gleicherAufbau ? {...herde.mapping} : erkenneSpalten(header, daten);
   if (mapping.ohr < 0) throw new Error("Es wurde keine Spalte mit Ohrmarken gefunden. Ist es die Zuchtwert-Liste?");
   if (!daten.some(r => ohrKey(r[mapping.ohr]) !== null)) throw new Error("Es wurden keine Tiere mit Ohrmarke gefunden.");
+  const PFLICHT = [["lakt", "Laktation"], ["ptam", "PTAM"], ["scs", "SCS"], ["dpr", "DPR"], ["ptat", "PTAT"]];
+  const fehltPflicht = PFLICHT.filter(([k]) => !(mapping[k] >= 0)).map(([, n]) => n);
+  if (fehltPflicht.length) throw new Error("In der Liste fehlen die Spalten: " + fehltPflicht.join(", ") + ". Ist es die Liste mit den amerikanischen Zuchtwerten?");
 
   const alt = herde ? {datum: herde.hochgeladen, anzahl: herdenTiere().length} : null;
   const kuhnummern = herde && herde.kuhnummern ? herde.kuhnummern : undefined, kuhnummernStand = herde && herde.kuhnummernStand;
@@ -3408,11 +3366,6 @@ function uebernehmeTabelle(rows, quelle){
     : `✓ <b>Liste übernommen: ${neu} Tiere.</b>`;
 
   renderHerdeStatus();
-  // Spalten nur dann zum Prüfen aufklappen, wenn sich der Aufbau geändert hat
-  // oder etwas nicht erkannt wurde
-  const box = document.getElementById("herdeMapping");
-  box.hidden = gleicherAufbau && mapping.ptam >= 0;
-  if (!box.hidden) renderMapping();
   werteAus();
   hsSpeichern();                 // neue Liste auch für alle anderen Geräte sichern
 }
@@ -3423,29 +3376,8 @@ document.getElementById("herdeFile").addEventListener("change", e => {
   if (file) uebernehmeDatei(file);
 });
 
-// Datei einfach auf das Feld ziehen
-(function(){
-  const drop = document.getElementById("herdeDrop");
-  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
-  ["dragleave", "dragend"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("drag")));
-  drop.addEventListener("drop", e => {
-    e.preventDefault();
-    drop.classList.remove("drag");
-    const file = e.dataTransfer.files[0];
-    if (file) uebernehmeDatei(file);
-  });
-  // Daneben fallen gelassene Dateien sollen nicht den Browser-Tab "öffnen"
-  ["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
-})();
-
-document.getElementById("herdeLoeschen").addEventListener("click", () => {
-  if (!confirm("Die gespeicherte Zuchtwert-Liste von diesem Gerät entfernen?")) return;
-  herde = null;
-  document.getElementById("herdeErsetzt").hidden = true;
-  speichereHerde();
-  renderHerdeStatus();
-  werteAus();
-});
+// Daneben fallen gelassene Dateien (z. B. neben das Lely-Feld) sollen nicht den Browser-Tab "öffnen"
+["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
 
 // Zeilen, die im Screenshot nicht sicher lesbar waren: Bildausschnitt zeigen + von Hand nachtragen
 function renderLelyUnlesbar(){
@@ -4512,7 +4444,7 @@ async function hsAbgleichen(){
     if (herde && lokalZeit > fernZeit){ await hsSpeichern(); return; }   // dieses Gerät hat die neuere
     hsStatus = fern
       ? {zustand: "ok", text: `Verbunden – alle Geräte haben die Liste vom ${fmtDatum(fern.hochgeladen)}`}
-      : {zustand: "ok", text: "Verbunden – noch keine Liste gespeichert. Einfach die PDF hochladen, dann gilt sie für alle Geräte."};
+      : {zustand: "ok", text: "Verbunden – noch keine Liste gespeichert. Unter Einstellungen einspielen, dann gilt sie für alle Geräte."};
   } catch(e) {
     hsStatus = {zustand: "fehler", text: "Hof-Speicher gerade nicht erreichbar – es wird mit der Liste auf diesem Gerät gerechnet. Neuer Versuch in Kürze."};
     hsAbgleichen.fehler = (hsAbgleichen.fehler || 0) + 1;
@@ -4539,7 +4471,7 @@ function renderHofSpeicher(){
     el.className = "bs-hof";
     el.innerHTML = `<div class="bs-hof-titel">☁ Auf allen Geräten dieselbe Liste</div>
       <div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text)
-        : "Hof-Passwort einmal eingeben – dann ist die Zuchtwert-Liste auf Handy, Stall-PC usw. automatisch gleich, hochladen muss man sie nur an einem Gerät."}</div>
+        : "Hof-Passwort einmal eingeben – dann ist die Zuchtwert-Liste auf Handy, Stall-PC usw. automatisch da."}</div>
       <form id="hsForm" class="bs-hof-form" method="post" action="#">
         <!-- Benutzername nur für den Passwort-Speicher des Browsers (unsichtbar, fest "Poolehof") -->
         <input type="text" name="username" autocomplete="username" value="Poolehof" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">

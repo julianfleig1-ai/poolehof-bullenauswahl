@@ -471,8 +471,20 @@
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
     // alte deutsche Netrind-Liste: wird erkannt, aber ohne amerikanische Zuchtwerte → klarer Hinweis
     const netrind = ["Ohrmarke;Name;RZG;M-kg;RZS;stl;RZD;RZR;stä", ...Array.from({length: 5}, (_, i) => `DE 08 123 456${70 + i};Kuh${i};${100 + i};${200 + i};99;100;98;97;96`)].join("\r\n");
+    const vorNetrind = herde.hochgeladen, alertAlt = window.alert; let abgelehnt = "";
+    window.alert = m => { abgelehnt = String(m); };
     await uebernehmeDatei(new File([netrind], "Zuchtwerte wbl.csv", {type: "text/csv"}));
-    pruef("Alte deutsche Liste: Hinweis „keine amerikanischen Zuchtwerte“", /Keine amerikanischen Zuchtwerte/.test(document.getElementById("herdeStatus").innerText), document.getElementById("herdeStatus").innerText);
+    window.alert = alertAlt;
+    pruef("Alte deutsche Liste wird abgelehnt, bisherige Liste bleibt", /fehlen die Spalten: Laktation, PTAM, SCS, DPR, PTAT/.test(abgelehnt) && herde.hochgeladen === vorNetrind && herdenTiere().length === 20, abgelehnt);
+    pruef("Zuchtplanung: kein Upload-Feld, kein „Spalten prüfen“/Zuordnen, kein „Liste entfernen“",
+      !document.querySelector("#herdeKarte input[type=file], #herdeKarte .bs-drop, #herdeMapping, #spaltenLink, #herdeLoeschen") && !/Spalten prüfen|hineinziehen/.test(document.getElementById("herdeKarte").innerText) && typeof renderMapping === "undefined");
+    pruef("Einstellungen: „Zuchtwert-Liste austauschen“ mit aktuellem Stand", !!document.querySelector("#viewEinstellungen #herdeFile") && /20 Tiere/.test(document.getElementById("herdeStandEinst").textContent), document.getElementById("herdeStandEinst").textContent);
+    // gespeicherte alte Liste (ohne US-Werte, z. B. Netrind vom 4.11.) → klarer Hinweis, wo die neue hinkommt
+    const herdeEcht = herde;
+    herde = {...herdeEcht, header: ["Ohrmarke", "RZG"], rows: [["DE 08 123 45670", "120"]], mapping: {...erkenneSpalten(["Ohrmarke", "RZG"], [["DE 08 123 45670", "120"]])}};
+    renderHerdeStatus();
+    pruef("Alte gespeicherte Liste: Hinweis auf Einstellungen", /alte Liste ohne amerikanische Zuchtwerte/.test(document.getElementById("herdeStatus").innerText) && /Zuchtwert-Liste austauschen/.test(document.getElementById("herdeStatus").innerText), document.getElementById("herdeStatus").innerText);
+    herde = herdeEcht; renderHerdeStatus();
     // Excel mit echten Zahlen- und Datumszellen (0,53 darf nicht 530 werden, 1153 nicht 1,153)
     const XLSX2 = await ladeSheetJS();
     const wbUS = XLSX2.utils.book_new();
