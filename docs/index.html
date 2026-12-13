@@ -186,6 +186,8 @@ tbody tr.pass td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .pill-erfuellt{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .pill-erfuellt.full{background:var(--accent-soft);color:var(--accent)}
 .pill-erfuellt.partial{background:var(--chip);color:var(--ink-dim)}
+.pill-erfuellt.knapp{background:var(--gold-soft);color:var(--gold)}
+.val-cell.knapp{color:var(--gold)}
 .src-link{color:var(--ink-dim);font-size:12.5px}
 
 footer.notes{margin-top:30px;padding-top:18px;border-top:1px solid var(--border);font-size:13px;color:var(--ink-dim)}
@@ -1281,6 +1283,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <select id="abweichungFilter">
             <option value="99">alle Bullen</option>
             <option value="0">nur passende (kein Kriterium verfehlt)</option>
+            <option value="knapp">passende + nur knapp verfehlte</option>
             <option value="1">höchstens 1 verfehlt</option>
             <option value="2">höchstens 2 verfehlt</option>
           </select>
@@ -1587,6 +1590,19 @@ function abstand(e){
   const d = (e.op === "<" || e.op === "<=") ? n - z : z - n;
   return d > 0 ? d : null;
 }
+// „Knapp verfehlt“: so wenig daneben, dass es praktisch keinen Unterschied macht (z. B. SCS 2,82 statt unter 2,80)
+const KNAPP = {tpi: 50, nm_usd: 25, milch_kg: 100, milch_lbs: 100, scs: 0.05, dpr: 0.3, mbk: 0.1, pl: 0.3};
+function knappGrenze(feld, ziel){
+  if (feld in KNAPP) return KNAPP[feld];
+  if (/^rz|_de$/.test(feld)) return 2;          // deutsche RZ-Skala (100 = Schnitt)
+  if (/_us$/.test(feld)) return 0.15;           // US-Exterieur (lineare Merkmale)
+  return Math.max(Math.abs(Number(ziel)) * 0.02, 0.01);
+}
+function istKnapp(e){
+  if (e.na || e.pass) return false;
+  const d = abstand(e);
+  return d !== null && d <= knappGrenze(e.field, e.ziel) + 1e-9;
+}
 
 // Bewertet einen Bullen gegen alle Kriterien.
 //   erfuellt  = Kriterien, die er sicher erfüllt
@@ -1600,8 +1616,10 @@ function bewerte(bull){
   const unbekannt = evals.filter(e => e.na).length;
   const erfuellt = evals.filter(e => !e.na && e.pass).length;
   const verfehlt = evals.filter(e => !e.na && !e.pass).length;
-  return {erfuellt, verfehlt, unbekannt, gesamt: evals.length,
-          passt: verfehlt === 0 && erfuellt > 0};
+  const knapp = evals.filter(istKnapp).length;
+  return {erfuellt, verfehlt, knapp, unbekannt, gesamt: evals.length,
+          passt: verfehlt === 0 && erfuellt > 0,
+          rang: (verfehlt - knapp) + knapp * 0.5};   // knapp verfehlt zählt nur halb → steht weiter oben
 }
 
 function primaryScore(bull){
@@ -1798,7 +1816,9 @@ function filteredSortedBulls(){
     const q = state.search.toLowerCase();
     list = list.filter(b => (b.name||"").toLowerCase().includes(q) || (b.vater||"").toLowerCase().includes(q));
   }
-  if (state.maxVerfehlt < 99){
+  if (state.maxVerfehlt === "knapp"){
+    list = list.filter(b => { const r = bewerte(b); return r.verfehlt === r.knapp && r.erfuellt > 0; });
+  } else if (state.maxVerfehlt < 99){
     list = list.filter(b => bewerte(b).verfehlt <= state.maxVerfehlt);
   }
   list = list.slice().sort((a,b)=>{
@@ -1808,7 +1828,7 @@ function filteredSortedBulls(){
       const ra = bewerte(a), rb = bewerte(b);
       // sortDir === -1 (Standard) heisst "beste zuerst":
       // wenige verfehlte zuerst, bei Gleichstand viele erfuellte zuerst.
-      if (ra.verfehlt !== rb.verfehlt) return state.sortDir * (ra.verfehlt - rb.verfehlt) * -1;
+      if (ra.rang !== rb.rang) return state.sortDir * (ra.rang - rb.rang) * -1;
       if (ra.erfuellt !== rb.erfuellt) return state.sortDir * (ra.erfuellt - rb.erfuellt);
       va = primaryScore(a); vb = primaryScore(b);
     } else {
@@ -1857,15 +1877,18 @@ function renderTable(){
     const cells = state.criteria.map(c=>{
       const e = evalCriterion(b,c);
       if (e.na) return `<td class="val-cell na">–</td>`;
-      const cls = e.pass ? "pass" : "fail";
-      return `<td class="val-cell ${cls}">${fmtVal(e.value, e.unit)}<span class="scale-tag">${e.scale}</span></td>`;
+      const knapp = istKnapp(e);
+      const cls = e.pass ? "pass" : knapp ? "fail knapp" : "fail";
+      return `<td class="val-cell ${cls}"${knapp ? ` title="knapp verfehlt: ${fmtVal(abstand(e), e.unit).replace(/^\+/, "")} ${(e.op === "<" || e.op === "<=") ? "zu hoch" : "zu wenig"}"` : ""}>${fmtVal(e.value, e.unit)}${knapp ? "≈" : ""}<span class="scale-tag">${e.scale}</span></td>`;
     }).join("");
     const luecke = res.unbekannt ? ` <span style="opacity:.75;font-weight:400">· ${res.unbekannt} ohne Daten</span>` : "";
     const pill = res.erfuellt === 0 && res.verfehlt === 0
       ? `<span class="pill-erfuellt partial">keine Daten</span>`
       : res.passt
         ? `<span class="pill-erfuellt full">✓ ${res.erfuellt} von ${res.gesamt}${luecke}</span>`
-        : `<span class="pill-erfuellt partial">${res.erfuellt} von ${res.gesamt} · ${res.verfehlt} verfehlt${luecke}</span>`;
+        : res.knapp === res.verfehlt
+          ? `<span class="pill-erfuellt knapp" title="Alle verfehlten Kriterien nur ganz knapp daneben">${res.erfuellt} von ${res.gesamt} · ${res.knapp} knapp verfehlt${luecke}</span>`
+          : `<span class="pill-erfuellt partial">${res.erfuellt} von ${res.gesamt} · ${res.verfehlt} verfehlt${res.knapp ? ` (${res.knapp} knapp)` : ""}${luecke}</span>`;
     return `<tr class="${res.passt?'pass':''}" data-idx="${b.__i}" tabindex="0" role="button"
       aria-label="${esc(b.name)} – Kriterien im Detail anzeigen">
       <td class="name-cell">${b.detail_url? `<a href="${b.detail_url}" target="_blank" rel="noopener">${b.name}</a>` : b.name}</td>
@@ -1914,7 +1937,7 @@ function critZeile(c, e){
   const ziel = `${OP_WORTE[e.op] || e.op} ${fmtVal(e.ziel, e.unit).replace(/^\+/, "")}`;
   const d = e.pass ? null : abstand(e);
   const fehlt = d == null ? "" :
-    `<div class="miss">${(e.op === "<" || e.op === "<=") ? "" : "−"}${fmtVal(d, e.unit).replace(/^\+/,"")} ${(e.op === "<" || e.op === "<=") ? "zu hoch" : "zu wenig"}</div>`;
+    `<div class="miss">${(e.op === "<" || e.op === "<=") ? "" : "−"}${fmtVal(d, e.unit).replace(/^\+/,"")} ${(e.op === "<" || e.op === "<=") ? "zu hoch" : "zu wenig"}${istKnapp(e) ? " – knapp" : ""}</div>`;
   return `<div class="crit-check ${e.pass?"ok":"fail"}">
     <div class="mark">${e.pass?"✓":"✗"}</div>
     <div class="body"><div class="t">${esc(c.label)}</div>
@@ -2035,7 +2058,7 @@ async function loadData(){
 }
 
 document.getElementById("searchBox").addEventListener("input", e=>{ state.search = e.target.value; renderTable(); });
-document.getElementById("abweichungFilter").addEventListener("change", e=>{ state.maxVerfehlt = parseInt(e.target.value,10); renderTable(); });
+document.getElementById("abweichungFilter").addEventListener("change", e=>{ state.maxVerfehlt = e.target.value === "knapp" ? "knapp" : parseInt(e.target.value,10); renderTable(); });
 
 // Jede Änderung an den Kriterien gilt sofort und wird gespeichert (auch für alle anderen Geräte)
 let kritTimer = null;

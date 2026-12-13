@@ -455,6 +455,24 @@
     pruef("Bulle aus nicht mehr gelisteter Kategorie: Hinweis im Detail", /nicht mehr öffentlich gelistet/.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();
     pruef("Zuchtplanung nutzt die ganze Bildschirmbreite", getComputedStyle(document.querySelector("#viewZucht > .wrap")).maxWidth === "none");
+    // Knapp verfehlt (Julian 14.12.: Edward SCS 2,82 statt unter 2,80 → nicht zwischen den anderen 6 von 7 verstecken)
+    const kBasis = {name: "K", firma: "WWS", rzg: 160, tpi: 3400, milch_kg: 1600, milch_lbs: 1600, strichlaenge_de: 105, strichlaenge_us: 0.5, staerke_de: 105, staerke_us: 0.5, rzd: 105, mbk: 7.5, rzr: 105, dpr: 1, rzs: 105, scs: 2.6};
+    const kKnapp = {...kBasis, name: "Knapp", rzs: null, scs: 2.82}, kWeit = {...kBasis, name: "Weit", rzs: null, scs: 3.2};
+    const rk = bewerte(kKnapp), rw = bewerte(kWeit);
+    pruef("SCS 2,82 statt unter 2,80 = knapp verfehlt, 3,2 nicht", rk.verfehlt === 1 && rk.knapp === 1 && rw.verfehlt === 1 && rw.knapp === 0 && rk.rang < rw.rang && rk.rang > bewerte(kBasis).rang, JSON.stringify([rk, rw]));
+    pruef("Knapp-Grenzen je Skala (RZ 2 Punkte, TPI 50, Milch 100)", knappGrenze("rzs", 100) === 2 && knappGrenze("tpi", 3300) === 50 && knappGrenze("milch_kg", 1500) === 100 && knappGrenze("strichlaenge_us", 0) === 0.15);
+    const bullsEcht = state.bulls; state.bulls = [kWeit, kKnapp, kBasis].map((b, i) => ({...b, __i: i, quelle_url: "#"}));
+    state.sortKey = "__erfuellt"; state.sortDir = -1; renderTable();
+    const kZeilen = [...document.querySelectorAll("#tableBody tr")];
+    pruef("Sortierung „Erfüllt“: knapp verfehlt direkt nach den vollen Treffern, vor echt verfehlten", filteredSortedBulls().map(b => b.name).join() === "K,Knapp,Weit" &&
+      /knapp verfehlt/.test(kZeilen[1].innerText) && kZeilen[1].querySelector(".pill-erfuellt.knapp") && kZeilen[1].querySelector(".val-cell.knapp[title*='zu hoch']") && !kZeilen[2].querySelector(".val-cell.knapp"), kZeilen.map(z => z.innerText.slice(0, 60)).join(" | "));
+    const abwF = document.getElementById("abweichungFilter"); abwF.value = "knapp"; abwF.dispatchEvent(new Event("change"));
+    pruef("Filter „passende + nur knapp verfehlte“", filteredSortedBulls().map(b => b.name).join() === "K,Knapp");
+    abwF.value = "99"; abwF.dispatchEvent(new Event("change"));
+    openBullDialog(state.bulls[1]);
+    pruef("Detail: „0,02 zu hoch – knapp“", /0[.,]02 zu hoch – knapp/.test(document.getElementById("bullDialog").innerText), document.getElementById("bullDialog").innerText.slice(0, 300));
+    document.getElementById("bullDialog").close();
+    state.bulls = bullsEcht; renderTable();
     // Milch-Filter
     const alleN = filteredSortedBulls().length;
     document.getElementById("milchBtn").click();
