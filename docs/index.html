@@ -1619,7 +1619,9 @@ function bewerte(bull){
   const knapp = evals.filter(istKnapp).length;
   return {erfuellt, verfehlt, knapp, unbekannt, gesamt: evals.length,
           passt: verfehlt === 0 && erfuellt > 0,
-          rang: (verfehlt - knapp) + knapp * 0.5};   // knapp verfehlt zählt nur halb → steht weiter oben
+          // Rangfolge: echt verfehlt zählt 1, knapp verfehlt ½, fehlender Wert ¼ – damit ein Bulle mit vielen Lücken
+          // nicht vor einem vollständig geprüften steht
+          rang: (verfehlt - knapp) + knapp * 0.5 + unbekannt * 0.25};
 }
 
 function primaryScore(bull){

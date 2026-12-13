@@ -461,6 +461,8 @@
     const rk = bewerte(kKnapp), rw = bewerte(kWeit);
     pruef("SCS 2,82 statt unter 2,80 = knapp verfehlt, 3,2 nicht", rk.verfehlt === 1 && rk.knapp === 1 && rw.verfehlt === 1 && rw.knapp === 0 && rk.rang < rw.rang && rk.rang > bewerte(kBasis).rang, JSON.stringify([rk, rw]));
     pruef("Knapp-Grenzen je Skala (RZ 2 Punkte, TPI 50, Milch 100)", knappGrenze("rzs", 100) === 2 && knappGrenze("tpi", 3300) === 50 && knappGrenze("milch_kg", 1500) === 100 && knappGrenze("strichlaenge_us", 0) === 0.15);
+    const kLuecken = {name: "Luecken", firma: "CRI", rzg: 160, tpi: 3400, milch_lbs: 1600, scs: 2.82};   // 3 von 7 bekannt, 1 knapp
+    pruef("Viele fehlende Werte stehen hinter einem vollständig geprüften Bullen mit 1 echt verfehltem", bewerte(kLuecken).rang > rw.rang, JSON.stringify([bewerte(kLuecken), rw]));
     const bullsEcht = state.bulls; state.bulls = [kWeit, kKnapp, kBasis].map((b, i) => ({...b, __i: i, quelle_url: "#"}));
     state.sortKey = "__erfuellt"; state.sortDir = -1; renderTable();
     const kZeilen = [...document.querySelectorAll("#tableBody tr")];
