@@ -541,7 +541,7 @@
       typeof SCE_FAERSE === "undefined" && !/leichter Kalbung/.test(document.getElementById("tankKarte").innerText), JSON.stringify(jungHo.map(t => [t.key.slice(-2), t.bulle, t.bulle2, t.bulleHinweis])));
     pruef("Fleischrasse: keine Bullenempfehlung (selbst wählen)", ein.tiere.filter(t => t.rec === "bb").every(t => !t.bulle && /selbst wählen/.test(t.bulleHinweis)));
     pruef("Herdenliste zeigt Bulle + „sonst …“", /Halbbruder[\s\S]*sonst/.test(bulleVon("0812345677")), bulleVon("0812345677"));
-    pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").innerText) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
+    pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").textContent) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
     suche.value = "schwer"; suche.dispatchEvent(new Event("input"));
     pruef("Herdenliste: Suche nach Bullenname", zeilenHL().length >= 1 && zeilenHL().every(tr => /Schwer/.test(tr.innerText)));
     suche.value = ""; suche.dispatchEvent(new Event("input"));
@@ -564,6 +564,25 @@
     document.getElementById("tankFormWeg").click();
     window.confirm = confirmAlt;
     pruef("Bulle aus dem Tank nehmen", tf.hidden && tank().length === 3 && !imTank("Vater8 P") && !/Vater8 P/.test(document.getElementById("tankListe").innerText));
+    // Tank als aufklappbares Menü: zu = Anzahl + Namen, auf = Liste mit „✎ ändern“ / „✕ raus“
+    const ti = document.getElementById("tankInhalt");
+    pruef("Tank-Menü: zugeklappt Anzahl + Namen", document.getElementById("tankAnzahl").textContent === "3" && /Halbbruder/.test(document.getElementById("tankKurz").textContent), document.getElementById("tankKurz").textContent);
+    ti.open = true; ti.dispatchEvent(new Event("toggle")); await warte(50);
+    pruef("Tank-Menü aufklappen: jeder Bulle mit „✎ ändern“ und „✕ raus“, gemerkt", ti.open && document.querySelectorAll("#tankListe [data-tank-raus]").length === 3 && localStorage.getItem("poolehof-tank-offen") === "1" &&
+      document.querySelector('#tankListe [data-tank-raus="h-SCHWER"]').getBoundingClientRect().height > 0);
+    const confirmAlt2 = window.confirm; let gefragtRaus = "";
+    window.confirm = m => { gefragtRaus = m; return false; };
+    document.querySelector('#tankListe [data-tank-raus="h-SCHWER"]').click();
+    pruef("„✕ raus“ fragt nach – Nein lässt den Bullen drin", /Schwer aus dem Tank nehmen/.test(gefragtRaus) && imTank("Schwer") && tank().length === 3);
+    document.querySelector('#tankListe button[data-tank-bearb="h-SCHWER"]:not(.tank-name)').click();
+    pruef("„✎ ändern“ öffnet das Formular", !tf.hidden && tf.elements.name.value === "Schwer");
+    document.getElementById("tankFormZu").click();
+    window.confirm = () => true;
+    hand({name: "Weg Bald", ptam: "900", scs: "2,9", dpr: "0", ptat: "0,5", sce: "", vater: "", mv: ""});
+    pruef("Neuer Bulle: Zähler steigt", tank().length === 4 && document.getElementById("tankAnzahl").textContent === "4");
+    document.querySelector('#tankListe [data-tank-raus="h-WEGBALD"]').click();
+    window.confirm = confirmAlt2;
+    pruef("„✕ raus“ + Ja: Bulle weg, Zähler 3", !imTank("Weg Bald") && tank().length === 3 && document.getElementById("tankAnzahl").textContent === "3", JSON.stringify(tank().map(b => b.id)));
     // Alles bearbeitbar: Gewicht, Anteile, KO – bleibt gespeichert, im Browser und im Hof-Speicher
     document.getElementById("bsEinstellungen").open = true;
     const feld = document.querySelector('#gewichtListe [data-gewicht="ptam"]');

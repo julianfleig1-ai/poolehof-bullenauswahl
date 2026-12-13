@@ -300,6 +300,17 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .tank-form-grid .breit{grid-column:1/-1}
 .tank-form-grid input{padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);font-size:16px}
 .tank-table th,.tank-table td{padding-left:7px;padding-right:7px}
+.tank-inhalt{margin:6px 0 4px}
+.tank-inhalt summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+.tank-inhalt summary::-webkit-details-marker{display:none}
+.tank-inhalt .pfeil{display:inline-block;transition:transform .15s}
+.tank-inhalt[open] .pfeil{transform:rotate(180deg)}
+.tank-inhalt[open] .tank-kurz{display:none}
+.tank-kurz{font-size:13px;color:var(--ink-dim);min-width:0}
+.tank-aktion{display:flex;gap:6px;margin-top:4px}
+.tank-aktion button{font-size:12px;padding:3px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);cursor:pointer;font-family:inherit}
+.tank-aktion button:hover{border-color:var(--accent)}
+.tank-aktion button.raus:hover{border-color:var(--warn);color:var(--warn)}
 .tank-table td small{display:block;color:var(--ink-dim)}
 .tank-table .tank-name{font-weight:600;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-size:inherit;text-align:left}
 .hl-bulle small{display:block;color:var(--ink-dim);font-weight:400}
@@ -1344,7 +1355,10 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <p class="bs-help" id="tankFormHinweis"></p>
           <div class="bs-actions"><button class="btn primary small" type="submit" id="tankFormOk">In den Tank</button><button class="btn ghost small" type="button" id="tankFormZu">Abbrechen</button><button class="btn ghost small" type="button" id="tankFormWeg" hidden>Aus dem Tank nehmen</button></div>
         </form>
-        <div id="tankListe"></div>
+        <details class="tank-inhalt" id="tankInhalt">
+          <summary><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
+          <div id="tankListe"></div>
+        </details>
         <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht).</p>
       </section>
     </div>
@@ -3420,12 +3434,16 @@ function renderTank(){
   const box = document.getElementById("tankListe");
   if (!box) return;
   const liste = tank();
+  document.getElementById("tankAnzahl").textContent = liste.length;
+  const kurz = liste.map(b => b.name).join(", ");
+  document.getElementById("tankKurz").textContent = liste.length ? (kurz.length > 90 ? kurz.slice(0, 88) + " …" : kurz) : "noch leer";
   if (!liste.length){ box.innerHTML = `<p class="bs-help">Noch keine Bullen im Tank – oben einen Namen eintippen.</p>`; return; }
   const kr = id => KUH_KRITERIEN.find(k => k.id === id);
   box.innerHTML = `<div class="table-scroll"><table class="bs-table tank-table"><thead><tr><th>Bulle</th>` +
     TANK_PFLICHT.map(id => `<th class="krit">${esc(kr(id).kurz)}</th>`).join("") +
     `<th class="krit" title="Schwergeburten bei Färsen in %">SCE</th><th class="krit" title="Bei so vielen Tieren ist der Bulle die 1. Wahl">1. Wahl</th></tr></thead><tbody>` +
-    liste.map(b => `<tr><td><button type="button" class="tank-name" data-tank-bearb="${esc(b.id)}" title="Werte ändern oder aus dem Tank nehmen">${esc(b.name)}</button>${b.firma || b.vater ? `<small>${esc([b.firma, b.vater ? "V: " + b.vater : ""].filter(Boolean).join(" · "))}</small>` : ""}${tankKomplett(b) ? "" : `<small class="warn">⚠ Werte fehlen – antippen und eintragen</small>`}</td>` +
+    liste.map(b => `<tr><td><button type="button" class="tank-name" data-tank-bearb="${esc(b.id)}" title="Werte ändern oder aus dem Tank nehmen">${esc(b.name)}</button>${b.firma || b.vater ? `<small>${esc([b.firma, b.vater ? "V: " + b.vater : ""].filter(Boolean).join(" · "))}</small>` : ""}${tankKomplett(b) ? "" : `<small class="warn">⚠ Werte fehlen – antippen und eintragen</small>`}` +
+      `<span class="tank-aktion"><button type="button" data-tank-bearb="${esc(b.id)}" aria-label="${esc(b.name)} ändern">✎ ändern</button><button type="button" class="raus" data-tank-raus="${esc(b.id)}" aria-label="${esc(b.name)} aus dem Tank nehmen">✕ raus</button></span></td>` +
       TANK_PFLICHT.map(id => `<td class="num krit">${wertText(kr(id), b.werte[id] ?? null)}</td>`).join("") +
       `<td class="num krit">${b.sce === null ? "–" : b.sce.toLocaleString("de-DE")}</td>` +
       `<td class="num krit">${herde ? `${tankZaehlung.get(b.name) || 0}×` : "–"}</td></tr>`).join("") +
@@ -3513,14 +3531,21 @@ function tankFormOeffnen(b, hinweis){
     f.hidden = true;
     tankSpeichern(b);
   });
-  document.getElementById("tankFormWeg").addEventListener("click", () => {
-    const b = tank().find(x => x.id === f.dataset.id);
+  const rausNehmen = id => {
+    const b = tank().find(x => x.id === id);
     if (!b || !confirm(`${b.name} aus dem Tank nehmen?`)) return;
     bsSettings.tank = tank().filter(x => x !== b);
-    f.hidden = true;
+    if (f.dataset.id === id) f.hidden = true;
     speichereBsSettings(); werteAus();
-  });
+  };
+  document.getElementById("tankFormWeg").addEventListener("click", () => rausNehmen(f.dataset.id));
+  // Tank auf-/zuklappen (merkt sich dieses Gerät)
+  const inhalt = document.getElementById("tankInhalt");
+  try { inhalt.open = localStorage.getItem("poolehof-tank-offen") === "1"; } catch(e) {}
+  inhalt.addEventListener("toggle", () => { try { localStorage.setItem("poolehof-tank-offen", inhalt.open ? "1" : ""); } catch(e) {} });
   document.getElementById("tankListe").addEventListener("click", e => {
+    const raus = e.target.closest("[data-tank-raus]");
+    if (raus){ rausNehmen(raus.dataset.tankRaus); return; }
     const bearb = e.target.closest("[data-tank-bearb]");
     const b = bearb && tank().find(x => x.id === bearb.dataset.tankBearb);
     if (b) tankFormOeffnen(b);
