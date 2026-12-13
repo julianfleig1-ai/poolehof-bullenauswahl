@@ -386,8 +386,16 @@
     pruef("Spalten erkannt: PTAM, SCS, DPR, PTAT, NM$, TPI, Stall, Laktation, Vater, MV", hk(hm.ptam) === "PI_PTAM" && hk(hm.scs) === "PI_SCS" && hk(hm.dpr) === "PI_DPR" && hk(hm.ptat) === "PI_PTAT" &&
       hk(hm.nm) === "PI_NM" && hk(hm.tpi) === "PI_TPI" && hk(hm.stall) === "STALL" && hk(hm.lakt) === "LAKT" && hk(hm.vater) === "VATERNAME" && hk(hm.mv) === "MVNAME" && hm.name < 0, JSON.stringify(hm));
     pruef("Deutsche Zuchtwerte (RZE/RZG) zählen nicht", !KUH_KRITERIEN.some(k => /rz/i.test(k.id)));
-    pruef("Standard-Index: PTAM 65, SCS 15, DPR 10, PTAT 10, KO PTAT unter 0", bsSettings.gewichte.ptam === 65 && bsSettings.gewichte.scs === 15 && bsSettings.gewichte.dpr === 10 && bsSettings.gewichte.ptat === 10 && bsSettings.ko.ptat === 0 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40, JSON.stringify(bsSettings));
+    pruef("Standard-Index: PTAM 65, SCS 15, DPR 10, PTAT 10, KO PTAT unter 0", bsSettings.gewichte.ptam === 65 && bsSettings.gewichte.scs === 15 && bsSettings.gewichte.dpr === 10 && bsSettings.gewichte.ptat === 10 && bsSettings.ko.ptat === 0 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.melkendExtra === false, JSON.stringify(bsSettings));
+    // Standard: KEIN eigener Anteil für melkende Kühe – die besten 40 % der ganzen Herde (hier das Jungvieh 81–88; 89 hat KO)
     let ein = einteilen();
+    const hoAlle = () => ein.tiere.filter(t => t.rec === "ho").map(t => t.key.slice(-2)).sort().join();
+    pruef("Ohne Häkchen „melkende extra“: beste 8 von 20, egal ob Jungvieh oder melkend", ein.st.ho === 8 && hoAlle() === "81,82,83,84,85,86,87,88" && ein.st.hoMelk === 0 && ein.st.hoJung === 8, JSON.stringify(ein.st) + " " + hoAlle());
+    pruef("Ohne Häkchen: Feld „melkend %“ gesperrt, Kachel ohne Ziel", document.getElementById("quoteMelkend").disabled && !document.getElementById("melkendExtra").checked &&
+      /Melkende Kühe\s*0 von 10\s*Holstein · 0 %(?!\s*\(Ziel)/.test(document.getElementById("hlZahlen").innerText) && !/melkend \d+ %/.test(document.getElementById("gewichtKurz").textContent), document.getElementById("hlZahlen").innerText);
+    const mx = document.getElementById("melkendExtra"); mx.checked = true; mx.dispatchEvent(new Event("change"));
+    pruef("Häkchen setzen: Feld frei, Einstellung gespeichert", bsSettings.melkendExtra === true && ladeBsSettings().melkendExtra === true && !document.getElementById("quoteMelkend").disabled && /melkend 25 %/.test(document.getElementById("gewichtKurz").textContent));
+    ein = einteilen();
     const hoKeys = g => ein.tiere.filter(t => t.rec === "ho" && t.gruppe === g).map(t => t.key.slice(-2)).sort().join();
     pruef("Melkend: beste 25 % → 3 von 10 Holstein (Kühe 77–79)", ein.st.hoMelk === 3 && hoKeys("melkend") === "77,78,79", JSON.stringify(ein.st) + " " + hoKeys("melkend"));
     pruef("Insgesamt 40 % → 8 von 20; Rest (5) an bestes Jungvieh ohne KO", ein.st.ho === 8 && ein.st.hoJung === 5 && hoKeys("jung") === "84,85,86,87,88", hoKeys("jung"));
@@ -427,11 +435,63 @@
     const kopf = () => [...document.querySelectorAll("#hlKopf th")].map(th => th.innerText.replace(/[▼▲↕]/g, "").trim());
     const spalte = name => kopf().findIndex(k => k.startsWith(name));
     pruef("Letzte Spalte „Bullenempfehlung“, keine Spalte „Gruppe“", /^Bullenempfehlung/.test(kopf().at(-1)) && !kopf().some(k => /^Gruppe/.test(k)), kopf().join(" | "));
+    const gebSpalte = spalte("Geburt");
+    pruef("Herdenliste: Geburt mit Punkten (TT.MM.JJJJ)", gebSpalte > 0 && zeilenHL().every(tr => /^\d{2}\.\d{2}\.\d{4}$/.test(tr.children[gebSpalte].innerText.trim())), zeilenHL().slice(0, 3).map(tr => tr.children[gebSpalte].innerText).join());
+    pruef("Datum aus jeder Schreibweise deutsch", datumDeutsch("20240305") === "05.03.2024" && datumDeutsch("2024-3-5") === "05.03.2024" && datumDeutsch("5.3.2024") === "05.03.2024" && datumSortier("5.3.2024") === "20240305");
     const bulleVon = key => { const tr = zeilenHL().find(z => z.innerText.includes(key.slice(-5))); return tr ? tr.children[spalte("Bullenempfehlung")].innerText : null; };
     pruef("Tank leer: Holstein „kein Holstein-Bulle im Tank“, Fleischrasse „selbst wählen“", /kein Holstein-Bulle/.test(bulleVon("0812345679")) && /selbst wählen/.test(bulleVon("0812345670")), bulleVon("0812345679") + " / " + bulleVon("0812345670"));
     pruef("Tank: Hinweis wenn leer, nur Holstein (keine Rasse-Auswahl)", /Noch keine Bullen im Tank/.test(document.getElementById("tankListe").innerText) && !document.querySelector("#tankForm [name=rasse]"));
     // Bulle aus der Bullensuche übernehmen (Katalog der App, keine Hofdaten)
     for (let i = 0; i < 40 && !(state.bulls && state.bulls.length); i++) await warte(250);
+    // --- Bullensuche (Katalog der App) ---
+    navigiere("zucht"); zeigeTab("bullen"); await warte(100);
+    const deDatum = /\d{2}\.\d{2}\.\d{4}/, isoDatum = /\d{4}-\d{2}-\d{2}/;
+    pruef("Bullensuche: Stand mit deutschem Datum (oben + Datenquellen)", deDatum.test(document.getElementById("refreshLine").textContent) && !isoDatum.test(document.getElementById("refreshLine").textContent) &&
+      deDatum.test(document.getElementById("srcGrid").innerText) && !isoDatum.test(document.getElementById("srcGrid").innerText), document.getElementById("refreshLine").textContent);
+    openBullDialog(state.bulls[0]);
+    pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
+    document.getElementById("bullDialog").close();
+    pruef("Zuchtplanung nutzt die ganze Bildschirmbreite", getComputedStyle(document.querySelector("#viewZucht > .wrap")).maxWidth === "none");
+    // Milch-Filter
+    const alleN = filteredSortedBulls().length;
+    document.getElementById("milchBtn").click();
+    const mf = filteredSortedBulls();
+    pruef("Milch-Filter: nur Bullen über 1.500 lbs (US) bzw. 1.600 kg (DE)", mf.length > 0 && mf.length < alleN && mf.every(b => b.milch_lbs != null ? b.milch_lbs > 1500 : b.milch_kg > 1600) &&
+      mf.some(b => b.milch_lbs == null) && document.getElementById("milchBtn").getAttribute("aria-pressed") === "true" && document.querySelectorAll("#tableBody tr").length === mf.length, `${mf.length} von ${alleN}`);
+    const ml = document.getElementById("milchLbs"); ml.value = "1200"; ml.dispatchEvent(new Event("change"));
+    pruef("Milch-Grenze änderbar (1.200 lbs → mehr Bullen)", filteredSortedBulls().length > mf.length && bsSettings.bullensuche.milch.lbs === 1200);
+    pruef("Milch-Filter gespeichert (für alle Geräte)", ladeBsSettings().bullensuche.milch.an === true && ladeBsSettings().bullensuche.milch.lbs === 1200 && herde.einstellungen.bullensuche.milch.lbs === 1200);
+    document.getElementById("milchBtn").click();
+    pruef("Milch-Filter aus: wieder alle", filteredSortedBulls().length === alleN && bsSettings.bullensuche.milch.an === false);
+    // Kriterien: jede Änderung gilt sofort, wird gespeichert, „Verwerfen“ nimmt zurück
+    document.getElementById("editCritBtn").click();
+    const gzwFeld = () => document.querySelector('#critList [data-idx="0"][data-k="de.value"]');
+    gzwFeld().value = "140"; gzwFeld().dispatchEvent(new Event("input"));
+    pruef("Kriterium ändern: wirkt sofort (ohne Speichern-Knopf)", state.criteria[0].de.value === 140 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 140);
+    await warte(700);
+    pruef("… und landet in den gemeinsamen Einstellungen", bsSettings.bullensuche.kriterien[0].de.value === 140 && herde.einstellungen.bullensuche.kriterien[0].de.value === 140);
+    document.getElementById("cancelCritBtn").click();
+    pruef("„Verwerfen“ nimmt die Änderung zurück", state.criteria[0].de.value === 150 && bsSettings.bullensuche.kriterien[0].de.value === 150 && !state.editingCriteria);
+    document.getElementById("editCritBtn").click();
+    gzwFeld().value = "145"; gzwFeld().dispatchEvent(new Event("input"));
+    document.getElementById("saveCritBtn").click();
+    pruef("„Fertig“: Änderung bleibt", state.criteria[0].de.value === 145 && bsSettings.bullensuche.kriterien[0].de.value === 145 && /Fertig/.test(document.getElementById("saveCritBtn").textContent));
+    // Kriterien einklappen → Tabelle breiter
+    const bBox = document.querySelector("#tabBullen .bullen-scroll"), breitVor = bBox.clientWidth;
+    document.getElementById("critZuBtn").click(); await warte(50);
+    pruef("Kriterien einklappen: Tabelle breiter, „⚙ Kriterien“-Knopf da", getComputedStyle(document.getElementById("criteriaPanel")).display === "none" && bBox.clientWidth > breitVor + 200 && !document.getElementById("critAufBtn").hidden, `${breitVor} → ${bBox.clientWidth}`);
+    document.getElementById("critAufBtn").click(); await warte(50);
+    pruef("Kriterien wieder aufklappen", getComputedStyle(document.getElementById("criteriaPanel")).display !== "none" && document.getElementById("critAufBtn").hidden && bBox.clientWidth === breitVor);
+    // Waagerecht scrollen ohne Touchpad: Balken über der Tabelle, Tabelle nie höher als der Bildschirm
+    const oben = bBox.previousElementSibling;
+    pruef("Scroll-Balken über der Tabelle", oben && oben.classList.contains("scroll-oben") && !oben.hidden && bBox.scrollWidth > bBox.clientWidth && oben.firstElementChild.offsetWidth === bBox.scrollWidth, `${bBox.scrollWidth}/${bBox.clientWidth}`);
+    oben.scrollLeft = 150; oben.dispatchEvent(new Event("scroll")); await warte(50);
+    pruef("Oberer Balken schiebt die Tabelle mit", bBox.scrollLeft === 150, bBox.scrollLeft);
+    pruef("Tabelle höchstens bildschirmhoch (unterer Balken erreichbar)", bBox.getBoundingClientRect().height <= innerHeight - 60 && getComputedStyle(bBox).overflowY === "auto", bBox.getBoundingClientRect().height);
+    bBox.scrollLeft = 0;
+    zeigeTab("besamung"); await warte(50);
+    const hlBox = document.querySelector(".hl-scroll");
+    pruef("Herdenliste: Scroll-Balken oben + höchstens bildschirmhoch", hlBox.previousElementSibling.classList.contains("scroll-oben") && hlBox.getBoundingClientRect().height <= innerHeight - 60);
     const kat = state.bulls.find(b => b.firma === "WWS" && tankKomplett(bullAusKatalog(b)));
     const tankSuche = document.getElementById("tankSuche");
     tankSuche.value = kat.name.slice(0, 5).toLowerCase(); tankSuche.dispatchEvent(new Event("input"));
@@ -471,7 +531,8 @@
       JSON.stringify([tier("0812345678").bulle, tier("0812345678").bulle2, tier("0812345677").bulle, tier("0812345677").bulle2]));
     pruef("Kein Bulle mit demselben Vater (Kuh 79 ← Vater9 / Halbbruder)", tier("0812345679").bulle !== "Halbbruder" && tier("0812345679").bulle2 !== "Halbbruder" && tier("0812345677").bulle === "Halbbruder", tier("0812345679").bulle + " / " + tier("0812345677").bulle);
     const jungHo = ein.tiere.filter(t => t.rec === "ho" && t.gruppe === "jung");
-    pruef("Jungvieh: kein Bulle mit schwerer Kalbung (SCE 3,0)", jungHo.length === 5 && jungHo.every(t => t.bulle && t.bulle !== "Schwer" && t.bulle2 !== "Schwer"), JSON.stringify(jungHo.map(t => [t.key.slice(-2), t.bulle, t.bulle2])));
+    pruef("Jungvieh: keine Kalbe-Regel mehr – auch Bullen mit schwerer Kalbung (SCE 3,0) möglich", jungHo.length === 5 && jungHo.every(t => t.bulle === "Halbbruder" && t.bulle2 === "Schwer" && !/Kalbung/.test(t.bulleHinweis)) &&
+      typeof SCE_FAERSE === "undefined" && !/leichter Kalbung/.test(document.getElementById("tankKarte").innerText), JSON.stringify(jungHo.map(t => [t.key.slice(-2), t.bulle, t.bulle2, t.bulleHinweis])));
     pruef("Fleischrasse: keine Bullenempfehlung (selbst wählen)", ein.tiere.filter(t => t.rec === "bb").every(t => !t.bulle && /selbst wählen/.test(t.bulleHinweis)));
     pruef("Herdenliste zeigt Bulle + „sonst …“", /Halbbruder[\s\S]*sonst/.test(bulleVon("0812345677")), bulleVon("0812345677"));
     pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").innerText) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
@@ -514,14 +575,28 @@
     const fern = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth});
     const fernKlar = await hsEntschluesseln(fern.daten);
     pruef("Bullen im Tank verschlüsselt im Hof-Speicher", fernKlar.einstellungen && fernKlar.einstellungen.tank.length === 3 && fernKlar.einstellungen.tank.some(b => b.name === "Halbbruder"), JSON.stringify(fernKlar.einstellungen && fernKlar.einstellungen.tank).slice(0, 200));
-    pruef("Einstellungen verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.ptam === 50 && fernKlar.einstellungen.quoteMelkend === 30 && fernKlar.einstellungen.ko.ptat === 0, JSON.stringify(fernKlar.einstellungen));
+    pruef("Einstellungen verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.ptam === 50 && fernKlar.einstellungen.quoteMelkend === 30 && fernKlar.einstellungen.ko.ptat === 0 && fernKlar.einstellungen.melkendExtra === true &&
+      fernKlar.einstellungen.bullensuche.kriterien[0].de.value === 145 && fernKlar.einstellungen.bullensuche.milch.lbs === 1200, JSON.stringify(fernKlar.einstellungen));
     // anderes Gerät: kennt die Einstellungen nicht, holt sie aus dem Hof-Speicher
     localStorage.removeItem(BS_SETTINGS_KEY); bsSettings = ladeBsSettings();
+    localStorage.removeItem(CRITERIA_STORAGE_KEY); state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); renderAll();
     pruef("Ohne eigene Einstellungen: Standardwerte, Tank leer", bsSettings.gewichte.ptam === 65 && bsSettings.quoteGesamt === 40 && tank().length === 0);
     herde.hochgeladen = new Date(Date.now() - 60000).toISOString(); herde.einstellungen = {stand: new Date(0).toISOString()}; speichereHerde();
     await hsAbgleichen();
     pruef("Anderes Gerät übernimmt die Bullen im Tank", tank().length === 3 && /Halbbruder/.test(document.getElementById("tankListe").innerText), JSON.stringify(tank().map(b => b.name)));
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
+    pruef("Anderes Gerät übernimmt Bullensuche-Kriterien + Milch-Filter + Häkchen", state.criteria[0].de.value === 145 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 145 &&
+      document.getElementById("milchLbs").value === "1200" && bsSettings.melkendExtra === true && document.getElementById("melkendExtra").checked, JSON.stringify(state.criteria[0]));
+    // alte Kuhnummern (Lely) im Hof-Speicher → werden beim Abgleich gelöscht, hier und im Hof-Speicher
+    pruef("Alte Kuhnummern: Aufräumen", (() => { const h = {kuhnummern: {a: 1}, kuhnummernStand: "x", rows: []}; return herdeAltlastenWeg(h) && !("kuhnummern" in h) && !("kuhnummernStand" in h) && !herdeAltlastenWeg(h); })());
+    herde.kuhnummern = {"0812345670": "70"}; herde.kuhnummernStand = new Date().toISOString(); herde.einstellungen.stand = new Date().toISOString(); bsSettings.stand = herde.einstellungen.stand;
+    speichereHerde(); await hsSpeichern();
+    const mitAlt = await hsEntschluesseln((await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth})).daten);
+    herde.hochgeladen = new Date(Date.now() - 120000).toISOString(); herde.einstellungen = {stand: new Date(0).toISOString()}; bsSettings.stand = new Date(0).toISOString(); speichereHerde();
+    await hsAbgleichen();
+    const ohneAlt = await hsEntschluesseln((await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth})).daten);
+    pruef("Alte Kuhnummern: beim Abgleich gelöscht – auf dem Gerät und im Hof-Speicher", mitAlt.kuhnummern && !("kuhnummern" in herde) && !("kuhnummernStand" in herde) && !("kuhnummern" in ohneAlt) && !("kuhnummernStand" in ohneAlt) && herdenTiere().length === 20 && bsSettings.gewichte.ptam === 50,
+      JSON.stringify(Object.keys(ohneAlt)));
     // alte deutsche Netrind-Liste: wird erkannt, aber ohne amerikanische Zuchtwerte → klarer Hinweis
     const netrind = ["Ohrmarke;Name;RZG;M-kg;RZS;stl;RZD;RZR;stä", ...Array.from({length: 5}, (_, i) => `DE 08 123 456${70 + i};Kuh${i};${100 + i};${200 + i};99;100;98;97;96`)].join("\r\n");
     const vorNetrind = herde.hochgeladen, alertAlt = window.alert; let abgelehnt = "";
@@ -551,10 +626,11 @@
     pruef("Neue Liste: Bullen im Tank bleiben", tank().length === 3 && herde.einstellungen.tank.length === 3);
     pruef("Neue Liste: Einstellungen bleiben", bsSettings.gewichte.ptam === 50 && herde.einstellungen.gewichte.ptam === 50 && herde.einstellungen.quoteMelkend === 30);
     // alte Einstellungen (deutsche Zuchtwerte) werden auf die neuen Standardwerte umgestellt
-    pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0; })());
+    pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0 && b.melkendExtra === false && b.bullensuche.milch.lbs === 1500; })());
     document.getElementById("gewichtReset").click();
     pruef("Standard-Knopf lässt die Bullen im Tank", tank().length === 3);
-    pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40");
+    pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40" &&
+      bsSettings.melkendExtra === false && !document.getElementById("melkendExtra").checked && document.getElementById("quoteMelkend").disabled);
   });
   await schritt("MwSt, Nummern, Zurück", async () => {
     const jahr = new Date().getFullYear();

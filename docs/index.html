@@ -100,6 +100,14 @@ header.top .sub{color:var(--ink-dim);font-size:14.5px;margin-top:6px;max-width:5
    gesamte Seite in die Breite statt intern zu scrollen ("Grid-Blowout"). */
 .layout > *{min-width:0}
 @media (max-width:900px){.layout{grid-template-columns:1fr}}
+/* Kriterien eingeklappt: Tabelle bekommt die ganze Breite */
+.layout.krit-zu{grid-template-columns:1fr}
+.layout.krit-zu #criteriaPanel{display:none}
+.panel-head .kopf-knoepfe{display:flex;gap:6px}
+.panel-head .kopf-knoepfe .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
+/* Zuchtplanung auf großen Bildschirmen: Tabellen nutzen die ganze Breite statt Leerfläche */
+#viewZucht > .wrap{max-width:none}
+@media (min-width:1600px){#viewZucht > .wrap{padding-left:32px;padding-right:32px}}
 
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
 .panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border)}
@@ -140,6 +148,21 @@ header.top .sub{color:var(--ink-dim);font-size:14.5px;margin-top:6px;max-width:5
 .toggle-only select{padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface);font-size:14px;cursor:pointer;min-width:0;flex:1 1 auto;max-width:100%}
 
 .table-scroll{overflow-x:auto}
+/* Waagerechter Balken immer sichtbar (auch ohne Touchpad) – zusätzlich ein Balken ÜBER der Tabelle,
+   und die Tabelle ist höchstens so hoch wie der Bildschirm, damit der untere Balken nie „ganz unten“ verschwindet */
+.scroll-oben{overflow-x:auto;overflow-y:hidden;height:16px;margin:0 0 2px}
+.scroll-oben > div{height:1px}
+.scroll-oben[hidden]{display:none}
+.table-scroll::-webkit-scrollbar,.scroll-oben::-webkit-scrollbar{height:14px;width:12px}
+.table-scroll::-webkit-scrollbar-thumb,.scroll-oben::-webkit-scrollbar-thumb{background:#9fab9a;border-radius:7px;border:3px solid var(--surface)}
+.table-scroll::-webkit-scrollbar-thumb:hover,.scroll-oben::-webkit-scrollbar-thumb:hover{background:#7d8a78}
+.table-scroll::-webkit-scrollbar-track,.scroll-oben::-webkit-scrollbar-track{background:var(--surface-2,#eef1ec)}
+.table-scroll,.scroll-oben{scrollbar-color:#9fab9a transparent}
+@media (min-width:761px){#tabBullen .table-scroll.bullen-scroll{max-height:calc(100vh - 70px);overflow:auto}}
+.milch-filter{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.milch-filter input{width:72px;padding:6px 7px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;background:var(--surface);color:var(--ink)}
+.firma-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:600}
+.krit-hinweis{font-size:12.5px;color:var(--ink-dim);margin:0 0 8px;flex-basis:100%}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 thead th{position:sticky;top:0;background:var(--surface);text-align:left;padding:11px 12px;border-bottom:1px solid var(--border-strong);white-space:nowrap;cursor:pointer;user-select:none;font-weight:600}
 thead th:hover{color:var(--accent)}
@@ -328,6 +351,9 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-ko span{width:34px;text-align:right}
 .bs-ko input{width:62px}
 .bs-quoten{display:flex;gap:14px 28px;flex-wrap:wrap}
+.bs-quoten label.aus{opacity:.45}
+.bs-check-zeile{flex-basis:100%}
+.bs-check-zeile input{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 .bs-optional{font-size:12px;font-weight:500;color:var(--ink-dim);border:1px solid var(--border-strong);border-radius:999px;padding:1px 7px;vertical-align:middle}
 .hl-einst{padding:0 18px 6px}
 .hl-einst .bs-settings{margin-top:4px}
@@ -345,6 +371,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .seg button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .hl-suche{flex:1 1 200px;min-width:0;padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;background:var(--surface);font-size:14px;color:var(--ink)}
 .hl-scroll{max-height:72vh;overflow:auto}
+@media (min-width:761px){.hl-scroll{max-height:calc(100vh - 70px)}}
 .hl-table thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
 .bs-table th button.sort{all:unset;cursor:pointer;display:inline-flex;flex-direction:column;align-items:inherit;font-weight:600}
 .bs-table th.krit button.sort{align-items:flex-end}
@@ -354,7 +381,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-table th.aktiv .pfeil{opacity:1;color:var(--accent)}
 .hl-ko{display:block;font-size:11.5px;color:var(--warn);margin-top:2px}
 .bs-table td.hl-ko-zelle{color:var(--warn);font-weight:600}
-@media print{.hl-einst,.hl-filter,.bs-steps,.bs-table th .pfeil{display:none}.hl-scroll{max-height:none;overflow:visible}}
+@media print{.hl-einst,.hl-filter,.bs-steps,.bs-table th .pfeil,.scroll-oben{display:none}.hl-scroll{max-height:none;overflow:visible}}
 .bs-gew-zeile b{font-weight:600}
 .bs-gew-zeile .sp{font-size:11.5px;color:var(--ink-dim)}
 .bs-gew-zeile .sp.fehlt{color:var(--warn)}
@@ -1217,21 +1244,31 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <aside class="panel" id="criteriaPanel">
       <div class="panel-head">
         <h2>Kriterien</h2>
-        <button class="btn" id="editCritBtn">Bearbeiten</button>
+        <div class="kopf-knoepfe">
+          <button class="btn" id="editCritBtn">Bearbeiten</button>
+          <button class="btn ghost small" id="critZuBtn" title="Kriterien einklappen – die Tabelle wird breiter">◂ Einklappen</button>
+        </div>
       </div>
       <p class="criteria-intro">Bei jedem Kriterium: deutscher Wert (RZ-Skala, meist &gt;100 = überdurchschnittlich) und amerikanischer Wert (TPI-Skala) getrennt – je nachdem, was die Quelle liefert.</p>
       <div class="crit-list" id="critList"></div>
       <div class="panel-foot" id="critFoot" hidden>
-        <button class="btn primary" id="saveCritBtn">Speichern</button>
-        <button class="btn ghost" id="cancelCritBtn">Abbrechen</button>
+        <p class="krit-hinweis">Änderungen werden sofort gespeichert – auf allen Geräten.</p>
+        <button class="btn primary" id="saveCritBtn">Fertig</button>
+        <button class="btn ghost" id="cancelCritBtn" title="Alle Änderungen seit „Bearbeiten“ zurücknehmen">Verwerfen</button>
         <button class="btn ghost" id="resetCritBtn" title="Setzt alle Kriterien auf die Standardwerte zurück">Zurücksetzen</button>
       </div>
     </aside>
 
     <main class="panel">
       <div class="toolbar">
+        <button class="btn small" id="critAufBtn" type="button" hidden title="Kriterien wieder anzeigen">⚙ Kriterien ▸</button>
         <input type="search" id="searchBox" placeholder="Bulle oder Vater suchen …">
         <div class="firma-filter" id="firmaFilter"></div>
+        <div class="milch-filter" id="milchFilter">
+          <button type="button" class="firma-btn" id="milchBtn" aria-pressed="false" title="Nur Bullen mit viel Milch zeigen (US-Wert in lbs, sonst deutscher Wert in kg)">Nur Milch über …</button>
+          <input type="number" id="milchLbs" step="50" inputmode="numeric" aria-label="Milch mindestens (lbs)"> lbs
+          <input type="number" id="milchKg" step="50" inputmode="numeric" aria-label="Milch mindestens (kg)"> kg
+        </div>
         <label class="toggle-only">Zeigen:
           <select id="abweichungFilter">
             <option value="99">alle Bullen</option>
@@ -1241,7 +1278,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           </select>
         </label>
       </div>
-      <div class="table-scroll">
+      <div class="table-scroll bullen-scroll">
         <table id="bullTable">
           <thead><tr id="tableHead"></tr></thead>
           <tbody id="tableBody"></tbody>
@@ -1311,7 +1348,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <div class="bs-actions"><button class="btn primary small" type="submit" id="tankFormOk">In den Tank</button><button class="btn ghost small" type="button" id="tankFormZu">Abbrechen</button><button class="btn ghost small" type="button" id="tankFormWeg" hidden>Aus dem Tank nehmen</button></div>
         </form>
         <div id="tankListe"></div>
-        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). Jungvieh nur Bullen mit leichter Kalbung (SCE bis 2,0 %, wenn bekannt).</p>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht).</p>
       </section>
     </div>
 
@@ -1326,13 +1363,16 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <summary><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
           <div class="bs-settings-grid">
             <div class="bs-quoten">
-              <label>Holstein bei melkenden Kühen
+              <label class="bs-check-zeile"><span><input type="checkbox" id="melkendExtra"> Holstein bei melkenden Kühen extra festlegen</span>
+                <small>ohne Häkchen: die besten Tiere bekommen Holstein – egal ob Jungvieh oder melkend</small>
+              </label>
+              <label id="quoteMelkendZeile">Holstein bei melkenden Kühen
                 <span class="bs-inline"><input type="number" id="quoteMelkend" min="0" max="100" step="1" inputmode="numeric" value="25"> %</span>
                 <small>die besten Kühe mit Laktation ≥ 1</small>
               </label>
               <label>Holstein insgesamt
                 <span class="bs-inline"><input type="number" id="quoteGesamt" min="0" max="100" step="1" inputmode="numeric" value="40"> %</span>
-                <small>aller Tiere – den Rest bekommt das beste Jungvieh</small>
+                <small id="quoteGesamtHilfe">aller Tiere – den Rest bekommt das beste Jungvieh</small>
               </label>
             </div>
             <div>
@@ -1341,7 +1381,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
               <div id="gewichtListe" class="bs-gew-liste"></div>
               <div class="bs-gew-fuss">
                 <span id="gewichtSumme"></span>
-                <button class="btn ghost small" type="button" id="gewichtReset">Standard (PTAM 65 · SCS 15 · DPR 10 · PTAT 10, KO PTAT unter 0 · melkend 25 % · gesamt 40 %)</button>
+                <button class="btn ghost small" type="button" id="gewichtReset">Standard (PTAM 65 · SCS 15 · DPR 10 · PTAT 10, KO PTAT unter 0 · gesamt 40 %, melkende nicht extra)</button>
               </div>
             </div>
           </div>
@@ -1470,6 +1510,36 @@ function loadStoredCriteria(){
 function saveStoredCriteria(){
   try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); }
   catch(e) { console.error("Konnte Kriterien nicht lokal speichern", e); }
+  // auch in die gemeinsamen Einstellungen → Hof-Speicher → gilt auf allen Geräten
+  try { bsSettings.bullensuche.kriterien = JSON.parse(JSON.stringify(state.criteria)); speichereBsSettings(); } catch(e) {}
+}
+// Kriterien + Milch-Filter aus den gemeinsamen Einstellungen übernehmen (Start, oder neuer Stand von einem anderen Gerät)
+function bullensucheAusEinstellungen(){
+  const bs = bsSettings.bullensuche;
+  if (bs.kriterien){
+    state.criteria = bs.kriterien;
+    try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(bs.kriterien)); } catch(e) {}
+  } else bs.kriterien = JSON.parse(JSON.stringify(state.criteria));   // noch nichts gemeinsam gespeichert: die von diesem Gerät nehmen
+  if (state.bulls.length && !state.editingCriteria) renderAll(); else renderMilchFilter();
+}
+// Schnell-Filter Milchmenge: US-Wert (lbs), sonst deutscher Wert (kg)
+const MILCH_STANDARD = {an: false, lbs: 1500, kg: 1600};
+function milchOk(b){
+  const m = bsSettings.bullensuche.milch;
+  const zahl = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v);
+  const lbs = zahl(b.milch_lbs), kg = zahl(b.milch_kg);
+  if (lbs !== null) return lbs > m.lbs;
+  if (kg !== null) return kg > m.kg;
+  return false;
+}
+function renderMilchFilter(){
+  const m = bsSettings.bullensuche.milch, btn = document.getElementById("milchBtn");
+  btn.setAttribute("aria-pressed", m.an ? "true" : "false");
+  btn.classList.toggle("active", m.an);
+  btn.textContent = m.an ? "✓ Nur Milch über" : "Nur Milch über";
+  const l = document.getElementById("milchLbs"), k = document.getElementById("milchKg");
+  if (document.activeElement !== l) l.value = m.lbs;
+  if (document.activeElement !== k) k.value = m.kg;
 }
 
 function cmp(v, op, t){
@@ -1553,7 +1623,7 @@ function renderRefreshLine(){
   const el = document.getElementById("refreshLine");
   const dates = state.bulls.map(b=>b.stand).filter(Boolean).sort();
   const newest = dates.length ? dates[dates.length-1] : "–";
-  el.textContent = `Stand: ${newest}`;
+  el.textContent = `Stand: ${newest === "–" ? newest : fmtDatum(newest)}`;
 }
 
 // "Jetzt aktualisieren" leitet NICHT mehr zu GitHub weiter (das hat Julian als
@@ -1595,7 +1665,7 @@ function renderStatusAlert(){
     const details = s.kaputte_quellen
       .map(n => `${n}: ${s.quellen?.[n]?.meldung || "unbekannter Fehler"}`)
       .join(" · ");
-    meldungen.push(`<b>Letzter Abruf am ${s.datum}: ${s.kaputte_quellen.join(", ")} konnte nicht geholt werden.</b> ` +
+    meldungen.push(`<b>Letzter Abruf am ${fmtDatum(s.datum)}: ${s.kaputte_quellen.join(", ")} konnte nicht geholt werden.</b> ` +
       `Die angezeigten Zahlen dieser Quelle sind der letzte funktionierende Stand. ${details}`);
   }
 
@@ -1664,15 +1734,18 @@ function renderCriteria(){
       inp.addEventListener("input", e=>{
         const idx = +e.target.dataset.idx;
         const key = e.target.dataset.k;
-        const val = e.target.type === "number" ? parseFloat(e.target.value) : e.target.value;
+        let val = e.target.type === "number" ? parseFloat(e.target.value) : e.target.value;
+        if (e.target.type === "number" && isNaN(val)) return;   // halb getippte Zahl: noch nicht übernehmen
         const [a,b] = key.split(".");
         if (b){ state.editingCriteria[idx][a] = state.editingCriteria[idx][a] || {}; state.editingCriteria[idx][a][b] = val; }
         else { state.editingCriteria[idx][a] = val; }
+        kritUebernehmen();
       });
     });
     list.querySelectorAll("[data-remove]").forEach(btn=>{
       btn.addEventListener("click", e=>{
         state.editingCriteria.splice(+e.target.dataset.remove,1);
+        kritUebernehmen();
         renderCriteria();
       });
     });
@@ -1707,6 +1780,7 @@ function renderFirmaFilter(){
 
 function filteredSortedBulls(){
   let list = state.bulls.filter(b => state.activeFirmen.has(b.firma));
+  if (bsSettings.bullensuche.milch.an) list = list.filter(milchOk);
   if (state.search){
     const q = state.search.toLowerCase();
     list = list.filter(b => (b.name||"").toLowerCase().includes(q) || (b.vater||"").toLowerCase().includes(q));
@@ -1789,6 +1863,7 @@ function renderTable(){
       <td><a class="src-link" href="${b.quelle_url}" target="_blank" rel="noopener">Quelle ↗</a></td>
     </tr>`;
   }).join("");
+  if (typeof scrollLeistenAktualisieren === "function") scrollLeistenAktualisieren();
 }
 
 // Klick/Enter auf eine Zeile oeffnet den Detail-Dialog. Links in der Zeile
@@ -1849,7 +1924,7 @@ function openBullDialog(bull){
     bull.hb_nr ? `HB ${esc(bull.hb_nr)}` : "",
     bull.vater ? `V: ${esc(bull.vater)}` : "",
     bull.mv ? `MV: ${esc(bull.mv)}` : "",
-    bull.stand ? `Stand ${esc(bull.stand)}` : "",
+    bull.stand ? `Stand ${esc(fmtDatum(bull.stand))}` : "",
   ].filter(Boolean).join('<span class="sep">·</span>');
 
   const block = (titel, eintraege) => eintraege.length
@@ -1889,7 +1964,7 @@ function renderSourceFootnotes(){
   const prismagen = state.bulls.filter(b=>b.firma==="Prismagen");
   const semex = state.bulls.filter(b=>b.firma==="Semex");
   const cri = state.bulls.filter(b=>b.firma==="CRI");
-  const stand = arr => arr.length ? arr.map(b=>b.stand).sort().reverse()[0] : "–";
+  const stand = arr => { const s = arr.map(b=>b.stand).filter(Boolean).sort().reverse()[0]; return s ? fmtDatum(s) : "–"; };
   const vollst = arr => arr.filter(b=>b.vollstaendig).length;
   const strich = arr => arr.filter(b=>b.strichlaenge_de!=null || b.strichlaenge_us!=null).length;
   el.innerHTML = `
@@ -1902,6 +1977,7 @@ function renderSourceFootnotes(){
 }
 
 function renderAll(){
+  renderMilchFilter();
   renderSourceChips();
   renderRefreshLine();
   renderStatusAlert();
@@ -1947,15 +2023,29 @@ async function loadData(){
 document.getElementById("searchBox").addEventListener("input", e=>{ state.search = e.target.value; renderTable(); });
 document.getElementById("abweichungFilter").addEventListener("change", e=>{ state.maxVerfehlt = parseInt(e.target.value,10); renderTable(); });
 
+// Jede Änderung an den Kriterien gilt sofort und wird gespeichert (auch für alle anderen Geräte)
+let kritTimer = null;
+function kritUebernehmen(){
+  state.criteria = JSON.parse(JSON.stringify(state.editingCriteria));
+  try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); } catch(e) {}
+  renderSummary(); renderTable();
+  clearTimeout(kritTimer);
+  kritTimer = setTimeout(saveStoredCriteria, 500);
+}
 document.getElementById("editCritBtn").addEventListener("click", ()=>{
+  state.kritVorher = JSON.parse(JSON.stringify(state.criteria));
   state.editingCriteria = JSON.parse(JSON.stringify(state.criteria));
   renderCriteria();
 });
 document.getElementById("cancelCritBtn").addEventListener("click", ()=>{
+  clearTimeout(kritTimer);
+  state.criteria = state.kritVorher || state.criteria;
   state.editingCriteria = null;
-  renderCriteria();
+  saveStoredCriteria();
+  renderAll();
 });
 document.getElementById("saveCritBtn").addEventListener("click", ()=>{
+  clearTimeout(kritTimer);
   state.criteria = state.editingCriteria;
   state.editingCriteria = null;
   saveStoredCriteria();
@@ -1964,8 +2054,52 @@ document.getElementById("saveCritBtn").addEventListener("click", ()=>{
 document.getElementById("resetCritBtn").addEventListener("click", ()=>{
   if (!confirm("Alle Kriterien auf die Standardwerte zurücksetzen?")) return;
   state.editingCriteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+  kritUebernehmen();
   renderCriteria();
 });
+// Kriterien ein-/ausklappen (merkt sich dieses Gerät)
+const KRIT_ZU_KEY = "poolehof-bullensuche-kriterien-zu";
+function kriterienZu(zu){
+  document.querySelector("#tabBullen .layout").classList.toggle("krit-zu", zu);
+  document.getElementById("critAufBtn").hidden = !zu;
+  try { localStorage.setItem(KRIT_ZU_KEY, zu ? "1" : ""); } catch(e) {}
+  scrollLeistenAktualisieren();
+}
+document.getElementById("critZuBtn").addEventListener("click", () => kriterienZu(true));
+document.getElementById("critAufBtn").addEventListener("click", () => kriterienZu(false));
+try { if (localStorage.getItem(KRIT_ZU_KEY) === "1") kriterienZu(true); } catch(e) {}
+// Milch-Filter
+document.getElementById("milchBtn").addEventListener("click", () => {
+  const m = bsSettings.bullensuche.milch; m.an = !m.an;
+  speichereBsSettings(); renderMilchFilter(); renderTable();
+});
+[["milchLbs", "lbs"], ["milchKg", "kg"]].forEach(([id, feld]) => {
+  const inp = document.getElementById(id);
+  inp.addEventListener("change", () => {
+    const v = parseFloat(inp.value), m = bsSettings.bullensuche.milch;
+    m[feld] = isNaN(v) ? MILCH_STANDARD[feld] : v;
+    inp.value = m[feld];
+    speichereBsSettings(); renderTable();
+  });
+});
+
+// Waagerechtes Scrollen ohne Touchpad: Balken auch ÜBER der Tabelle, läuft mit dem unteren mit
+const scrollLeisten = [];
+function scrollLeiste(box){
+  const oben = document.createElement("div"); oben.className = "scroll-oben"; oben.setAttribute("aria-hidden", "true");
+  const innen = document.createElement("div"); oben.appendChild(innen);
+  box.parentNode.insertBefore(oben, box);
+  let sperre = false;
+  oben.addEventListener("scroll", () => { if (sperre){ sperre = false; return; } sperre = true; box.scrollLeft = oben.scrollLeft; });
+  box.addEventListener("scroll", () => { if (sperre){ sperre = false; return; } sperre = true; oben.scrollLeft = box.scrollLeft; });
+  const passe = () => { innen.style.width = box.scrollWidth + "px"; oben.hidden = box.scrollWidth <= box.clientWidth + 1; oben.scrollLeft = box.scrollLeft; };
+  scrollLeisten.push(passe);
+  if (window.ResizeObserver){ const ro = new ResizeObserver(passe); ro.observe(box); if (box.firstElementChild) ro.observe(box.firstElementChild); }
+  passe();
+}
+function scrollLeistenAktualisieren(){ scrollLeisten.forEach(f => f()); }
+window.addEventListener("resize", scrollLeistenAktualisieren);
+scrollLeiste(document.querySelector("#tabBullen .bullen-scroll"));
 
 // Klick neben den Dialog (auf den abgedunkelten Hintergrund) schliesst ihn.
 document.getElementById("bullDialog").addEventListener("click", e=>{
@@ -2485,7 +2619,15 @@ renderZurueck();
 const HERDE_KEY = "poolehof-herde-v1";
 const BS_SETTINGS_KEY = "poolehof-besamung-einstellungen-v1";
 
-let herde = ladeHerde();            // {datei, hochgeladen, header, rows, mapping:{ohr, stall, lakt, …, ptam, scs, …}, kuhnummern, einstellungen}
+let herde = ladeHerde();            // {datei, hochgeladen, header, rows, mapping:{ohr, stall, lakt, …, ptam, scs, …}, einstellungen}
+// Alte Kuhnummern aus dem Lely-Import (gibt es nicht mehr) – löschen, hier und beim nächsten Abgleich im Hof-Speicher
+function herdeAltlastenWeg(h){
+  let weg = false;
+  if (h) ["kuhnummern", "kuhnummernStand"].forEach(k => { if (k in h){ delete h[k]; weg = true; } });
+  return weg;
+}
+let herdeAufgeraeumt = herdeAltlastenWeg(herde);
+if (herdeAufgeraeumt) speichereHerde();
 
 // Spaltenname vereinfachen: "PI_PTAM" → "ptam", "NM$" → "nm", "HHP $" → "hhp"
 function spaltenKern(h){ return String(h || "").toLowerCase().replace(/^\s*(pi|us|usa|cdcb)[\s_\-]+/, "").replace(/[^a-z0-9äöü]/g, ""); }
@@ -2525,7 +2667,6 @@ const TANK_FELDER = {ptam: "milch_lbs", ptaf: "fett_lbs", ptap: "eiweiss_lbs", n
 // Grenzen fangen falsch gelesene Katalogwerte ab (z. B. verrutschte Spalten) – dann lieber von Hand
 const TANK_PLAUSIBEL = {ptam: [-3000, 4500], ptaf: [-150, 250], ptap: [-100, 150], nm: [-1000, 2000], tpi: [1000, 4500], pl: [-8, 12], hhp: [-1000, 2000],
                         scs: [2.2, 3.6], dpr: [-6, 6], ptat: [-4, 5], sce: [0, 8]};
-const SCE_FAERSE = 2.0;    // Jungvieh: nur Bullen mit leichter Kalbung (Schwergeburten bis 2,0 %), wenn bekannt
 const BS_VERSION = 3;               // v3: amerikanische Zuchtwerte, Quoten melkend/gesamt, KO-Grenzen
 let bsSettings = ladeBsSettings();  // {v, quoteMelkend, quoteGesamt, gewichte:{ptam, …}, ko:{ptat: 0, …}, stand}
 
@@ -2551,8 +2692,10 @@ function bsSettingsBereinigen(g){
   const aktuell = g.v === BS_VERSION;   // ältere Fassung (deutsche Zuchtwerte) → neue Standardwerte
   const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
                gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null,
-               tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : []};   // Bullen im Tank bleiben immer
+               tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : [],   // Bullen im Tank bleiben immer
+               melkendExtra: false, bullensuche: bullensucheBereinigen(g.bullensuche)};
   if (!aktuell) return neu;
+  neu.melkendExtra = g.melkendExtra === true;
   const anteil = (v, std) => { const n = parseInt(v, 10); return isNaN(n) ? std : Math.min(100, Math.max(0, n)); };
   neu.quoteMelkend = anteil(g.quoteMelkend, neu.quoteMelkend);
   neu.quoteGesamt = anteil(g.quoteGesamt, neu.quoteGesamt);
@@ -2562,6 +2705,13 @@ function bsSettingsBereinigen(g){
     if (g.ko && k.id in g.ko){ const v = parseFloat(g.ko[k.id]); neu.ko[k.id] = isNaN(v) ? null : v; }
   });
   return neu;
+}
+// Bullensuche: Kriterien + Milch-Filter (gelten auf allen Geräten)
+function bullensucheBereinigen(b){
+  b = b || {};
+  const kriterien = Array.isArray(b.kriterien) && b.kriterien.length && b.kriterien.every(c => c && typeof c.id === "string" && typeof c.label === "string") ? b.kriterien : null;
+  const m = b.milch || {}, z = (v, std) => { const n = parseFloat(v); return isNaN(n) ? std : n; };
+  return {kriterien, milch: {an: m.an === true, lbs: z(m.lbs, 1500), kg: z(m.kg, 1600)}};
 }
 function ladeBsSettings(){
   let gespeichert = {};
@@ -2582,8 +2732,7 @@ function speichereBsSettings(){
 // Neuester Stand einer Liste: Hochladen ODER zuletzt geänderte Einstellungen
 function herdeStand(h){
   if (!h) return 0;
-  return Math.max(new Date(h.hochgeladen || 0).getTime() || 0, new Date((h.einstellungen && h.einstellungen.stand) || 0).getTime() || 0,
-                  new Date(h.kuhnummernStand || 0).getTime() || 0);
+  return Math.max(new Date(h.hochgeladen || 0).getTime() || 0, new Date((h.einstellungen && h.einstellungen.stand) || 0).getTime() || 0);
 }
 // Einstellungen aus der (evtl. von einem anderen Gerät geladenen) Liste übernehmen, wenn sie neuer sind
 function bsSettingsAusHerde(){
@@ -2594,14 +2743,24 @@ function bsSettingsAusHerde(){
   try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
   zeigeQuoten();
   if (document.getElementById("gewichtListe")) renderGewichte();
+  if (typeof bullensucheAusEinstellungen === "function") bullensucheAusEinstellungen();
   return true;
 }
 function zeigeQuoten(){
   const m = document.getElementById("quoteMelkend"), g = document.getElementById("quoteGesamt");
   if (m) m.value = bsSettings.quoteMelkend;
   if (g) g.value = bsSettings.quoteGesamt;
+  const x = document.getElementById("melkendExtra");
+  if (x){
+    x.checked = bsSettings.melkendExtra;
+    m.disabled = !bsSettings.melkendExtra;
+    document.getElementById("quoteMelkendZeile").classList.toggle("aus", !bsSettings.melkendExtra);
+    document.getElementById("quoteGesamtHilfe").textContent = bsSettings.melkendExtra ? "aller Tiere – den Rest bekommt das beste Jungvieh" : "aller Tiere – die besten bekommen Holstein, egal ob Jungvieh oder melkend";
+  }
 }
 bsSettingsAusHerde();
+bullensucheAusEinstellungen();
+scrollLeiste(document.querySelector(".hl-scroll"));
 
 // --- Ohrmarken -------------------------------------------------------
 // Deutsche Ohrmarke = "DE" + 10 Ziffern, geschrieben z.B. "DE 08 123 45678",
@@ -3008,12 +3167,19 @@ function einteilen(){
   };
   const zielGesamt = Math.round(tiere.length * bsSettings.quoteGesamt / 100);
   const st = {n: tiere.length, zielGesamt, mitLakt, ko: tiere.filter(t => t.ko.length).length};
-  if (mitLakt){
+  if (mitLakt && bsSettings.melkendExtra){
     const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
     st.nMelk = melk.length; st.nJung = jung.length;
     st.hoMelk = vergib(melk, Math.round(melk.length * bsSettings.quoteMelkend / 100));
     st.hoJung = vergib(jung, Math.max(0, zielGesamt - st.hoMelk));
     st.ho = st.hoMelk + st.hoJung;
+  } else if (mitLakt){
+    // ohne Häkchen: die besten Tiere der ganzen Herde, egal ob Jungvieh oder melkend
+    const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
+    st.nMelk = melk.length; st.nJung = jung.length;
+    st.ho = vergib(tiere, zielGesamt);
+    [melk, jung].forEach(l => l.forEach((t, i) => { t.platzGruppe = i + 1; t.nGruppe = l.length; }));   // Platz trotzdem innerhalb der Gruppe zeigen
+    st.hoMelk = melk.filter(t => t.rec === "ho").length; st.hoJung = jung.filter(t => t.rec === "ho").length;
   } else {
     st.ho = vergib(tiere, zielGesamt);
   }
@@ -3026,6 +3192,16 @@ function fmtDatum(iso){
   const d = new Date(iso);
   return isNaN(d) ? iso : d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"numeric"});
 }
+// Datum aus der Liste immer als TT.MM.JJJJ zeigen (egal ob 5.3.2024, 2024-03-05 oder 20240305)
+function datumTeile(s){
+  s = String(s ?? "").trim();
+  let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (m) return [m[3], m[2], m[1]];
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return [m[1], m[2], m[3]];
+  m = s.match(/^(\d{4})(\d{2})(\d{2})$/); if (m) return [m[1], m[2], m[3]];
+  return null;
+}
+function datumDeutsch(s){ const d = datumTeile(s); return d ? `${d[2].padStart(2, "0")}.${d[1].padStart(2, "0")}.${d[0]}` : String(s ?? ""); }
+function datumSortier(s){ const d = datumTeile(s); return d ? d[0] + d[1].padStart(2, "0") + d[2].padStart(2, "0") : String(s ?? ""); }
 function vorzeichen(n){ return n === null ? "–" : (n > 0 ? "+" : "") + n.toLocaleString("de-DE"); }
 function koText(t){ return t.ko.map(k => `${k.kurz} ${t.werte[k.id].toLocaleString("de-DE")}`).join(", "); }
 function wertText(k, v){
@@ -3106,7 +3282,8 @@ function hlSpalten(){
     ...krit.map(k => ({id: k.id, titel: k.kurz, unter: bsSettings.gewichte[k.id] ? `${bsSettings.gewichte[k.id]} %` : (koGrenze(k) !== null ? "KO" : ""),
       tipp: `${k.label}${k.niedrigBesser ? " – kleiner ist besser" : ""}`, wert: t => t.werte[k.id], zeige: t => wertText(k, t.werte[k.id]), zahl: true, krit: k})),
     ...["vater", "mv", "geburt"].flatMap(id => info(id).map(s => ({id, titel: s.label, zahl: id === "grp",
-      wert: id === "geburt" ? (t => (t.info.geburt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/) || []).slice(1).reverse().map(x => x.padStart(2, "0")).join("") || t.info.geburt) : (t => t.info[id])}))),
+      wert: id === "geburt" ? (t => datumSortier(t.info.geburt)) : (t => t.info[id]),
+      zeige: id === "geburt" ? (t => esc(datumDeutsch(t.info.geburt))) : undefined}))),
     {id: "bulle", titel: "Bullenempfehlung", cls: "hl-bulle", tipp: "Passender Holstein-Bulle aus dem Tank (Schritt 2), darunter die zweite Wahl",
      wert: t => t.bulle || "", zeige: t => t.bulle ? `<b>${esc(t.bulle)}</b>${t.bulle2 ? `<small>sonst ${esc(t.bulle2)}</small>` : ""}${t.bulleHinweis ? `<small>${esc(t.bulleHinweis)}</small>` : ""}`
        : `<span class="bs-erkannt">${esc(t.bulleHinweis || "–")}</span>`},
@@ -3128,7 +3305,7 @@ function renderHerdenliste(){
   const ko = koKriterien();
   const kachel = (titel, ho, von, ziel) => `<div class="hl-zahl"><span>${titel}</span><b>${ho} von ${von}</b><span>Holstein · ${pct(ho, von)} %${ziel ? ` (Ziel ${ziel} %)` : ""}</span></div>`;
   document.getElementById("hlZahlen").innerHTML =
-    (st.mitLakt ? kachel("Melkende Kühe", st.hoMelk, st.nMelk, bsSettings.quoteMelkend) + kachel("Jungvieh", st.hoJung, st.nJung) : "") +
+    (st.mitLakt ? kachel("Melkende Kühe", st.hoMelk, st.nMelk, bsSettings.melkendExtra ? bsSettings.quoteMelkend : 0) + kachel("Jungvieh", st.hoJung, st.nJung) : "") +
     kachel("Ganze Herde", st.ho, st.n, bsSettings.quoteGesamt) +
     (ko.length ? `<div class="hl-zahl"><span>KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? "über" : "unter"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}</span><b>${st.ko}</b><span>Tiere nie Holstein</span></div>` : "") +
     (st.ho < st.zielGesamt ? `<div class="bs-status warn hl-breit">Nur ${st.ho} statt ${st.zielGesamt} Holstein-Plätze vergeben – es gibt nicht genug Tiere ohne KO.</div>` : "");
@@ -3243,10 +3420,6 @@ function bullenEmpfehlungen(tiere){
     if (!ho.length){ t.bulleHinweis = "kein Holstein-Bulle im Tank"; continue; }
     let kand = ho.filter(b => !verwandt(t, b));
     if (!kand.length){ t.bulleHinweis = "alle Tank-Bullen verwandt"; continue; }
-    if (t.gruppe === "jung"){
-      const leicht = kand.filter(b => b.sce === null || b.sce <= SCE_FAERSE);
-      if (leicht.length) kand = leicht; else t.bulleHinweis = "Achtung: kein Bulle mit leichter Kalbung im Tank";
-    }
     const bewertet = kand.map(b => ({b, w: paarungsWert(t, b, tiere.stat)})).sort((x, y) => (y.w ?? -1e9) - (x.w ?? -1e9));
     t.bulle = bewertet[0].b.name;
     t.bulle2 = bewertet[1] ? bewertet[1].b.name : null;
@@ -3404,7 +3577,7 @@ function renderGewichtSumme(){
   const kurz = KUH_KRITERIEN.filter(k => bsSettings.gewichte[k.id] > 0).sort((a, b) => bsSettings.gewichte[b.id] - bsSettings.gewichte[a.id]);
   const ko = KUH_KRITERIEN.filter(k => koGrenze(k) !== null);
   document.getElementById("gewichtKurz").textContent =
-    `Holstein: melkend ${bsSettings.quoteMelkend} % · gesamt ${bsSettings.quoteGesamt} % · ${kurz.map(k => `${k.kurz} ${bsSettings.gewichte[k.id]} %`).join(" · ")}` +
+    `Holstein: ${bsSettings.melkendExtra ? `melkend ${bsSettings.quoteMelkend} % · ` : ""}gesamt ${bsSettings.quoteGesamt} % · ${kurz.map(k => `${k.kurz} ${bsSettings.gewichte[k.id]} %`).join(" · ")}` +
     (ko.length ? ` · KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? ">" : "<"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}` : "");
 }
 
@@ -3466,8 +3639,7 @@ function uebernehmeTabelle(rows, quelle){
   if (fehltPflicht.length) throw new Error("In der Liste fehlen die Spalten: " + fehltPflicht.join(", ") + ". Ist es die Liste mit den amerikanischen Zuchtwerten?");
 
   const alt = herde ? {datum: herde.hochgeladen, anzahl: herdenTiere().length} : null;
-  const kuhnummern = herde && herde.kuhnummern ? herde.kuhnummern : undefined, kuhnummernStand = herde && herde.kuhnummernStand;
-  herde = {datei: quelle, hochgeladen: new Date().toISOString(), header, rows: daten, mapping, kuhnummern, kuhnummernStand,
+  herde = {datei: quelle, hochgeladen: new Date().toISOString(), header, rows: daten, mapping,
            einstellungen: JSON.parse(JSON.stringify(bsSettings))};   // Einstellungen bleiben
   speichereHerde();
   const neu = herdenTiere().length;
@@ -3503,10 +3675,14 @@ zeigeQuoten();
     speichereBsSettings(); renderGewichtSumme(); werteAus();
   });
 });
+document.getElementById("melkendExtra").addEventListener("change", e => {
+  bsSettings.melkendExtra = e.target.checked;
+  zeigeQuoten(); speichereBsSettings(); renderGewichtSumme(); werteAus();
+});
 document.getElementById("gewichtReset").addEventListener("click", () => {
   bsSettings.gewichte = {...STANDARD_GEWICHTE};
   bsSettings.ko = {...STANDARD_KO};
-  bsSettings.quoteMelkend = STANDARD_QUOTEN.melkend; bsSettings.quoteGesamt = STANDARD_QUOTEN.gesamt;
+  bsSettings.quoteMelkend = STANDARD_QUOTEN.melkend; bsSettings.quoteGesamt = STANDARD_QUOTEN.gesamt; bsSettings.melkendExtra = false;
   zeigeQuoten(); speichereBsSettings(); renderGewichte(); werteAus();
 });
 
@@ -3839,7 +4015,7 @@ async function hsAbgleichen(){
     const lokalZeit = herde ? herdeStand(herde) : 0;
     if (j.unveraendert){
       // Im Hof-Speicher liegt noch genau der Stand, den dieses Gerät kennt
-      if (herde && lokalZeit > (gemerkt.stand || 0)){ await hsSpeichern(); return; }
+      if (herde && (lokalZeit > (gemerkt.stand || 0) || herdeAufgeraeumt)){ herdeAufgeraeumt = false; await hsSpeichern(); return; }
       hsStatus = {zustand: "ok", text: `Verbunden – alle Geräte haben die Liste vom ${fmtDatum(herde.hochgeladen)}`};
       renderHofSpeicher(); return;
     }
@@ -3851,13 +4027,15 @@ async function hsAbgleichen(){
       // Liste unverändert, nur Einstellungen neu? Dann die (evtl. hier angepasste) Spaltenzuordnung behalten
       if (herde && neu.hochgeladen === herde.hochgeladen) neu.mapping = {...neu.mapping, ...herde.mapping};
       herde = neu;
+      const aufgeraeumt = herdeAltlastenWeg(herde);
       ergaenzeMapping(herde); speichereHerde();
       bsSettingsAusHerde();
+      if (aufgeraeumt){ herdeAufgeraeumt = false; await hsSpeichern(); renderHerdeStatus(); werteAus(); return; }
       hsStatus = {zustand: "ok", text: `Neueste Liste geladen (vom ${fmtDatum(herde.hochgeladen)}) – auf allen Geräten gleich`};
       renderHerdeStatus(); werteAus();
       return;
     }
-    if (herde && lokalZeit > fernZeit){ await hsSpeichern(); return; }   // dieses Gerät hat die neuere
+    if (herde && (lokalZeit > fernZeit || herdeAufgeraeumt)){ herdeAufgeraeumt = false; await hsSpeichern(); return; }   // dieses Gerät hat die neuere (oder alte Kuhnummern gelöscht)
     hsStatus = fern
       ? {zustand: "ok", text: `Verbunden – alle Geräte haben die Liste vom ${fmtDatum(fern.hochgeladen)}`}
       : {zustand: "ok", text: "Verbunden – noch keine Liste gespeichert. Unter Einstellungen einspielen, dann gilt sie für alle Geräte."};
