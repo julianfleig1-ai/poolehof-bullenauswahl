@@ -1938,6 +1938,7 @@ function openBullDialog(bull){
     bull.vater ? `V: ${esc(bull.vater)}` : "",
     bull.mv ? `MV: ${esc(bull.mv)}` : "",
     bull.stand ? `Stand ${esc(fmtDatum(bull.stand))}` : "",
+    bull.hinweis ? `<b class="warn-text">⚠ ${esc(bull.hinweis)}</b>` : "",
   ].filter(Boolean).join('<span class="sep">·</span>');
 
   const block = (titel, eintraege) => eintraege.length

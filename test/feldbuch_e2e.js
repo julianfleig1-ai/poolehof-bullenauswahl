@@ -451,6 +451,9 @@
     openBullDialog(state.bulls[0]);
     pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();
+    openBullDialog({...state.bulls[0], kategorie: "NxGen (Liste vom 07.12.2026)", hinweis: "Bei der Firma gerade nicht mehr öffentlich gelistet – Werte vom 07.12.2026"});
+    pruef("Bulle aus nicht mehr gelisteter Kategorie: Hinweis im Detail", /nicht mehr öffentlich gelistet/.test(document.getElementById("bullDialog").innerText));
+    document.getElementById("bullDialog").close();
     pruef("Zuchtplanung nutzt die ganze Bildschirmbreite", getComputedStyle(document.querySelector("#viewZucht > .wrap")).maxWidth === "none");
     // Milch-Filter
     const alleN = filteredSortedBulls().length;

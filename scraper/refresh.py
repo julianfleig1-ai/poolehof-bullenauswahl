@@ -131,6 +131,52 @@ def alte_anzahl(dateiname: str) -> int:
         return 0
 
 
+MAX_BEHALTEN_TAGE = 120   # bis zur nächsten Zuchtwertschätzung, danach wären die Werte zu alt
+
+
+def _deutsch(datum: str) -> str:
+    j, m, t = (datum or "")[:10].split("-") if datum and len(datum) >= 10 else ("", "", "")
+    return f"{t}.{m}.{j}" if j else "?"
+
+
+def behalte_verschwundene(neu: list, alt: list, heute: str | None = None) -> int:
+    """Verschwindet eine ganze Kategorie von der Website (z. B. WWS hat im Dez. 2026 die
+    NxGen-Liste geleert), bleiben deren Bullen vom letzten Abruf stehen – mit Hinweis und
+    höchstens MAX_BEHALTEN_TAGE lang. Kommt die Kategorie zurück, gelten wieder die neuen Daten.
+    Gibt die Zahl der behaltenen Bullen zurück (hängt sie an `neu` an)."""
+    import datetime as dt
+    heute = dt.date.fromisoformat(heute) if heute else dt.date.today()
+    kat = lambda b: b.get("kategorie_orig") or b.get("kategorie") or ""
+    neue_kat = {kat(b) for b in neu}
+    namen = {(b.get("name") or "").upper() for b in neu}
+    behalten = 0
+    for b in alt:
+        k = kat(b)
+        if not k or k in neue_kat or (b.get("name") or "").upper() in namen:
+            continue
+        try:
+            alter = (heute - dt.date.fromisoformat((b.get("stand") or "")[:10])).days
+        except ValueError:
+            continue
+        if alter > MAX_BEHALTEN_TAGE:
+            continue
+        b = dict(b)
+        b["kategorie_orig"] = k
+        b["kategorie"] = f"{k} (Liste vom {_deutsch(b.get('stand'))})"
+        b["hinweis"] = f"Bei der Firma gerade nicht mehr öffentlich gelistet – Werte vom {_deutsch(b.get('stand'))}"
+        neu.append(b)
+        behalten += 1
+    return behalten
+
+
+def alte_daten(dateiname: str) -> list:
+    pfad = DATA_DIR / dateiname
+    try:
+        return json.loads(pfad.read_text(encoding="utf-8")) if pfad.exists() else []
+    except Exception:
+        return []
+
+
 def hole_quelle(quelle) -> dict:
     """Startet einen Scraper und prüft das Ergebnis."""
     print(f"\n=== {quelle['name']} ===", flush=True)
@@ -162,6 +208,12 @@ def hole_quelle(quelle) -> dict:
     if vorher and len(bulls) < vorher * 0.5:
         return {"ok": False, "anzahl": len(bulls),
                 "meldung": f"Einbruch von {vorher} auf {len(bulls)} Bullen - alte Daten bleiben stehen"}
+
+    # ganze Kategorie verschwunden (z. B. WWS NxGen)? -> letzte Werte behalten, mit Hinweis
+    behalten = behalte_verschwundene(bulls, alte_daten(quelle["file"]))
+    if behalten:
+        print(f"Hinweis: {behalten} Bullen aus verschwundenen Kategorien vom letzten Abruf behalten", flush=True)
+        meldung += f" (+{behalten} vom letzten Abruf, Kategorie gerade nicht gelistet)"
 
     # geprüft -> übernehmen
     text = json.dumps(bulls, ensure_ascii=False, indent=2)

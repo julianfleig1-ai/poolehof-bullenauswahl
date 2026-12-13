@@ -80,5 +80,23 @@ pruef("0 bei RZ/Melkbarkeit/SCE = kein Wert; echte Nullen (RZ€, PTAT, DPR) ble
       n == 4 and probe[0]["rzgesund"] is None and probe[0]["mbk"] is None and probe[0]["sce"] is None and
       probe[0]["rzeuro"] == 0 and probe[0]["ptat"] == 0 and probe[0]["dpr"] == 0 and probe[0]["rzg"] == 120, json.dumps(probe))
 
+# --- Ganze Kategorie verschwindet (WWS NxGen, Dez. 2026) ------------------
+alt = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2026-12-07", "tpi": 3000},
+       {"name": "NX1", "kategorie": "NxGen", "stand": "2026-12-07", "tpi": 3500},
+       {"name": "NX2", "kategorie": "NxGen", "stand": "2026-12-07", "tpi": 3400},
+       {"name": "UMZUG", "kategorie": "NxGen", "stand": "2026-12-07", "tpi": 3300}]
+neu = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2026-12-13", "tpi": 3010},
+       {"name": "Umzug", "kategorie": "Holstein Genomisch", "stand": "2026-12-13", "tpi": 3310}]
+n = refresh.behalte_verschwundene(neu, copy.deepcopy(alt), heute="2026-12-13")
+nx = [b for b in neu if b.get("kategorie_orig") == "NxGen"]
+pruef("Verschwundene Kategorie: Bullen bleiben mit Hinweis + Stand, schon neu gelistete nicht doppelt",
+      n == 2 and len(neu) == 4 and {b["name"] for b in nx} == {"NX1", "NX2"} and all("07.12.2026" in b["kategorie"] and "nicht mehr" in b["hinweis"] for b in nx), json.dumps(neu))
+neu2 = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2026-12-20"}]
+pruef("Beim nächsten Abruf weiter behalten (Kategorie wird am Original erkannt)", refresh.behalte_verschwundene(neu2, copy.deepcopy(neu), heute="2026-12-20") == 2)
+neu3 = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2027-05-01"}]
+pruef("Nach 120 Tagen nicht mehr behalten (Werte zu alt)", refresh.behalte_verschwundene(neu3, copy.deepcopy(neu), heute="2027-05-01") == 0)
+neu4 = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2026-12-20"}, {"name": "NX9", "kategorie": "NxGen", "stand": "2026-12-20"}]
+pruef("Kategorie wieder da: nur neue Daten", refresh.behalte_verschwundene(neu4, copy.deepcopy(neu), heute="2026-12-20") == 0 and len(neu4) == 2)
+
 print(f"Abruf: {ok} bestanden, {fehler} fehlgeschlagen")
 sys.exit(1 if fehler else 0)

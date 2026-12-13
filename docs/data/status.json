@@ -4,8 +4,8 @@
   "quellen": {
     "WWS": {
       "ok": true,
-      "meldung": "68 Bullen, 100% mit Gesamtzuchtwert",
-      "anzahl": 68,
+      "meldung": "68 Bullen, 100% mit Gesamtzuchtwert (+28 vom letzten Abruf, Kategorie gerade nicht gelistet)",
+      "anzahl": 96,
       "vorher": 97,
       "stand": "2026-12-13",
       "mit_strichlaenge": 68
