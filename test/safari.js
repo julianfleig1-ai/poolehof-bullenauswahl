@@ -75,6 +75,12 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       await breitOk("Holstein/Fleischrasse");
       await js(() => { location.hash = "#bullen"; }); await warte(800);
       await breitOk("Bullensuche");
+      // Neustart der App: Bullen im Tank müssen sofort angezeigt werden (Fehler 14.12.: „Im Tank: 0“)
+      await js(() => { const e = ladeBsSettings(); e.tank = [{id: "h-TESTBULLE", name: "Testbulle", firma: "von Hand", werte: {ptam: 1200, scs: 2.8, dpr: 0.5, ptat: 1}, sce: null, vater: "", mv: ""}]; e.stand = new Date().toISOString();
+        localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(e)); });
+      await js(() => { location.hash = "#besamung"; }); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForFunction(() => typeof tank === "function", null, { timeout: 30000 }); await warte(800);
+      const imTank = await js(() => [document.getElementById("tankAnzahl").textContent, document.getElementById("tankKurz").textContent, tank().length]);
+      pruef("iPhone: nach Neustart zeigt der Tank seine Bullen", imTank[0] === String(imTank[2]) && imTank[2] >= 1 && /Testbulle/.test(imTank[1]), JSON.stringify(imTank));
     }
     await ctx.close();
   }

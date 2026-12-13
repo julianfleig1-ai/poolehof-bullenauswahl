@@ -4097,7 +4097,9 @@ function renderHofSpeicher(){
 }
 
 ergaenzeMapping(herde);   // ältere gespeicherte Listen um die neuen Kriterien-Spalten ergänzen
-renderHerdeStatus();
+// Beim Start ALLES zeichnen – auch den Tank (vorher nur, wenn vom Hof-Speicher etwas Neues kam → „Im Tank: 0“)
+function zuchtStart(){ renderHerdeStatus(); werteAus(); }
+zuchtStart();
 hsAbgleichen();          // neuere Liste von einem anderen Gerät holen (falls verbunden)
 </script>
 <script>

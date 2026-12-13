@@ -567,6 +567,11 @@
     document.getElementById("tankFormWeg").click();
     window.confirm = confirmAlt;
     pruef("Bulle aus dem Tank nehmen", tf.hidden && tank().length === 3 && !imTank("Vater8 P") && !/Vater8 P/.test(document.getElementById("tankListe").innerText));
+    // Fehler 14.12.: nach dem Öffnen der App stand „Im Tank: 0“, obwohl Bullen drin waren (Tank wurde beim Start nicht gezeichnet)
+    document.getElementById("tankAnzahl").textContent = "0"; document.getElementById("tankListe").innerHTML = ""; document.getElementById("tankKurz").textContent = "";
+    zuchtStart();
+    pruef("App-Start zeichnet den Tank (Anzahl, Namen, Liste)", document.getElementById("tankAnzahl").textContent === "3" && /Halbbruder/.test(document.getElementById("tankKurz").textContent) &&
+      document.querySelectorAll("#tankListe [data-tank-raus]").length === 3, document.getElementById("tankAnzahl").textContent);
     // Tank als aufklappbares Menü: zu = Anzahl + Namen, auf = Liste mit „✎ ändern“ / „✕ raus“
     const ti = document.getElementById("tankInhalt");
     pruef("Tank-Menü: zugeklappt Anzahl + Namen", document.getElementById("tankAnzahl").textContent === "3" && /Halbbruder/.test(document.getElementById("tankKurz").textContent), document.getElementById("tankKurz").textContent);
