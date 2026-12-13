@@ -35,6 +35,11 @@ jobs:
         run: zsh test/erechnung.sh
       - name: iPhone / Safari
         run: zsh test/safari.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bullen-Abruf (Semex-Spalten, Plausibilität der Kataloge)
+        run: pip install beautifulsoup4 && python test/abruf_test.py
 
   veroeffentlichen:
     needs: pruefen

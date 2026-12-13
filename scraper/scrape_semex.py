@@ -36,18 +36,26 @@ except ImportError:
 BASE = "https://www.semex.com/di/us/inc/i"
 BREEDS = [("HO", "Holstein Töchtergeprüft"), ("GX-H", "Holstein Genomax (genomisch)")]
 
-# Reihenfolge der Spalten wie auf der Seite (per Tooltip-Label identifiziert,
-# '' = Trennspalte ohne Wert, wird übersprungen)
-COLUMNS = [
-    "semen_code", "name", "tpi", "nm_usd", "dwp_usd", "", "milch_lbs", "cfp",
-    "fett_lbs", "fett_pct", "eiweiss_lbs", "eiweiss_pct", "", "ptat", "udc", "flc", "",
-    "immunity", "calf_immunity", "pl", "dpr", "sce", "scs", "beta_casein",
-    "kappa_casein", "", "vater", "mv",
-]
+# Spalten werden an ihrer Überschrift (Tooltip-Text in der Kopfzeile) erkannt, NICHT
+# an der Position: Semex hat im Dez. 2026 drei Spalten (Immunity, Calf Immunity,
+# Robot Index) vor "Milk" eingefügt – mit fester Reihenfolge war danach alles
+# verrutscht (Milch = Immunity-Wert, Vater = Kasein-Typ …).
+# Spalte 0 = Samencode, Spalte 1 = Name (beide heißen in der Kopfzeile "Semen Code").
+LABELS = {
+    "TPI": "tpi", "NM$": "nm_usd", "DWP$": "dwp_usd",
+    "Immunity": "immunity", "Calf Immunity": "calf_immunity", "Robot Index": "robot_index",
+    "Milk": "milch_lbs", "Combined Fat & Protein": "cfp", "Fat": "fett_lbs", "%Fat": "fett_pct",
+    "Protein": "eiweiss_lbs", "%Prot": "eiweiss_pct",
+    "PTAT": "ptat", "Udder Composite": "udc", "Feet & Legs Composite": "flc",
+    "Productive Life": "pl", "Daughter Pregnancy Rate": "dpr", "Sire Calving Ease": "sce", "Somatic Cell Score": "scs",
+    "Beta Casein": "beta_casein", "Kappa Casein": "kappa_casein", "Sire": "vater", "Maternal Grand Sire": "mv",
+}
+# Ohne diese Spalten ist die Liste unbrauchbar → lieber gar nichts liefern (alte Daten bleiben)
+PFLICHT = {"tpi", "milch_lbs", "scs", "dpr", "ptat", "vater"}
 NUMERIC_FIELDS = {
     "tpi", "nm_usd", "dwp_usd", "milch_lbs", "cfp", "fett_lbs", "fett_pct",
     "eiweiss_lbs", "eiweiss_pct", "ptat", "udc", "flc", "immunity",
-    "calf_immunity", "pl", "dpr", "sce", "scs",
+    "calf_immunity", "robot_index", "pl", "dpr", "sce", "scs",
 }
 
 
@@ -90,20 +98,40 @@ def dedup(text: str) -> str:
     return text
 
 
+def spalten_aus_kopf(row) -> list[str]:
+    """Kopfzeile → Feldname je Spalte ('' = unbekannt/Trennspalte)."""
+    namen = []
+    for td in row.find_all("td", recursive=False):
+        tip = td.find("span", class_="tooltiptext")
+        label = (tip.get_text(strip=True) if tip else td.get_text(strip=True)).replace("\xa0", " ").strip()
+        namen.append(LABELS.get(label, ""))
+    if len(namen) >= 2:
+        namen[0], namen[1] = "semen_code", "name"
+    return namen
+
+
 def parse(html: str, kategorie: str) -> list[dict]:
     soup = BeautifulSoup(html, "html.parser")
     table = find_data_table(soup)
     if table is None:
         return []
     rows = table.find_all("tr", recursive=False)
+    kopf = next((r for r in rows if any(t.get_text(strip=True) == "Semen Code" for t in r.find_all("span", class_="tooltiptext"))), None)
+    if kopf is None:
+        return []
+    columns = spalten_aus_kopf(kopf)
+    fehlt = PFLICHT - set(columns)
+    if fehlt:
+        print(f"# Fehler: Spalten {sorted(fehlt)} nicht gefunden – Semex-Seite umgebaut?", file=sys.stderr)
+        return []
     bulls = []
     today = date.today().isoformat()
-    for row in rows[2:]:  # rows[0]=Sektionstitel, rows[1]=Spaltenkoepfe
+    for row in rows:
         cells = [td.get_text(strip=True) for td in row.find_all("td", recursive=False)]
-        if len(cells) < len(COLUMNS) or not cells[0] or not cells[0][0].isdigit():
-            continue  # ueberspringt Header-Zeilen, die mitten in der Tabelle wiederholt werden
+        if len(cells) < len(columns) or not cells[0] or not cells[0][0].isdigit():
+            continue  # Titel-/Kopfzeilen (auch mitten in der Tabelle wiederholt)
         rec = {}
-        for col, val in zip(COLUMNS, cells):
+        for col, val in zip(columns, cells):
             if not col or val == "":
                 continue
             if col == "name":

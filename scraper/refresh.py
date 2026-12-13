@@ -57,6 +57,46 @@ SOURCES = [
 SCORE_FIELDS = ("rzg", "tpi", "JPI", "PPR", "nm_usd")
 
 
+# Übliche Wertebereiche der Zuchtwerte. Liegen bei einer Quelle mehr als 5 % der
+# Bullen in einem Merkmal außerhalb, ist die Website vermutlich umgebaut und die
+# Spalten sind verrutscht (so geschehen bei Semex im Dez. 2026: SCS −2,5, Eiweiß-% 212 …).
+# Dann bleiben die alten Daten stehen und der Lauf wird rot (Mail).
+PLAUSIBEL = {
+    "tpi": (1500, 4500), "nm_usd": (-800, 2000), "milch_lbs": (-2500, 4500), "fett_lbs": (-150, 250),
+    "eiweiss_lbs": (-100, 150), "fett_pct": (-1.5, 1.5), "eiweiss_pct": (-0.8, 0.8), "scs": (2.2, 3.6),
+    "dpr": (-6, 6), "ptat": (-4, 5), "pl": (-8, 12), "sce": (0.3, 8), "mbk": (4, 12),
+    "milch_kg": (-2000, 3500), "rzg": (60, 170), "rzm": (60, 170), "rzs": (60, 170), "rzr": (60, 170),
+    "rze": (60, 170), "rzn": (60, 170), "rzd": (60, 170), "rzkd": (60, 170),
+}
+MAX_UNPLAUSIBEL = 0.05
+
+
+def bereinige(bulls) -> int:
+    """Platzhalter-Nullen entfernen: Manche Kataloge zeigen 0, wenn ein Wert nicht
+    veröffentlicht ist (z. B. „RZGesund 0“). Einen RZ, eine Melkbarkeit oder einen
+    Kalbeverlauf von 0 gibt es nicht → als „kein Wert“ speichern. Gibt die Anzahl zurück."""
+    n = 0
+    for b in bulls if isinstance(bulls, list) else []:
+        for k, v in list(b.items()):
+            if v == 0 and not isinstance(v, bool) and ((k.startswith("rz") and k != "rzeuro") or k in ("mbk", "sce")):
+                b[k] = None
+                n += 1
+    return n
+
+
+def unplausibel(bulls) -> list[str]:
+    """Merkmale, bei denen zu viele Werte außerhalb des üblichen Bereichs liegen."""
+    probleme = []
+    for feld, (lo, hi) in PLAUSIBEL.items():
+        werte = [b[feld] for b in bulls if isinstance(b.get(feld), (int, float)) and not isinstance(b.get(feld), bool)]
+        if not werte:
+            continue
+        aus = [v for v in werte if not lo <= v <= hi]
+        if len(aus) > MAX_UNPLAUSIBEL * len(werte):
+            probleme.append(f"{feld}: {len(aus)} von {len(werte)} außerhalb {lo}…{hi} (z. B. {aus[0]:g})")
+    return probleme
+
+
 def pruefe(bulls, quelle) -> tuple[bool, str]:
     """Plausibilitätsprüfung. Gibt (ok, Meldung) zurück."""
     if not isinstance(bulls, list):
@@ -73,6 +113,10 @@ def pruefe(bulls, quelle) -> tuple[bool, str]:
     if anteil < quelle["min_scored"]:
         return False, (f"nur {len(mit_zw)} von {len(bulls)} Bullen haben einen Gesamtzuchtwert "
                        f"({anteil:.0%}) - Felder der Website haben sich vermutlich geändert")
+
+    probleme = unplausibel(bulls)
+    if probleme:
+        return False, "unplausible Werte – Spalten vermutlich verrutscht: " + "; ".join(probleme)
 
     return True, f"{len(bulls)} Bullen, {anteil:.0%} mit Gesamtzuchtwert"
 
@@ -108,6 +152,7 @@ def hole_quelle(quelle) -> dict:
     except json.JSONDecodeError as e:
         return {"ok": False, "meldung": f"Ergebnis ist kein gültiges JSON: {e}"}
 
+    bereinige(bulls)
     ok, meldung = pruefe(bulls, quelle)
     if not ok:
         return {"ok": False, "meldung": meldung, "anzahl": len(bulls) if isinstance(bulls, list) else 0}
@@ -137,7 +182,14 @@ def main() -> int:
     status = {"lauf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "datum": date.today().isoformat(), "quellen": {}}
 
-    kaputt = []
+    if nur:   # nur einzelne Quellen: Status der übrigen vom letzten Lauf behalten
+        try:
+            alt = json.loads((WEB_DATA_DIR / "status.json").read_text(encoding="utf-8"))
+            status["quellen"] = {k: v for k, v in alt.get("quellen", {}).items() if k not in nur}
+        except Exception:
+            pass
+
+    kaputt = [n for n, e in status["quellen"].items() if not e.get("ok")]
     for quelle in SOURCES:
         if nur and quelle["name"] not in nur:
             continue

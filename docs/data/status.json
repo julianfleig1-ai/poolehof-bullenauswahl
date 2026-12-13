@@ -1,6 +1,6 @@
 {
-  "lauf": "2026-12-07T17:54:44+00:00",
-  "datum": "2026-12-07",
+  "lauf": "2026-12-13T22:09:02+00:00",
+  "datum": "2026-12-13",
   "quellen": {
     "WWS": {
       "ok": true,
@@ -18,14 +18,6 @@
       "stand": "2026-12-07",
       "mit_strichlaenge": 119
     },
-    "Semex": {
-      "ok": true,
-      "meldung": "54 Bullen, 100% mit Gesamtzuchtwert",
-      "anzahl": 54,
-      "vorher": 53,
-      "stand": "2026-12-07",
-      "mit_strichlaenge": 47
-    },
     "RBW": {
       "ok": true,
       "meldung": "128 Bullen, 100% mit Gesamtzuchtwert",
@@ -41,6 +33,14 @@
       "vorher": 103,
       "stand": "2026-12-07",
       "mit_strichlaenge": 110
+    },
+    "Semex": {
+      "ok": true,
+      "meldung": "54 Bullen, 100% mit Gesamtzuchtwert",
+      "anzahl": 54,
+      "vorher": 54,
+      "stand": "2026-12-13",
+      "mit_strichlaenge": 47
     }
   },
   "alles_ok": true,
