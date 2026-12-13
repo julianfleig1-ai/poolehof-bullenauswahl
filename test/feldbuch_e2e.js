@@ -456,11 +456,10 @@
     const alleN = filteredSortedBulls().length;
     document.getElementById("milchBtn").click();
     const mf = filteredSortedBulls();
-    pruef("Milch-Filter: nur Bullen über 1.500 lbs (US) bzw. 1.600 kg (DE)", mf.length > 0 && mf.length < alleN && mf.every(b => b.milch_lbs != null ? b.milch_lbs > 1500 : b.milch_kg > 1600) &&
-      mf.some(b => b.milch_lbs == null) && document.getElementById("milchBtn").getAttribute("aria-pressed") === "true" && document.querySelectorAll("#tableBody tr").length === mf.length, `${mf.length} von ${alleN}`);
-    const ml = document.getElementById("milchLbs"); ml.value = "1200"; ml.dispatchEvent(new Event("change"));
-    pruef("Milch-Grenze änderbar (1.200 lbs → mehr Bullen)", filteredSortedBulls().length > mf.length && bsSettings.bullensuche.milch.lbs === 1200);
-    pruef("Milch-Filter gespeichert (für alle Geräte)", ladeBsSettings().bullensuche.milch.an === true && ladeBsSettings().bullensuche.milch.lbs === 1200 && herde.einstellungen.bullensuche.milch.lbs === 1200);
+    pruef("Milch-Filter: nur Bullen über 1.500 lbs (US) bzw. 1.500 kg (DE) – Grenze aus dem Kriterium, kein eigenes Eingabefeld", mf.length > 0 && mf.length < alleN && mf.every(b => b.milch_lbs != null ? b.milch_lbs > 1500 : b.milch_kg > 1500) &&
+      mf.some(b => b.milch_lbs == null) && document.getElementById("milchBtn").getAttribute("aria-pressed") === "true" && document.querySelectorAll("#tableBody tr").length === mf.length &&
+      /Nur Milch über 1\.500 lbs \/ 1\.500 kg/.test(document.getElementById("milchBtn").textContent) && !document.querySelector("#milchFilter input"), `${mf.length} von ${alleN}: ${document.getElementById("milchBtn").textContent}`);
+    pruef("Milch-Filter gespeichert (für alle Geräte)", ladeBsSettings().bullensuche.milch.an === true && herde.einstellungen.bullensuche.milch.an === true);
     document.getElementById("milchBtn").click();
     pruef("Milch-Filter aus: wieder alle", filteredSortedBulls().length === alleN && bsSettings.bullensuche.milch.an === false);
     // Kriterien: jede Änderung gilt sofort, wird gespeichert, „Verwerfen“ nimmt zurück
@@ -474,6 +473,13 @@
     pruef("„Verwerfen“ nimmt die Änderung zurück", state.criteria[0].de.value === 150 && bsSettings.bullensuche.kriterien[0].de.value === 150 && !state.editingCriteria);
     document.getElementById("editCritBtn").click();
     gzwFeld().value = "145"; gzwFeld().dispatchEvent(new Event("input"));
+    document.getElementById("saveCritBtn").click();
+    document.getElementById("milchBtn").click();
+    document.getElementById("editCritBtn").click();
+    const milchUs = document.querySelector('#critList [data-idx="1"][data-k="us.value"]'); milchUs.value = "1200"; milchUs.dispatchEvent(new Event("input"));
+    pruef("Milch-Grenze im Kriterium ändern → Knopf + Filter folgen sofort (1.200 lbs → mehr Bullen)", filteredSortedBulls().length > mf.length && /1\.200 lbs/.test(document.getElementById("milchBtn").textContent), document.getElementById("milchBtn").textContent);
+    milchUs.value = "1500"; milchUs.dispatchEvent(new Event("input"));
+    document.getElementById("milchBtn").click();
     document.getElementById("saveCritBtn").click();
     pruef("„Fertig“: Änderung bleibt", state.criteria[0].de.value === 145 && bsSettings.bullensuche.kriterien[0].de.value === 145 && /Fertig/.test(document.getElementById("saveCritBtn").textContent));
     // Kriterien einklappen → Tabelle breiter
@@ -576,7 +582,7 @@
     const fernKlar = await hsEntschluesseln(fern.daten);
     pruef("Bullen im Tank verschlüsselt im Hof-Speicher", fernKlar.einstellungen && fernKlar.einstellungen.tank.length === 3 && fernKlar.einstellungen.tank.some(b => b.name === "Halbbruder"), JSON.stringify(fernKlar.einstellungen && fernKlar.einstellungen.tank).slice(0, 200));
     pruef("Einstellungen verschlüsselt im Hof-Speicher (für alle Geräte)", fernKlar.einstellungen && fernKlar.einstellungen.gewichte.ptam === 50 && fernKlar.einstellungen.quoteMelkend === 30 && fernKlar.einstellungen.ko.ptat === 0 && fernKlar.einstellungen.melkendExtra === true &&
-      fernKlar.einstellungen.bullensuche.kriterien[0].de.value === 145 && fernKlar.einstellungen.bullensuche.milch.lbs === 1200, JSON.stringify(fernKlar.einstellungen));
+      fernKlar.einstellungen.bullensuche.kriterien[0].de.value === 145 && fernKlar.einstellungen.bullensuche.milch.an === false, JSON.stringify(fernKlar.einstellungen));
     // anderes Gerät: kennt die Einstellungen nicht, holt sie aus dem Hof-Speicher
     localStorage.removeItem(BS_SETTINGS_KEY); bsSettings = ladeBsSettings();
     localStorage.removeItem(CRITERIA_STORAGE_KEY); state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); renderAll();
@@ -586,7 +592,7 @@
     pruef("Anderes Gerät übernimmt die Bullen im Tank", tank().length === 3 && /Halbbruder/.test(document.getElementById("tankListe").innerText), JSON.stringify(tank().map(b => b.name)));
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
     pruef("Anderes Gerät übernimmt Bullensuche-Kriterien + Milch-Filter + Häkchen", state.criteria[0].de.value === 145 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 145 &&
-      document.getElementById("milchLbs").value === "1200" && bsSettings.melkendExtra === true && document.getElementById("melkendExtra").checked, JSON.stringify(state.criteria[0]));
+      /1\.500 lbs/.test(document.getElementById("milchBtn").textContent) && bsSettings.melkendExtra === true && document.getElementById("melkendExtra").checked, JSON.stringify(state.criteria[0]));
     // alte Kuhnummern (Lely) im Hof-Speicher → werden beim Abgleich gelöscht, hier und im Hof-Speicher
     pruef("Alte Kuhnummern: Aufräumen", (() => { const h = {kuhnummern: {a: 1}, kuhnummernStand: "x", rows: []}; return herdeAltlastenWeg(h) && !("kuhnummern" in h) && !("kuhnummernStand" in h) && !herdeAltlastenWeg(h); })());
     herde.kuhnummern = {"0812345670": "70"}; herde.kuhnummernStand = new Date().toISOString(); herde.einstellungen.stand = new Date().toISOString(); bsSettings.stand = herde.einstellungen.stand;
@@ -626,7 +632,7 @@
     pruef("Neue Liste: Bullen im Tank bleiben", tank().length === 3 && herde.einstellungen.tank.length === 3);
     pruef("Neue Liste: Einstellungen bleiben", bsSettings.gewichte.ptam === 50 && herde.einstellungen.gewichte.ptam === 50 && herde.einstellungen.quoteMelkend === 30);
     // alte Einstellungen (deutsche Zuchtwerte) werden auf die neuen Standardwerte umgestellt
-    pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0 && b.melkendExtra === false && b.bullensuche.milch.lbs === 1500; })());
+    pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0 && b.melkendExtra === false && b.bullensuche.milch.an === false; })());
     document.getElementById("gewichtReset").click();
     pruef("Standard-Knopf lässt die Bullen im Tank", tank().length === 3);
     pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40" &&

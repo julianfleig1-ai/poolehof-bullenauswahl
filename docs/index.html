@@ -160,7 +160,6 @@ header.top .sub{color:var(--ink-dim);font-size:14.5px;margin-top:6px;max-width:5
 .table-scroll,.scroll-oben{scrollbar-color:#9fab9a transparent}
 @media (min-width:761px){#tabBullen .table-scroll.bullen-scroll{max-height:calc(100vh - 70px);overflow:auto}}
 .milch-filter{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
-.milch-filter input{width:72px;padding:6px 7px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;background:var(--surface);color:var(--ink)}
 .firma-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:600}
 .krit-hinweis{font-size:12.5px;color:var(--ink-dim);margin:0 0 8px;flex-basis:100%}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
@@ -1265,9 +1264,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         <input type="search" id="searchBox" placeholder="Bulle oder Vater suchen …">
         <div class="firma-filter" id="firmaFilter"></div>
         <div class="milch-filter" id="milchFilter">
-          <button type="button" class="firma-btn" id="milchBtn" aria-pressed="false" title="Nur Bullen mit viel Milch zeigen (US-Wert in lbs, sonst deutscher Wert in kg)">Nur Milch über …</button>
-          <input type="number" id="milchLbs" step="50" inputmode="numeric" aria-label="Milch mindestens (lbs)"> lbs
-          <input type="number" id="milchKg" step="50" inputmode="numeric" aria-label="Milch mindestens (kg)"> kg
+          <button type="button" class="firma-btn" id="milchBtn" aria-pressed="false" title="Nur Bullen, die das Kriterium „Milchmenge“ erfüllen (US-Wert in lbs, sonst deutscher Wert in kg) – die Grenze stellt man bei den Kriterien ein">Nur Milch über …</button>
         </div>
         <label class="toggle-only">Zeigen:
           <select id="abweichungFilter">
@@ -1522,24 +1519,26 @@ function bullensucheAusEinstellungen(){
   } else bs.kriterien = JSON.parse(JSON.stringify(state.criteria));   // noch nichts gemeinsam gespeichert: die von diesem Gerät nehmen
   if (state.bulls.length && !state.editingCriteria) renderAll(); else renderMilchFilter();
 }
-// Schnell-Filter Milchmenge: US-Wert (lbs), sonst deutscher Wert (kg)
-const MILCH_STANDARD = {an: false, lbs: 1500, kg: 1600};
+// Schnell-Filter Milchmenge: Grenzen aus dem Kriterium „Milchmenge“ – US-Wert (lbs) zählt zuerst, sonst der deutsche (kg)
+function milchKriterium(){ return state.criteria.find(c => c.id === "milch" && (c.us?.field || c.de?.field)) || null; }
 function milchOk(b){
-  const m = bsSettings.bullensuche.milch;
-  const zahl = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v);
-  const lbs = zahl(b.milch_lbs), kg = zahl(b.milch_kg);
-  if (lbs !== null) return lbs > m.lbs;
-  if (kg !== null) return kg > m.kg;
-  return false;
+  const c = milchKriterium();
+  if (!c) return true;
+  for (const s of [c.us, c.de]){
+    if (!s || !s.field) continue;
+    const r = cmp(b[s.field], s.op, s.value);
+    if (r !== null) return r;
+  }
+  return false;   // keine Milchwerte → nicht anzeigen
 }
 function renderMilchFilter(){
-  const m = bsSettings.bullensuche.milch, btn = document.getElementById("milchBtn");
-  btn.setAttribute("aria-pressed", m.an ? "true" : "false");
-  btn.classList.toggle("active", m.an);
-  btn.textContent = m.an ? "✓ Nur Milch über" : "Nur Milch über";
-  const l = document.getElementById("milchLbs"), k = document.getElementById("milchKg");
-  if (document.activeElement !== l) l.value = m.lbs;
-  if (document.activeElement !== k) k.value = m.kg;
+  const c = milchKriterium(), an = !!c && bsSettings.bullensuche.milch.an, btn = document.getElementById("milchBtn");
+  btn.hidden = !c;
+  btn.setAttribute("aria-pressed", an ? "true" : "false");
+  btn.classList.toggle("active", an);
+  if (!c) return;
+  const z = s => s?.field ? `${Number(s.value).toLocaleString("de-DE")} ${s.unit || ""}`.trim() : "";
+  btn.textContent = `${an ? "✓ " : ""}Nur Milch über ${[z(c.us), z(c.de)].filter(Boolean).join(" / ")}`;
 }
 
 function cmp(v, op, t){
@@ -1780,7 +1779,7 @@ function renderFirmaFilter(){
 
 function filteredSortedBulls(){
   let list = state.bulls.filter(b => state.activeFirmen.has(b.firma));
-  if (bsSettings.bullensuche.milch.an) list = list.filter(milchOk);
+  if (bsSettings.bullensuche.milch.an && milchKriterium()) list = list.filter(milchOk);
   if (state.search){
     const q = state.search.toLowerCase();
     list = list.filter(b => (b.name||"").toLowerCase().includes(q) || (b.vater||"").toLowerCase().includes(q));
@@ -2028,7 +2027,7 @@ let kritTimer = null;
 function kritUebernehmen(){
   state.criteria = JSON.parse(JSON.stringify(state.editingCriteria));
   try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); } catch(e) {}
-  renderSummary(); renderTable();
+  renderSummary(); renderMilchFilter(); renderTable();
   clearTimeout(kritTimer);
   kritTimer = setTimeout(saveStoredCriteria, 500);
 }
@@ -2072,15 +2071,6 @@ try { if (localStorage.getItem(KRIT_ZU_KEY) === "1") kriterienZu(true); } catch(
 document.getElementById("milchBtn").addEventListener("click", () => {
   const m = bsSettings.bullensuche.milch; m.an = !m.an;
   speichereBsSettings(); renderMilchFilter(); renderTable();
-});
-[["milchLbs", "lbs"], ["milchKg", "kg"]].forEach(([id, feld]) => {
-  const inp = document.getElementById(id);
-  inp.addEventListener("change", () => {
-    const v = parseFloat(inp.value), m = bsSettings.bullensuche.milch;
-    m[feld] = isNaN(v) ? MILCH_STANDARD[feld] : v;
-    inp.value = m[feld];
-    speichereBsSettings(); renderTable();
-  });
 });
 
 // Waagerechtes Scrollen ohne Touchpad: Balken auch ÜBER der Tabelle, läuft mit dem unteren mit
@@ -2710,8 +2700,7 @@ function bsSettingsBereinigen(g){
 function bullensucheBereinigen(b){
   b = b || {};
   const kriterien = Array.isArray(b.kriterien) && b.kriterien.length && b.kriterien.every(c => c && typeof c.id === "string" && typeof c.label === "string") ? b.kriterien : null;
-  const m = b.milch || {}, z = (v, std) => { const n = parseFloat(v); return isNaN(n) ? std : n; };
-  return {kriterien, milch: {an: m.an === true, lbs: z(m.lbs, 1500), kg: z(m.kg, 1600)}};
+  return {kriterien, milch: {an: !!(b.milch && b.milch.an === true)}};   // Grenzen stehen im Kriterium „Milchmenge“
 }
 function ladeBsSettings(){
   let gespeichert = {};
