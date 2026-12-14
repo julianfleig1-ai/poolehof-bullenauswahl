@@ -565,6 +565,42 @@
     pruef("Fleischrasse: keine Bullenempfehlung (selbst wählen)", ein.tiere.filter(t => t.rec === "bb").every(t => !t.bulle && /selbst wählen/.test(t.bulleHinweis)));
     pruef("Herdenliste zeigt Bulle + „sonst …“", /Halbbruder[\s\S]*sonst/.test(bulleVon("0812345677")), bulleVon("0812345677"));
     pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").textContent) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
+    // Bullennamen antippen → Passung Kuh × Bulle (14.12.)
+    {
+      const pd = document.getElementById("bullDialog"), zeileVon = k => zeilenHL().find(z => z.innerText.includes(k.slice(-5)));
+      const kn = zeileVon("0812345677").querySelectorAll("[data-paar-kuh]"), kuh = tier("0812345677");
+      pruef("Bullenempfehlung: 1. und 2. Wahl sind antippbar, mit „x von 4 stark“", kn.length === 2 && /Halbbruder\s+\d von 4 stark/.test(kn[0].innerText) && kn[1].innerText.includes(kuh.bulle2), [...kn].map(x => x.innerText).join(" | "));
+      pruef("Fleischrasse-Tiere haben keinen Bullen-Knopf", ein.tiere.filter(t => t.rec === "bb").every(t => !zeileVon(t.key).querySelector("[data-paar-kuh]")));
+      kn[0].click();
+      const pt = () => pd.innerText;
+      const sichtbar = () => { const r = pd.getBoundingClientRect(); return r.width > 250 && r.height > 200; };
+      pruef("Passung ist wirklich sichtbar (nicht in einem versteckten Reiter)", sichtbar() && !pd.parentElement.closest("[hidden]"), JSON.stringify(pd.getBoundingClientRect()));
+      pruef("Passung öffnet sich: Bulle, Kuh, Kalb-Index, stark/mittel/schwach", pd.open && document.getElementById("dlgName").innerText === "Halbbruder" && /für Kuh/.test(pt()) && /Kalb-Index/.test(pt()) && pd.querySelectorAll(".score-box").length === 4, pt().slice(0, 200));
+      const pz = paarung(kuh, imTank("Halbbruder"), ein.tiere.stat);
+      pruef("Passung: jedes Index-Kriterium genau einmal, Zahlen stimmen mit den Kästen", pd.querySelectorAll(".crit-check").length === 4 && pz.stark + pz.mittel + pz.schwach === 4 &&
+        pd.querySelectorAll(".crit-check.ok").length === pz.stark && pd.querySelectorAll(".crit-check.mittel").length === pz.mittel && pd.querySelectorAll(".crit-check.fail").length === pz.schwach);
+      const milch = pz.zeilen.find(r => r.k.id === "ptam");
+      pruef("Passung: Kalb = Mittel aus Kuh und Bulle, steht im Fenster", milch.kalb === (kuh.werte.ptam + 4000) / 2 && pt().includes(paarWert(milch.k, milch.kalb)), milch.kalb);
+      pruef("Passung: alle Tank-Bullen zur Auswahl, 1. Wahl markiert", pd.querySelectorAll(".paar-wahl [data-paar-wechsel]").length === 4 && /1\. Wahl/.test(pd.querySelector('[data-paar-wechsel][aria-pressed="true"]').innerText));
+      const alt = () => pd.querySelector(".paar-alt");
+      pruef("Passung: Alternative = 2. Wahl mit Kalb-Index und Unterschied", /Alternative/i.test(alt().innerText) && alt().innerText.includes(kuh.bulle2) && /2\. Wahl · Kalb-Index \d+ statt \d+/.test(alt().innerText) && /besser bei|schwächer bei|fast gleich gut/.test(alt().innerText), alt().innerText);
+      alt().click();
+      pruef("Passung: Alternative antippen zeigt sie, zurück zur 1. Wahl möglich", document.getElementById("dlgName").innerText === kuh.bulle2 && /Empfohlen/i.test(alt().innerText) && alt().innerText.includes("Halbbruder"), alt().innerText);
+      pd.querySelector('.paar-wahl [data-paar-wechsel="h-SCHWER"]').click();
+      pruef("Passung: anderen Bullen antippen wechselt im selben Fenster", pd.open && document.getElementById("dlgName").innerText === "Schwer");
+      pd.querySelector(".dlg-close").click();
+      pruef("Passung schließt", !pd.open);
+      oeffnePaarung("0812345679", "h-HALBBRUDER");
+      pruef("Passung: verwandter Bulle wird als gesperrt erklärt", /Nicht für diese Kuh: gleicher Vater/.test(pt()) && /gesperrt – verwandt/.test(pt()), pt().slice(0, 300));
+      pd.close();
+      // Einstufung mit festen Zahlen (Herdenschnitt 0 bzw. 2,9; SCS: kleiner ist besser)
+      const sP = {ptam: {mw: 0, sd: 500}, scs: {mw: 2.9, sd: 0.1}, dpr: {mw: 0, sd: 1}, ptat: {mw: 0, sd: 1}};
+      const art = (kw, bw) => Object.fromEntries(paarung({werte: kw}, {werte: bw}, sP).zeilen.map(r => [r.k.id, r.art]));
+      const a1 = art({ptam: -200, scs: 2.8, dpr: -3, ptat: -1}, {ptam: 1000, scs: 3.2, dpr: 1, ptat: -1});
+      pruef("Einstufung: ausgeglichen = stark, beide schwach = schwach, Kuh zu schwach = mittel, SCS umgedreht", a1.ptam === "ok" && a1.scs === "fail" && a1.dpr === "mittel" && a1.ptat === "fail", JSON.stringify(a1));
+      const a2 = paarung({werte: {ptam: null, scs: 2.5, dpr: 2, ptat: 1}}, {werte: {ptam: 500, scs: 3.0, dpr: 1}}, sP);
+      pruef("Einstufung: Kuh fängt ab = mittel; fehlender Kuh-Wert = Herdenschnitt; fehlender Bullen-Wert = ohne Wert", a2.zeilen.find(r => r.k.id === "scs").art === "mittel" && a2.zeilen.find(r => r.k.id === "ptam").fehlt && a2.zeilen.find(r => r.k.id === "ptam").kalb === 250 && a2.offen === 1, JSON.stringify(a2.zeilen.map(r => r.art)));
+    }
     suche.value = "schwer"; suche.dispatchEvent(new Event("input"));
     pruef("Herdenliste: Suche nach Bullenname", zeilenHL().length >= 1 && zeilenHL().every(tr => /Schwer/.test(tr.innerText)));
     suche.value = ""; suche.dispatchEvent(new Event("input"));

@@ -316,6 +316,45 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .tank-table td small{display:block;color:var(--ink-dim)}
 .tank-table .tank-name{font-weight:600;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-size:inherit;text-align:left}
 .hl-bulle small{display:block;color:var(--ink-dim);font-weight:400}
+/* Bullenempfehlung antippen → Passung Kuh × Bulle */
+.paar-pille{border:0;cursor:pointer;font-family:inherit;text-align:left;padding:5px 11px}
+.paar-pille small{display:inline;color:inherit;font-weight:500;opacity:.85}
+.paar-pille:hover,.paar-zweite:hover{filter:brightness(.95)}
+.paar-zweite{display:block;background:none;border:0;padding:5px 11px 3px;margin:0;font:inherit;font-size:12.5px;color:var(--ink-dim);cursor:pointer;text-align:left}
+.paar-zweite u{text-decoration-color:var(--border-strong);text-underline-offset:3px}
+.paar-wahl{display:flex;gap:7px;flex-wrap:wrap}
+.paar-wahl button{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;line-height:1.25}
+.paar-wahl button small{display:block;font-size:11px;font-weight:400;color:var(--ink-dim)}
+.paar-wahl button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.paar-wahl button[aria-pressed="true"] small{color:inherit;opacity:.85}
+.paar-wahl button.gesperrt{border-style:dashed}
+.paar-score{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr}.paar-score .score-box{min-width:0;padding:8px 4px}
+.score-box.mittel{background:var(--gold-soft);border-color:transparent}.score-box.mittel .n{color:var(--gold)}
+.crit-check.mittel{background:var(--gold-soft);border-color:transparent}
+.crit-check.mittel .mark{color:var(--gold)}
+.crit-check .t .gew{font-weight:400;font-size:11.5px;color:var(--ink-dim);margin-left:5px}
+.paar-legende{display:flex;gap:5px 14px;flex-wrap:wrap;font-size:12px;color:var(--ink-dim);margin:14px 0 0;align-items:center}
+.paar-legende span{display:inline-flex;align-items:center;gap:5px}
+.paar-strahl{position:relative;height:20px;margin:7px 8px 5px}
+.paar-strahl::before{content:"";position:absolute;left:-8px;right:-8px;top:9px;height:2px;border-radius:2px;background:var(--border-strong)}
+.paar-strahl .herde{position:absolute;left:50%;top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--ink-dim)}
+.paar-strahl .weg{position:absolute;top:8px;height:4px;border-radius:2px;background:var(--farbe)}
+.paar-punkt{display:inline-block;width:12px;height:12px;flex:none;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink-dim);background:var(--surface)}
+.paar-punkt.bulle{border-radius:3px;background:var(--ink-dim)}
+.paar-punkt.kalb{width:16px;height:16px;background:var(--farbe,var(--accent));border:2px solid var(--surface)}
+.paar-strahl .paar-punkt{position:absolute;top:10px;transform:translate(-50%,-50%)}
+.crit-check.ok{--farbe:var(--accent)}.crit-check.mittel{--farbe:var(--gold)}.crit-check.fail{--farbe:var(--warn)}
+.paar-werte{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11.5px;color:var(--ink-dim)}
+.paar-werte b{display:block;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.paar-werte .kalb b{color:var(--farbe)}
+.paar-info{font-size:13px;line-height:1.5;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)}
+.paar-alt{display:flex;width:100%;gap:12px;align-items:center;text-align:left;font:inherit;color:var(--ink);cursor:pointer;margin:14px 0 0;padding:11px 13px;border-radius:11px;border:1px solid var(--accent);background:var(--surface)}
+.paar-alt:hover{background:var(--surface-2)}
+.paar-alt span{flex:1;min-width:0;font-size:12.5px;color:var(--ink-dim);line-height:1.45}
+.paar-alt b{display:block;font-size:15px;color:var(--ink)}
+.paar-alt em{font-style:normal;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.paar-alt i{font-style:normal;color:var(--accent);font-size:20px;flex:none}
+.paar-info.warn{background:var(--warn-soft);border-color:transparent}
 .bs-unlesbar-felder input{width:150px}
 .bs-unlesbar-felder input[data-k="nr"]{width:90px}
 .bs-nr-unsicher{color:var(--warn);background:var(--warn-soft);padding:0 4px;border-radius:4px}
@@ -1167,6 +1206,8 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
 
 <!-- Bearbeiten eines Eintrags -->
 <dialog id="fbDialog" aria-labelledby="fbDialogTitel"></dialog>
+<!-- außerhalb der Reiter: wird von Bullensuche UND Herdenliste geöffnet (in einem versteckten Reiter bliebe es unsichtbar) -->
+<dialog id="bullDialog" aria-labelledby="dlgName"></dialog>
 
 <!-- ===================== Zuchtplanung ===================== -->
 <!-- ===================== Anleitungen ===================== -->
@@ -1301,7 +1342,6 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     </main>
   </section>
 
-  <dialog id="bullDialog" aria-labelledby="dlgName"></dialog>
 
   <footer class="notes">
     <h3>Datenquellen &amp; Stand</h3>
@@ -1362,7 +1402,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <summary><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
           <div id="tankListe"></div>
         </details>
-        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht).</p>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Bullennamen in der Herdenliste antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
       </section>
     </div>
 
@@ -3314,7 +3354,7 @@ function hlSpalten(){
       wert: id === "geburt" ? (t => datumSortier(t.info.geburt)) : (t => t.info[id]),
       zeige: id === "geburt" ? (t => esc(datumDeutsch(t.info.geburt))) : undefined}))),
     {id: "bulle", titel: "Bullenempfehlung", cls: "hl-bulle", tipp: "Passender Holstein-Bulle aus dem Tank (Schritt 2), darunter die zweite Wahl",
-     wert: t => t.bulle || "", zeige: t => t.bulle ? `<b>${esc(t.bulle)}</b>${t.bulle2 ? `<small>sonst ${esc(t.bulle2)}</small>` : ""}${t.bulleHinweis ? `<small>${esc(t.bulleHinweis)}</small>` : ""}`
+     wert: t => t.bulle || "", zeige: t => t.bulle ? paarKnoepfe(t)
        : `<span class="bs-erkannt">${esc(t.bulleHinweis || "–")}</span>`},
   ];
 }
@@ -3376,6 +3416,7 @@ function renderHerdenliste(){
   box.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.paarKuh){ oeffnePaarung(b.dataset.paarKuh, b.dataset.paarBulle); return; }
     if (b.dataset.sort){ hl.ab = hl.sort === b.dataset.sort ? !hl.ab : !["stall", "ohr", "vater", "mv", "geburt", "bulle", "platz", "scs"].includes(b.dataset.sort); hl.sort = b.dataset.sort; }
     else if (b.dataset.hlRec) hl.rec = b.dataset.hlRec;
     else if (b.dataset.hlGruppe) hl.gruppe = b.dataset.hlGruppe;
@@ -3440,11 +3481,11 @@ function paarungsWert(t, b, stat){
   }
   return gewicht ? summe / gewicht : null;
 }
-// Für jedes Tier: t.bulle (1. Wahl), t.bulle2 (2. Wahl), t.bulleHinweis
+// Für jedes Tier: t.bulle (1. Wahl), t.bulle2 (2. Wahl), t.bulleHinweis, t.wahl (Bullen der Reihe nach), t.passung (zur 1. Wahl)
 function bullenEmpfehlungen(tiere){
   const ho = tank().filter(tankKomplett);
   for (const t of tiere){
-    t.bulle = null; t.bulle2 = null; t.bulleHinweis = "";
+    t.bulle = null; t.bulle2 = null; t.bulleHinweis = ""; t.wahl = null; t.passung = null;
     if (t.rec !== "ho"){ t.bulleHinweis = "selbst wählen"; continue; }
     if (!ho.length){ t.bulleHinweis = "kein Holstein-Bulle im Tank"; continue; }
     let kand = ho.filter(b => !verwandt(t, b));
@@ -3452,7 +3493,113 @@ function bullenEmpfehlungen(tiere){
     const bewertet = kand.map(b => ({b, w: paarungsWert(t, b, tiere.stat)})).sort((x, y) => (y.w ?? -1e9) - (x.w ?? -1e9));
     t.bulle = bewertet[0].b.name;
     t.bulle2 = bewertet[1] ? bewertet[1].b.name : null;
+    t.wahl = bewertet.map(x => x.b);                 // Reihenfolge: 1. Wahl, 2. Wahl, …
+    t.passung = paarung(t, t.wahl[0], tiere.stat);
   }
+}
+
+// --- Passung Kuh × Bulle: wo passt er, wo nicht? -------------------------
+// Je Index-Kriterium (z = Abstand zum Herdenschnitt in Streuungen, + = besser):
+// stark  = Kalb UND Bulle mindestens Herdenschnitt
+// mittel = einer gleicht den anderen aus (nur Kalb oder nur Bulle mindestens Herdenschnitt)
+// fail   = Kalb und Bulle unter Herdenschnitt
+function paarung(t, b, stat){
+  const zeilen = [];
+  let summe = 0, gewicht = 0;
+  for (const k of aktiveKriterien()){
+    const s = stat && stat[k.id], bw = b.werte[k.id], g = bsSettings.gewichte[k.id];
+    if (!s) continue;
+    if (bw === undefined || bw === null){ zeilen.push({k, g, art: "na"}); continue; }
+    const fehlt = t.werte[k.id] === null || t.werte[k.id] === undefined, kw = fehlt ? s.mw : t.werte[k.id];
+    const z = v => (v - s.mw) / s.sd * (k.niedrigBesser ? -1 : 1);
+    const kalb = (kw + bw) / 2, r = {k, g, fehlt, kuh: kw, bulle: bw, kalb, herde: s.mw, zKuh: z(kw), zBulle: z(bw), zKalb: z(kalb)};
+    const kGut = r.zKalb > -1e-9, bGut = r.zBulle > -1e-9;
+    r.art = kGut && bGut ? "ok" : kGut || bGut ? "mittel" : "fail";
+    summe += g * r.zKalb; gewicht += g;
+    zeilen.push(r);
+  }
+  const n = a => zeilen.filter(r => r.art === a).length;
+  return {zeilen, stark: n("ok"), mittel: n("mittel"), schwach: n("fail"), offen: n("na"), index: gewicht ? Math.round(100 + 12 * summe / gewicht) : null};
+}
+function paarKnoepfe(t){
+  const p = t.passung, [b1, b2] = t.wahl, gesamt = p.zeilen.length;
+  const knopf = (b, cls, inhalt) => `<button type="button" class="${cls}" data-paar-kuh="${esc(t.key)}" data-paar-bulle="${esc(b.id)}" title="Antippen: wo passt ${esc(b.name)} zu dieser Kuh, wo nicht?">${inhalt}</button>`;
+  return knopf(b1, `pill-erfuellt paar-pille ${p.schwach ? "partial" : p.mittel || p.offen ? "knapp" : "full"}`, `${esc(b1.name)} <small>${p.stark} von ${gesamt} stark</small>`) +
+    (b2 ? knopf(b2, "paar-zweite", `sonst <u>${esc(b2.name)}</u>`) : "") +
+    (t.bulleHinweis ? `<small>${esc(t.bulleHinweis)}</small>` : "");
+}
+// Werte im Dialog kürzer runden (Kalb/Herde sind gerechnete Mittelwerte)
+function paarWert(k, v){ return wertText(k, /^(ptam|nm|tpi|hhp|ptaf|ptap)$/.test(k.id) ? Math.round(v) : Math.round(v * 100) / 100); }
+function paarZeile(r){
+  const {k} = r, kopf = `<div class="t">${esc(k.label)}<span class="gew">${esc(k.kurz)} · ${r.g} % im Index</span></div>`;
+  if (r.art === "na") return `<div class="crit-check na"><div class="mark">?</div><div class="body">${kopf}<div class="d">Für diesen Bullen ist kein Wert eingetragen.</div></div></div>`;
+  const ort = z => 50 + Math.max(-4, Math.min(4, z)) * 12.5;        // 50 % = Herdenschnitt, rechts = besser
+  const satz = r.art === "ok" ? (r.zKuh < 0 ? "Der Bulle gleicht die Schwäche der Kuh aus." : "Kuh und Bulle sind hier beide gut.")
+    : r.art === "fail" ? (r.zKuh < 0 ? "Beide unter dem Herdenschnitt – hier passt er nicht gut." : "Der Bulle ist hier schwach und zieht das Kalb unter den Herdenschnitt.")
+    : r.zBulle < 0 ? "Der Bulle ist hier schwächer, die Kuh fängt es ab." : "Der Bulle hilft, aber die Schwäche der Kuh ist größer.";
+  const a = Math.min(50, ort(r.zKalb)), w = Math.abs(ort(r.zKalb) - 50);
+  return `<div class="crit-check ${r.art}">
+    <div class="mark">${{ok: "✓", mittel: "≈", fail: "✗"}[r.art]}</div>
+    <div class="body">${kopf}
+      <div class="d">${satz}${r.fehlt ? " Für die Kuh fehlt der Wert – gerechnet mit dem Herdenschnitt." : ""}</div>
+      <div class="paar-strahl" aria-hidden="true"><i class="herde"></i><i class="weg" style="left:${a}%;width:${w}%"></i>` +
+        `<i class="paar-punkt kuh" style="left:${ort(r.zKuh)}%"></i><i class="paar-punkt bulle" style="left:${ort(r.zBulle)}%"></i><i class="paar-punkt kalb" style="left:${ort(r.zKalb)}%"></i></div>
+      <div class="paar-werte"><span>Kuh<b>${r.fehlt ? "–" : paarWert(k, r.kuh)}</b></span><span>Bulle<b>${paarWert(k, r.bulle)}</b></span><span class="kalb">Kalb<b>${paarWert(k, r.kalb)}</b></span><span>Herde Ø<b>${paarWert(k, r.herde)}</b></span></div>
+    </div>
+  </div>`;
+}
+// Wo ist der eine Bulle (p) für die Kuh besser/schwächer als der andere (q)?
+function paarVergleich(p, q){
+  const besser = [], schlechter = [];
+  p.zeilen.forEach((r, i) => {
+    const o = q.zeilen[i];
+    if (r.art === "na" || !o || o.art === "na") return;
+    const d = r.zKalb - o.zKalb;
+    if (d > 0.1) besser.push(r.k.label); else if (d < -0.1) schlechter.push(r.k.label);
+  });
+  if (!besser.length && !schlechter.length) return "für diese Kuh fast gleich gut";
+  return [besser.length ? `besser bei ${esc(besser.join(", "))}` : "", schlechter.length ? `schwächer bei ${esc(schlechter.join(", "))}` : ""].filter(Boolean).join(" · ");
+}
+function oeffnePaarung(key, bulleId){
+  if (!herde) return;
+  const {tiere, map} = einteilen();
+  bullenEmpfehlungen(tiere);
+  const t = map.get(key), dlg = document.getElementById("bullDialog");
+  const b = tank().find(x => x.id === bulleId);
+  if (!t || !b || !t.wahl) return;
+  const p = paarung(t, b, tiere.stat), platz = t.wahl.indexOf(b), sperre = verwandt(t, b);
+  const platzText = x => { const i = t.wahl.indexOf(x); return i >= 0 ? `${i + 1}. Wahl` : verwandt(t, x) ? "gesperrt – verwandt" : "Werte fehlen"; };
+  const alle = [...t.wahl, ...tank().filter(x => !t.wahl.includes(x))];
+  const andere = platz === 0 ? t.wahl[1] : t.wahl[0];      // bei der 1. Wahl die Alternative zeigen, sonst die 1. Wahl
+  const q = andere ? paarung(t, andere, tiere.stat) : null;
+  const luecke = !t.info.vater || !t.info.mv || !b.vater;
+  const block = (titel, art) => { const z = p.zeilen.filter(r => r.art === art); return z.length ? `<div class="dlg-section-title">${titel}</div>${z.map(paarZeile).join("")}` : ""; };
+  const meta = [b.firma ? esc(b.firma) : "", b.vater ? `V: ${esc(b.vater)}` : "", b.mv ? `MV: ${esc(b.mv)}` : ""].filter(Boolean).join('<span class="sep">·</span>');
+  const kuh = [t.info.stall ? `Stall-Nr. ${esc(t.info.stall)}` : "", esc(ohrAnzeige(t.key))].filter(Boolean).join(" · ");
+  const box = (cls, n, l) => `<div class="score-box ${cls}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  dlg.innerHTML = `
+    <div class="dlg-head">
+      <div class="row1"><h2 id="dlgName">${esc(b.name)}</h2><button class="dlg-close" type="button" aria-label="Schließen">✕</button></div>
+      <div class="dlg-meta"><b>für Kuh ${kuh}</b>${meta ? '<span class="sep">·</span>' + meta : ""}</div>
+      <div class="dlg-score paar-score">${box("", p.index ?? "–", `Kalb-Index<br>Kuh: ${t.indexRZ}`)}${box(p.stark ? "ok" : "", p.stark, "stark")}${box(p.mittel ? "mittel" : "", p.mittel, "mittel")}${box(p.schwach ? "bad" : "", p.schwach, "schwach")}</div>
+    </div>
+    <div class="dlg-body">
+      ${sperre ? `<p class="paar-info warn"><b>Nicht für diese Kuh:</b> ${esc(sperre)} – zu nah verwandt (Inzucht).</p>` : ""}
+      ${andere ? `<button type="button" class="paar-alt" data-paar-wechsel="${esc(andere.id)}"><span><em>${platz === 0 ? "Alternative" : "Empfohlen"}</em><b>${esc(andere.name)}</b>${platzText(andere)} · Kalb-Index ${q.index ?? "–"} statt ${p.index ?? "–"}<br>${paarVergleich(q, p)}</span><i aria-hidden="true">›</i></button>`
+        : `<p class="paar-info">Keine Alternative: kein zweiter passender Bulle im Tank.</p>`}
+      <div class="paar-legende"><span><i class="paar-punkt kuh"></i>Kuh</span><span><i class="paar-punkt bulle"></i>Bulle</span><span><i class="paar-punkt kalb"></i>Kalb (erwartet)</span><span>Strich = Herdenschnitt, rechts = besser</span></div>
+      ${block("Schwach", "fail")}${block("Mittel – einer gleicht aus", "mittel")}${block("Stark", "ok")}${block("Ohne Wert", "na")}
+      ${sperre ? "" : `<p class="paar-info">${luecke ? "Verwandtschaft nicht ganz prüfbar – bei Kuh oder Bulle fehlt ein Vorfahre." : "Nicht nah verwandt (Vater und Muttervater geprüft)."}</p>`}
+      ${alle.length > 1 ? `<div class="dlg-section-title">Alle Bullen im Tank für diese Kuh</div><div class="paar-wahl" role="group" aria-label="Bullen im Tank">${alle.map(x => `<button type="button" data-paar-wechsel="${esc(x.id)}" class="${t.wahl.includes(x) ? "" : "gesperrt"}" aria-pressed="${x === b}">${esc(x.name)}<small>${platzText(x)}</small></button>`).join("")}</div>` : ""}
+    </div>
+    <p class="dlg-hint">Kalb = Mittel aus Kuh und Bulle. Das ist der Erwartungswert, das einzelne Kalb kann abweichen. Index 100 = Herdenschnitt.</p>`;
+  dlg.querySelector(".dlg-close").addEventListener("click", () => dlg.close());
+  dlg.querySelectorAll("[data-paar-wechsel]").forEach(k => k.addEventListener("click", () => {
+    oeffnePaarung(key, k.dataset.paarWechsel);
+    dlg.querySelector(".dlg-close").focus({preventScroll: true});
+  }));
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
 }
 
 let tankZaehlung = new Map();   // Bulle → bei wie vielen Tieren 1. Wahl (aus der letzten Herdenliste)

@@ -81,6 +81,19 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       await js(() => { location.hash = "#besamung"; }); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForFunction(() => typeof tank === "function", null, { timeout: 30000 }); await warte(800);
       const imTank = await js(() => [document.getElementById("tankAnzahl").textContent, document.getElementById("tankKurz").textContent, tank().length]);
       pruef("iPhone: nach Neustart zeigt der Tank seine Bullen", imTank[0] === String(imTank[2]) && imTank[2] >= 1 && /Testbulle/.test(imTank[1]), JSON.stringify(imTank));
+      // Bullennamen antippen → Passungs-Fenster passt aufs Handy und rollt
+      const kuhDa = await js(() => {
+        // erfundene Kuhliste (20 Tiere), zwei erfundene Bullen
+        const header = ["Ohrmarke", "Stall", "Lakt", "Vater", "MV", "PTAM", "SCS", "DPR", "PTAT"];
+        const rows = Array.from({length: 20}, (_, i) => ["DE08123" + (45600 + i), String(100 + i), String(i % 4), "VaterX", "VaterY", String(400 + i * 70), String(2.7 + (i % 5) * 0.08), String(-1.5 + (i % 6) * 0.5), String(0.2 + (i % 4) * 0.4)]);
+        herde = {datei: "Test", hochgeladen: new Date().toISOString(), header, rows, mapping: {ohr: 0, stall: 1, lakt: 2, vater: 3, mv: 4, ptam: 5, scs: 6, dpr: 7, ptat: 8}};
+        const b = tank()[0]; bsSettings.tank = [b, {...b, id: "h-ZWEITER", name: "Zweiter Testbulle", werte: {ptam: 2200, scs: 3.1, dpr: -1.5, ptat: 0.2}}];
+        werteAus(); const k = document.querySelector("[data-paar-kuh]"); if (!k) return false; k.scrollIntoView({block: "center", inline: "center"}); return true; });
+      if (kuhDa){
+        await page.click("[data-paar-kuh]"); await warte(300);
+        const f = await js(() => { const d = document.getElementById("bullDialog"), r = d.getBoundingClientRect(); return {offen: d.open, breit: r.width > 250 && r.height > 200 && r.left >= 0 && r.right <= innerWidth + 1, quer: d.scrollWidth <= d.clientWidth + 1, alt: !!d.querySelector(".paar-alt"), n: d.querySelectorAll(".crit-check").length}; });
+        pruef("iPhone: Bullenname antippen → Passung mit Alternative, nichts abgeschnitten", f.offen && f.breit && f.quer && f.alt && f.n >= 1, JSON.stringify(f));
+      } else pruef("iPhone: Bullenname antippen → Passung mit Alternative, nichts abgeschnitten", false, "keine Bullenempfehlung in der Testliste");
     }
     await ctx.close();
   }
