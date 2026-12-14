@@ -390,6 +390,16 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .rec{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .rec.ho{background:var(--accent-soft);color:var(--accent)}
 .rec.bb{background:var(--indigo-soft);color:var(--indigo)}
+/* Empfehlung antippen = selbst umstellen (Holstein ↔ Fleischrasse) */
+.rec-wahl{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;background:none;border:0;padding:3px 0;margin:0;font:inherit;cursor:pointer;text-align:left}
+.rec-wahl .rec::after{content:" ⇄";opacity:.55;font-weight:400}
+.rec-wahl:hover .rec{filter:brightness(.95)}
+.rec-wahl s{font-size:12px;color:var(--ink-dim);padding-left:10px;text-decoration-thickness:1.5px}
+.rec-wahl small{font-size:11px;color:var(--ink-dim);padding-left:10px}
+/* schwebt kurz unten ein – schiebt die Liste nicht weg */
+.hl-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);color:var(--ink);font-size:14px;line-height:1.45;box-shadow:0 10px 36px rgba(0,0,0,.35)}
+@media (max-width:900px){.hl-meldung{bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media print{.hl-meldung{display:none}}
 .rec.grenz{background:var(--gold-soft);color:var(--gold)}
 .rec.nf{background:var(--chip);color:var(--ink-dim)}
 .bs-note{font-size:12.5px;color:var(--ink-dim);padding:12px 18px 10px;margin:0}
@@ -1402,7 +1412,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <summary><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
           <div id="tankListe"></div>
         </details>
-        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Bullennamen in der Herdenliste antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
       </section>
     </div>
 
@@ -1442,6 +1452,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         </details>
       </div>
       <div id="hlZahlen" class="hl-zahlen"></div>
+      <div id="hlMeldung" class="hl-meldung" role="status" hidden></div>
       <div class="hl-filter" id="hlFilter">
         <div class="seg" id="hlRec" role="group" aria-label="Empfehlung"></div>
         <div class="seg" id="hlGruppe" role="group" aria-label="Gruppe"></div>
@@ -2763,6 +2774,7 @@ function bsSettingsBereinigen(g){
   const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
                gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null,
                tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : [],   // Bullen im Tank bleiben immer
+               selbst: selbstBereinigen(g.selbst),                                              // selbst umgestellte Tiere auch
                melkendExtra: false, bullensuche: bullensucheBereinigen(g.bullensuche)};
   if (!aktuell) return neu;
   neu.melkendExtra = g.melkendExtra === true;
@@ -2775,6 +2787,10 @@ function bsSettingsBereinigen(g){
     if (g.ko && k.id in g.ko){ const v = parseFloat(g.ko[k.id]); neu.ko[k.id] = isNaN(v) ? null : v; }
   });
   return neu;
+}
+// Selbst umgestellte Tiere: {Ohrmarken-Schlüssel: "ho" | "bb"} – gilt, bis man es zurücknimmt (auch mit neuer Liste)
+function selbstBereinigen(x){
+  return Object.fromEntries(Object.entries(x && typeof x === "object" && !Array.isArray(x) ? x : {}).filter(([k, v]) => k && (v === "ho" || v === "bb")));
 }
 // Bullensuche: Kriterien + Milch-Filter (gelten auf allen Geräten)
 function bullensucheBereinigen(b){
@@ -3224,34 +3240,49 @@ function bewerteHerde(tiere){
 // die restlichen Holstein-Plätze bekommt das beste Jungvieh. Tiere mit KO
 // bekommen nie Holstein, ihr Platz geht an das nächstbeste Tier derselben Gruppe.
 // Ohne Laktations-Spalte gilt nur der Gesamt-Anteil.
+// Von Hand umgestellte Tiere (bsSettings.selbst) stehen fest und zählen zur Quote; die übrigen
+// Plätze werden neu verteilt. So bleibt der Holstein-Anteil gleich und ein anderes Tier rückt nach.
+function verteilen(tiere, mitLakt, zielGesamt, selbst){
+  const rec = new Map();
+  const vergib = (liste, anzahl) => {
+    let n = liste.filter(t => selbst[t.key] === "ho").length;
+    liste.forEach(t => {
+      if (selbst[t.key]) rec.set(t.key, selbst[t.key]);
+      else if (n < anzahl && !t.ko.length){ rec.set(t.key, "ho"); n++; }
+      else rec.set(t.key, "bb");
+    });
+    return n;
+  };
+  if (mitLakt && bsSettings.melkendExtra){
+    const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
+    const hoMelk = vergib(melk, Math.round(melk.length * bsSettings.quoteMelkend / 100));
+    vergib(jung, Math.max(0, zielGesamt - hoMelk));
+  } else vergib(tiere, zielGesamt);      // ohne Häkchen: die besten Tiere der ganzen Herde, egal ob Jungvieh oder melkend
+  return rec;
+}
 function einteilen(){
   const tiere = bewerteHerde(herdenTiere());
   const mitLakt = hatSpalte("lakt");
-  const gruppe = t => !mitLakt ? "alle" : (t.lakt >= 1 ? "melkend" : "jung");
-  tiere.forEach(t => { t.gruppe = gruppe(t); t.rec = "bb"; });
-  const vergib = (liste, anzahl) => {
-    let n = 0;
-    liste.forEach((t, i) => { t.platzGruppe = i + 1; t.nGruppe = liste.length; if (n < anzahl && !t.ko.length){ t.rec = "ho"; n++; } });
-    return n;
-  };
+  tiere.forEach(t => { t.gruppe = !mitLakt ? "alle" : (t.lakt >= 1 ? "melkend" : "jung"); });
   const zielGesamt = Math.round(tiere.length * bsSettings.quoteGesamt / 100);
-  const st = {n: tiere.length, zielGesamt, mitLakt, ko: tiere.filter(t => t.ko.length).length};
-  if (mitLakt && bsSettings.melkendExtra){
+  const da = new Set(tiere.map(t => t.key));
+  const selbst = Object.fromEntries(Object.entries(bsSettings.selbst || {}).filter(([k]) => da.has(k)));
+  const lauf = x => verteilen(tiere, mitLakt, zielGesamt, x);
+  const rec = lauf(selbst), ohne = Object.keys(selbst).length ? lauf({}) : rec;
+  tiere.forEach(t => {
+    t.rec = rec.get(t.key); t.selbst = !!selbst[t.key];
+    // Empfehlung der App: bei selbst umgestellten Tieren das, was ohne diese eine Umstellung herauskäme
+    t.empf = t.selbst ? lauf({...selbst, [t.key]: undefined}).get(t.key) : t.rec;
+    t.nachgerueckt = !t.selbst && t.rec !== ohne.get(t.key);
+  });
+  const platz = liste => liste.forEach((t, i) => { t.platzGruppe = i + 1; t.nGruppe = liste.length; });
+  const ho = liste => liste.filter(t => t.rec === "ho").length;
+  const st = {n: tiere.length, zielGesamt, mitLakt, ko: tiere.filter(t => t.ko.length).length, ho: ho(tiere), selbst: Object.keys(selbst).length};
+  if (mitLakt){
     const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
-    st.nMelk = melk.length; st.nJung = jung.length;
-    st.hoMelk = vergib(melk, Math.round(melk.length * bsSettings.quoteMelkend / 100));
-    st.hoJung = vergib(jung, Math.max(0, zielGesamt - st.hoMelk));
-    st.ho = st.hoMelk + st.hoJung;
-  } else if (mitLakt){
-    // ohne Häkchen: die besten Tiere der ganzen Herde, egal ob Jungvieh oder melkend
-    const melk = tiere.filter(t => t.gruppe === "melkend"), jung = tiere.filter(t => t.gruppe === "jung");
-    st.nMelk = melk.length; st.nJung = jung.length;
-    st.ho = vergib(tiere, zielGesamt);
-    [melk, jung].forEach(l => l.forEach((t, i) => { t.platzGruppe = i + 1; t.nGruppe = l.length; }));   // Platz trotzdem innerhalb der Gruppe zeigen
-    st.hoMelk = melk.filter(t => t.rec === "ho").length; st.hoJung = jung.filter(t => t.rec === "ho").length;
-  } else {
-    st.ho = vergib(tiere, zielGesamt);
-  }
+    st.nMelk = melk.length; st.nJung = jung.length; st.hoMelk = ho(melk); st.hoJung = ho(jung);
+    platz(melk); platz(jung);            // Platz immer innerhalb der Gruppe zeigen
+  } else platz(tiere);
   return {tiere, map: new Map(tiere.map(t => [t.key, t])), st};
 }
 const REC_TEXT = {ho: "Holstein", bb: "Fleischrasse", nf: "nicht in Liste", nz: "keine Zuchtwerte"};
@@ -3344,7 +3375,7 @@ function hlSpalten(){
     ...info("stall").map(s => ({id: "stall", titel: "Stall-Nr.", wert: t => t.info.stall, zahl: true})),
     {id: "ohr", titel: "Ohrmarke", wert: t => t.key, zeige: t => ohrAnzeige(t.key), zahl: true},
     ...info("lakt").map(s => ({id: "lakt", titel: "Lakt.", wert: t => t.lakt, zahl: true})),
-    {id: "rec", titel: "Empfehlung", wert: t => (t.rec === "ho" ? 1e6 : 0) + t.index, zahl: true},
+    {id: "rec", titel: "Empfehlung", tipp: "Antippen stellt um: Holstein ↔ Fleischrasse. Die Quote bleibt, ein anderes Tier rückt nach.", wert: t => (t.rec === "ho" ? 1e6 : 0) + t.index, zahl: true},
     {id: "index", titel: "Index", wert: t => t.index, zeige: t => `<b>${t.indexRZ}</b>`, zahl: true, tipp: "Gewichteter Gesamtwert, relativ zur eigenen Herde: 100 = Herdendurchschnitt"},
     {id: "platz", titel: "Platz", wert: t => t.platzGruppe, zeige: t => `${t.platzGruppe}<span class="bs-erkannt"> / ${t.nGruppe}</span>`, zahl: true,
      tipp: "Platz innerhalb der Gruppe (melkend bzw. Jungvieh)"},
@@ -3357,6 +3388,30 @@ function hlSpalten(){
      wert: t => t.bulle || "", zeige: t => t.bulle ? paarKnoepfe(t)
        : `<span class="bs-erkannt">${esc(t.bulleHinweis || "–")}</span>`},
   ];
+}
+// Empfehlung antippen: umstellen, nochmal antippen: zurück zur Empfehlung
+function recKnopf(t){
+  const andere = t.rec === "ho" ? "bb" : "ho";
+  const titel = t.selbst ? "Selbst gewählt – antippen: zurück zur Empfehlung" : `Antippen: doch ${REC_TEXT[andere]}`;
+  return `<button type="button" class="rec-wahl" data-hl-umstellen="${esc(t.key)}" title="${titel}" aria-label="${REC_TEXT[t.rec]}${t.selbst ? ", selbst gewählt" : ""}. ${titel}">` +
+    (t.selbst && t.empf !== t.rec ? `<s>${REC_TEXT[t.empf]}</s>` : "") + `<span class="rec ${t.rec}">${REC_TEXT[t.rec]}</span>` +
+    (t.selbst ? `<small>selbst gewählt</small>` : t.nachgerueckt ? `<small>${t.rec === "ho" ? "nachgerückt" : "dafür getauscht"}</small>` : "") + `</button>`;
+}
+let hlMeldungText = "", hlMeldungTimer = null;
+function recUmstellen(key){
+  const vor = einteilen(), t = vor.map.get(key);
+  if (!t) return;
+  const selbst = {...(bsSettings.selbst || {})};
+  if (t.selbst) delete selbst[key]; else selbst[key] = t.rec === "ho" ? "bb" : "ho";
+  bsSettings.selbst = selbst;
+  const nach = einteilen(), name = x => x.info.stall ? `Kuh ${x.info.stall}` : ohrAnzeige(x.key);
+  const andere = nach.tiere.filter(x => x.key !== key && x.rec !== vor.map.get(x.key).rec), neu = nach.map.get(key);
+  hlMeldungText = `<b>${esc(name(neu))}: ${REC_TEXT[neu.rec]}</b>${neu.selbst ? " (selbst gewählt)" : " (wie empfohlen)"}. ` +
+    (andere.length ? `Dafür jetzt ${andere.map(x => `<b>${esc(name(x))}</b> ${REC_TEXT[x.rec]}`).join(", ")}. ` : neu.rec !== t.rec ? "Kein anderes Tier konnte tauschen. " : "") +
+    `Holstein: ${nach.st.ho} von ${nach.st.n} (${pct(nach.st.ho, nach.st.n)}\u00a0%).`;
+  speichereBsSettings(); werteAus();
+  clearTimeout(hlMeldungTimer);
+  hlMeldungTimer = setTimeout(() => { hlMeldungText = ""; document.getElementById("hlMeldung").hidden = true; }, 8000);
 }
 function renderHerdenliste(){
   const box = document.getElementById("hlListe");
@@ -3371,6 +3426,9 @@ function renderHerdenliste(){
     return;
   }
   document.getElementById("hlFilter").hidden = false;
+  const meldung = document.getElementById("hlMeldung");
+  meldung.innerHTML = hlMeldungText; meldung.hidden = !hlMeldungText;
+  if (hl.rec === "selbst" && !st.selbst) hl.rec = "alle";
   const ko = koKriterien();
   const kachel = (titel, ho, von, ziel) => `<div class="hl-zahl"><span>${titel}</span><b>${ho} von ${von}</b><span>Holstein · ${pct(ho, von)} %${ziel ? ` (Ziel ${ziel} %)` : ""}</span></div>`;
   document.getElementById("hlZahlen").innerHTML =
@@ -3381,7 +3439,8 @@ function renderHerdenliste(){
 
   // Filter-Knöpfe mit Anzahl
   const seg = (name, wert, text, n) => `<button type="button" data-hl-${name}="${wert}" aria-pressed="${hl[name] === wert}">${text}${n === undefined ? "" : ` <small>${n}</small>`}</button>`;
-  document.getElementById("hlRec").innerHTML = seg("rec", "alle", "Alle", tiere.length) + seg("rec", "ho", "Holstein", st.ho) + seg("rec", "bb", "Fleischrasse", tiere.length - st.ho);
+  document.getElementById("hlRec").innerHTML = seg("rec", "alle", "Alle", tiere.length) + seg("rec", "ho", "Holstein", st.ho) + seg("rec", "bb", "Fleischrasse", tiere.length - st.ho) +
+    (st.selbst ? seg("rec", "selbst", "Selbst", st.selbst) : "");
   const gr = document.getElementById("hlGruppe");
   gr.hidden = !st.mitLakt;
   gr.innerHTML = seg("gruppe", "alle", "Alle") + seg("gruppe", "melkend", "Melkend", st.nMelk) + seg("gruppe", "jung", "Jungvieh", st.nJung);
@@ -3392,7 +3451,7 @@ function renderHerdenliste(){
     `<button type="button" class="sort" data-sort="${s.id}">${esc(s.titel)}${s.unter ? `<small>${esc(s.unter)}</small>` : ""}<span class="pfeil">${hl.sort === s.id ? (hl.ab ? "▼" : "▲") : "↕"}</span></button></th>`).join("");
 
   const q = hl.suche.trim().toLowerCase();
-  const passt = t => (hl.rec === "alle" || t.rec === hl.rec) && (hl.gruppe === "alle" || !st.mitLakt || t.gruppe === hl.gruppe) &&
+  const passt = t => (hl.rec === "alle" || (hl.rec === "selbst" ? t.selbst : t.rec === hl.rec)) && (hl.gruppe === "alle" || !st.mitLakt || t.gruppe === hl.gruppe) &&
     (!q || [t.key, ohrAnzeige(t.key), t.info.stall, t.info.vater, t.info.mv, t.name, t.bulle].some(v => String(v || "").toLowerCase().includes(q)));
   const s = spalten.find(x => x.id === hl.sort);
   const leer = v => v === null || v === undefined || v === "";
@@ -3405,7 +3464,7 @@ function renderHerdenliste(){
   });
   document.getElementById("hlAnzahl").textContent = liste.length === tiere.length ? `${tiere.length} Tiere` : `${liste.length} von ${tiere.length} Tieren`;
   document.getElementById("hlBody").innerHTML = liste.map(t => `<tr class="${t.rec}">` + spalten.map(sp => {
-    if (sp.id === "rec") return `<td><span class="rec ${t.rec}">${REC_TEXT[t.rec]}</span>${t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}</td>`;
+    if (sp.id === "rec") return `<td>${recKnopf(t)}${t.ko.length ? `<span class="hl-ko">KO: ${esc(koText(t))}</span>` : ""}</td>`;
     const v = sp.zeige ? sp.zeige(t) : esc(sp.wert(t) ?? "");
     const koZelle = sp.krit && istKo(t, sp.krit);
     return `<td class="${sp.zahl ? "num krit" : ""}${sp.cls ? " " + sp.cls : ""}${koZelle ? " hl-ko-zelle" : ""}">${v === "" ? "–" : v}</td>`;
@@ -3416,6 +3475,11 @@ function renderHerdenliste(){
   box.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.hlUmstellen){
+      const key = b.dataset.hlUmstellen; recUmstellen(key);
+      const neu = [...box.querySelectorAll("[data-hl-umstellen]")].find(x => x.dataset.hlUmstellen === key); if (neu) neu.focus({preventScroll: true});
+      return;
+    }
     if (b.dataset.paarKuh){ oeffnePaarung(b.dataset.paarKuh, b.dataset.paarBulle); return; }
     if (b.dataset.sort){ hl.ab = hl.sort === b.dataset.sort ? !hl.ab : !["stall", "ohr", "vater", "mv", "geburt", "bulle", "platz", "scs"].includes(b.dataset.sort); hl.sort = b.dataset.sort; }
     else if (b.dataset.hlRec) hl.rec = b.dataset.hlRec;

@@ -431,6 +431,38 @@
     suche.value = ""; suche.dispatchEvent(new Event("input"));
     document.querySelector('[data-sort="index"]').click();
     pruef("Startseite: Zahl der Tiere statt Netrind", /20 Tiere · Zuchtwerte vom/.test(document.getElementById("homeHerde").textContent), document.getElementById("homeHerde").textContent);
+    // Empfehlung antippen = selbst umstellen, Quote bleibt (14.12.)
+    {
+      const zl = k => zeilenHL().find(z => z.innerText.includes(k.slice(-5))), kn = k => zl(k).querySelector("[data-hl-umstellen]");
+      const alle = () => einteilen().tiere.filter(t => t.rec === "ho").map(t => t.key).sort().join(), vorher = alle();
+      const K = "0812345679";
+      kn(K).click();
+      let e2 = einteilen(), hoch = e2.tiere.filter(t => t.nachgerueckt);
+      pruef("Holstein antippen → Fleischrasse, Holstein durchgestrichen", kn(K).querySelector("s")?.innerText === "Holstein" && kn(K).querySelector(".rec.bb")?.innerText.startsWith("Fleischrasse") && /selbst gewählt/.test(kn(K).innerText) && zl(K).classList.contains("bb"), kn(K).innerText);
+      pruef("Quote bleibt: 8 von 20, genau die nächstbeste Kuh (76) rückt nach", e2.st.ho === 8 && e2.st.hoMelk === 3 && hoch.length === 1 && hoch[0].key === "0812345676" && hoch[0].rec === "ho" && /nachgerückt/.test(kn("0812345676").innerText), JSON.stringify([e2.st, hoch.map(t => t.key)]));
+      const ml = document.getElementById("hlMeldung");
+      pruef("Meldung sagt, wer dafür Holstein bekommt", !ml.hidden && /Fleischrasse/.test(ml.innerText) && /Dafür jetzt .*Holstein/.test(ml.innerText) && /8 von 20 \(40\s%\)/.test(ml.innerText) && getComputedStyle(ml).position === "fixed", ml.innerText);
+      pruef("Umgestellte Kuh: keine Bullenempfehlung mehr", !zl(K).querySelector("[data-paar-kuh]") && /selbst wählen/.test(zl(K).innerText));
+      pruef("Umstellung ist gespeichert (übersteht Neustart)", ladeBsSettings().selbst[K] === "bb" && herde.einstellungen.selbst[K] === "bb");
+      kn("0812345676").click();
+      e2 = einteilen();
+      pruef("Auch die nachgerückte Kuh umstellbar: Holstein durchgestrichen, wieder rückt eine nach", e2.st.ho === 8 && e2.st.hoMelk === 3 && kn("0812345676").querySelector("s")?.innerText === "Holstein" && e2.map.get("0812345675").rec === "ho", JSON.stringify(e2.st));
+      document.querySelector('[data-hl-rec="selbst"]').click();
+      pruef("Filter „Selbst“: 2 Tiere", zeilenHL().length === 2);
+      kn("0812345676").click(); kn(K).click();
+      pruef("Nochmal antippen: alles wie empfohlen, Filter springt auf Alle", alle() === vorher && !Object.keys(bsSettings.selbst).length && hl.rec === "alle" && zeilenHL().length === 20 && !document.querySelector('[data-hl-rec="selbst"]') && /wie empfohlen/.test(ml.innerText), ml.innerText);
+      // andersrum: Fleischrasse → Holstein, dafür fällt die schwächste Holstein-Kuh der Gruppe raus
+      kn("0812345670").click(); e2 = einteilen();
+      pruef("Fleischrasse antippen → Holstein, dafür wird Kuh 77 Fleischrasse, Quote bleibt", e2.st.ho === 8 && e2.st.hoMelk === 3 && e2.map.get("0812345670").rec === "ho" && e2.map.get("0812345677").rec === "bb" && kn("0812345670").querySelector("s")?.innerText === "Fleischrasse" && /dafür getauscht/.test(kn("0812345677").innerText), JSON.stringify(e2.st));
+      kn("0812345670").click();
+      // ohne das Häkchen „melkend extra“ gilt dasselbe für die ganze Herde
+      const mx = bsSettings.melkendExtra; bsSettings.melkendExtra = false;
+      const best = einteilen().tiere.find(t => t.rec === "ho"); bsSettings.selbst = {[best.key]: "bb", "9999999999": "ho"}; e2 = einteilen();
+      pruef("Ohne „melkend extra“: Quote bleibt auch; Tiere, die nicht mehr in der Liste sind, zählen nicht", e2.st.ho === 8 && e2.st.selbst === 1 && e2.map.get(best.key).empf === "ho" && bsSettings.selbst["9999999999"] === "ho");
+      bsSettings.selbst = {}; bsSettings.melkendExtra = mx;
+      pruef("Umstellungen werden beim Laden geprüft", JSON.stringify(selbstBereinigen({a: "ho", b: "quatsch", c: "bb"})) === '{"a":"ho","c":"bb"}' && JSON.stringify(selbstBereinigen(null)) === "{}");
+      hlMeldungText = ""; speichereBsSettings(); werteAus(); ein = einteilen();
+    }
     // Herdenliste: letzte Spalte „Bullenempfehlung“ statt „Gruppe“
     const kopf = () => [...document.querySelectorAll("#hlKopf th")].map(th => th.innerText.replace(/[▼▲↕]/g, "").trim());
     const spalte = name => kopf().findIndex(k => k.startsWith(name));
@@ -660,6 +692,7 @@
     ein = einteilen();
     pruef("KO-Grenze leeren: Tier mit PTAT unter 0 bekommt jetzt Holstein", bsSettings.ko.ptat === null && ein.map.get("0812345689").rec === "ho" && ein.st.ko === 0, JSON.stringify(bsSettings.ko));
     ko.value = "0"; ko.dispatchEvent(new Event("change"));
+    recUmstellen("0812345679");   // Umstellung muss auch auf dem anderen Gerät ankommen
     await warte(1800);   // Sicherung im Hof-Speicher läuft kurz verzögert
     const fern = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth});
     const fernKlar = await hsEntschluesseln(fern.daten);
@@ -673,6 +706,8 @@
     herde.hochgeladen = new Date(Date.now() - 60000).toISOString(); herde.einstellungen = {stand: new Date(0).toISOString()}; speichereHerde();
     await hsAbgleichen();
     pruef("Anderes Gerät übernimmt die Bullen im Tank", tank().length === 3 && /Halbbruder/.test(document.getElementById("tankListe").innerText), JSON.stringify(tank().map(b => b.name)));
+    pruef("Anderes Gerät übernimmt selbst umgestellte Tiere", bsSettings.selbst["0812345679"] === "bb" && einteilen().map.get("0812345679").rec === "bb", JSON.stringify(bsSettings.selbst));
+    recUmstellen("0812345679"); hlMeldungText = "";
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
     pruef("Anderes Gerät übernimmt Bullensuche-Kriterien + Milch-Filter + Häkchen", state.criteria[0].de.value === 145 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 145 &&
       /1\.500 lbs/.test(document.getElementById("milchBtn").textContent) && bsSettings.melkendExtra === true && document.getElementById("melkendExtra").checked, JSON.stringify(state.criteria[0]));

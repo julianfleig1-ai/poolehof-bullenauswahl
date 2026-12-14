@@ -82,6 +82,8 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       const imTank = await js(() => [document.getElementById("tankAnzahl").textContent, document.getElementById("tankKurz").textContent, tank().length]);
       pruef("iPhone: nach Neustart zeigt der Tank seine Bullen", imTank[0] === String(imTank[2]) && imTank[2] >= 1 && /Testbulle/.test(imTank[1]), JSON.stringify(imTank));
       // Bullennamen antippen → Passungs-Fenster passt aufs Handy und rollt
+      // erst den Abgleich nach dem Neustart abwarten – sonst kann er die Testliste mitten im Antippen ersetzen
+      await page.waitForFunction(() => /^(ok|fehler|getrennt)$/.test(hsStatus.zustand), null, { timeout: 30000 }).catch(() => {}); await warte(300);
       const kuhDa = await js(() => {
         // erfundene Kuhliste (20 Tiere), zwei erfundene Bullen
         const header = ["Ohrmarke", "Stall", "Lakt", "Vater", "MV", "PTAM", "SCS", "DPR", "PTAT"];
@@ -93,6 +95,11 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
         await page.click("[data-paar-kuh]"); await warte(300);
         const f = await js(() => { const d = document.getElementById("bullDialog"), r = d.getBoundingClientRect(); return {offen: d.open, breit: r.width > 250 && r.height > 200 && r.left >= 0 && r.right <= innerWidth + 1, quer: d.scrollWidth <= d.clientWidth + 1, alt: !!d.querySelector(".paar-alt"), n: d.querySelectorAll(".crit-check").length}; });
         pruef("iPhone: Bullenname antippen → Passung mit Alternative, nichts abgeschnitten", f.offen && f.breit && f.quer && f.alt && f.n >= 1, JSON.stringify(f));
+        await js(() => { document.getElementById("bullDialog").close(); document.querySelector("[data-hl-umstellen]").scrollIntoView({block: "center", inline: "center"}); });
+        const hoVor = await js(() => einteilen().st.ho);
+        await page.click("[data-hl-umstellen]"); await warte(300);
+        const u = await js(() => { const k = document.querySelector("[data-hl-umstellen]"); return {ho: einteilen().st.ho, strich: !!k.querySelector("s"), text: k.innerText, gespeichert: Object.keys(ladeBsSettings().selbst).length, breit: document.documentElement.scrollWidth <= innerWidth + 1}; });
+        pruef("iPhone: Holstein antippen → umgestellt, Quote bleibt, gespeichert", u.ho === hoVor && u.strich && /selbst gewählt/.test(u.text) && u.gespeichert === 1 && u.breit, JSON.stringify(u));
       } else pruef("iPhone: Bullenname antippen → Passung mit Alternative, nichts abgeschnitten", false, "keine Bullenempfehlung in der Testliste");
     }
     await ctx.close();
