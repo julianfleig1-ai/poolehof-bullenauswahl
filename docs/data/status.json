@@ -1,29 +1,29 @@
 {
-  "lauf": "2026-12-13T22:30:01+00:00",
-  "datum": "2026-12-13",
+  "lauf": "2026-12-14T23:55:51+00:00",
+  "datum": "2026-12-14",
   "quellen": {
     "WWS": {
       "ok": true,
       "meldung": "68 Bullen, 100% mit Gesamtzuchtwert (+28 vom letzten Abruf, Kategorie gerade nicht gelistet)",
       "anzahl": 96,
-      "vorher": 97,
-      "stand": "2026-12-13",
-      "mit_strichlaenge": 68
+      "vorher": 96,
+      "stand": "2026-12-14",
+      "mit_strichlaenge": 96
     },
     "Prismagen": {
       "ok": true,
       "meldung": "105 Bullen, 100% mit Gesamtzuchtwert",
       "anzahl": 105,
-      "vorher": 119,
-      "stand": "2026-12-13",
-      "mit_strichlaenge": 71
+      "vorher": 105,
+      "stand": "2026-12-14",
+      "mit_strichlaenge": 105
     },
     "Semex": {
       "ok": true,
       "meldung": "54 Bullen, 100% mit Gesamtzuchtwert",
       "anzahl": 54,
       "vorher": 54,
-      "stand": "2026-12-13",
+      "stand": "2026-12-15",
       "mit_strichlaenge": 47
     },
     "RBW": {
@@ -31,15 +31,15 @@
       "meldung": "128 Bullen, 100% mit Gesamtzuchtwert",
       "anzahl": 128,
       "vorher": 128,
-      "stand": "2026-12-13",
+      "stand": "2026-12-15",
       "mit_strichlaenge": 128
     },
     "CRI": {
       "ok": true,
       "meldung": "105 Bullen, 100% mit Gesamtzuchtwert",
       "anzahl": 105,
-      "vorher": 110,
-      "stand": "2026-12-13",
+      "vorher": 105,
+      "stand": "2026-12-15",
       "mit_strichlaenge": 105
     }
   },
