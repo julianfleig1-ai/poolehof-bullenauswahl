@@ -1083,5 +1083,140 @@
     let fehler = ""; try { await fbPasswortAendern("Test-Traktor-Wiese-17"); } catch(e) { fehler = e.message; }
     pruef("Passwort ändern in der App: klare Meldung, nichts kaputt", /Claude/.test(fehler) && hsZugang && fbStatus.zustand === "ok", fehler);
   });
+  await schritt("Mitarbeiter-Zugänge", async () => {
+    // Nur Testdaten/Test-Passwörter für den Nachbau. Konten-Dienst = echter Worker-Code (D1 im Speicher)
+    await fetch("http://127.0.0.1:8782/__zuruecksetzen");
+    const bis = async (bed, n = 100) => { for (let i = 0; i < n && !bed(); i++) await warte(150); return bed(); };
+    // ausgeblendet wegen fehlender Rechte (Element selbst oder ein „nur-…“-Rahmen drumherum)
+    const weg = el => { if (!el) return true; for (let x = el; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).display === "none" && (x === el || /\bnur-/.test(x.className))) return true; return false; };
+    const fertig = () => hsZugang && fbStatus.zustand === "ok" && !fbSyncLaeuft;
+    const anmelden = async (name, pw) => {
+      hsAbmelden(); await warte(100);
+      navigiere("einstellungen"); renderEinstellungen();
+      document.getElementById("einstName").value = name; document.getElementById("einstPasswort").value = pw;
+      document.getElementById("einstForm").requestSubmit();
+      await bis(() => hsZugang && hsZugang.konto && fertig());
+      await warte(300);
+    };
+    // 1) Einrichten (Gerät mit Hof-Passwort)
+    if (!hsZugang || hsZugang.konto) { hsAbmelden(); await hsAnmelden("test-4711"); }
+    await bis(fertig);
+    navigiere("einstellungen"); teamEingerichtet = null; renderEinstellungen();
+    await bis(() => document.getElementById("teamEinrichten"));
+    pruef("Admin-Karte zeigt „Mitarbeiter-Zugänge einrichten“", !document.getElementById("einstTeamKarte").hidden && !!document.getElementById("teamEinrichten"));
+    const reVorher = fbDaten.rechnungen.length, bruttoVorher = fbDaten.rechnungen.map(r => r.Brutto).join("|");
+    pruef("Vorher: Rechnungen im Feldbuch (Klartext)", reVorher > 0 && fbDaten.rechnungen.every(r => !r._box), reVorher);
+    let fehler = ""; try { await teamEinrichten("Julian Test", "kurz"); } catch(e) { fehler = e.message; }
+    pruef("Einrichten: zu kurzes Passwort abgelehnt", /kurz/i.test(fehler) && !hsZugang.konto, fehler);
+    await teamEinrichten("Julian Test", "Traktor-Wiese-Kalb-42");
+    await bis(fertig);
+    pruef("Eingerichtet: mit eigenem Admin-Zugang angemeldet", hsZugang.konto && hsZugang.nutzer.name === "Julian Test" && darf("verwalten") && hsZugang.rechnung.priv, JSON.stringify(hsZugang.nutzer));
+    const roh = await hsAnfrage({aktion: "laden", fach: "feldbuch"});
+    const klar = await hsEntschluesseln(roh.daten);
+    pruef("Im Speicher sind alle Rechnungen zusätzlich verschlüsselt", klar.rechnungen.length === reVorher && klar.rechnungen.every(r => r._box && r["Rechnungs-Nr."] && r.Firma && r.Brutto === undefined && !r.Positionen), JSON.stringify(klar.rechnungen[0]).slice(0, 200));
+    pruef("Admin sieht die Rechnungen weiter wie vorher", fbDaten.rechnungen.every(r => !r._box) && fbDaten.rechnungen.map(r => r.Brutto).join("|") === bruttoVorher);
+    pruef("Einstellungen: „Angemeldet als …“", /Angemeldet als\s*Julian Test/.test(document.getElementById("einstZugang").innerText), document.getElementById("einstZugang").innerText);
+    // 2) Mitarbeiter anlegen über das Formular
+    await bis(() => document.getElementById("teamNeu"));
+    pruef("Mitarbeiter-Liste zeigt den Admin", /Julian Test/.test(document.getElementById("einstTeam").innerText));
+    const neuAnlegen = async (name, rolle, pw, akte = {}) => {
+      document.getElementById("teamNeu").click(); await warte(50);
+      const f = document.getElementById("teamForm").elements;
+      f.name.value = name; f.rolle.value = rolle; f.pw.value = pw;
+      Object.entries(akte).forEach(([k, v]) => { if (f[k].type === "checkbox") f[k].checked = v; else f[k].value = v; });
+      f.name.dispatchEvent(new Event("input", {bubbles: true}));
+      const hinweise = document.getElementById("teamHinweise").innerText;
+      document.getElementById("teamForm").requestSubmit();
+      await bis(() => teamDaten && teamDaten.nutzer.some(n => n.name === name) && document.getElementById("teamNeu"));
+      return hinweise;
+    };
+    const h = await neuAnlegen("Erna Test", "erntehelfer", "Hafer-Ente-Brot-31", {anstellung: "minijob", wochenstunden: "10", lohn: "14", urlaub: "10", arbeitstage: "5"});
+    pruef("Hinweise: Minijob-Grenze überschritten, Urlaub zu wenig", /über der Minijob-Grenze von 603/.test(h) && /weniger als gesetzlich/.test(h) && /mindestens 20 Tage/.test(h), h);
+    pruef("Nach dem Speichern: Passwort zum Weitersagen angezeigt", /Hafer-Ente-Brot-31/.test(document.getElementById("einstTeam").innerText));
+    const erna = teamDaten.nutzer.find(n => n.name === "Erna Test");
+    pruef("Zeiterfassungs-Angaben verschlüsselt gespeichert und wieder lesbar", erna.akteKlar.anstellung === "minijob" && erna.akteKlar.lohn === "14" && !/minijob/.test(erna.akte), erna.akte.slice(0, 80));
+    await neuAnlegen("Felix Feld", "feldmanager", "Rose-Turm-Kohl-55");
+    await neuAnlegen("Berta Leitung", "betriebsleiter", "Igel-Hase-Reh-23");
+    document.getElementById("teamNeu").click(); await warte(50);
+    document.getElementById("teamForm").elements.name.value = "Ohne Passwort";
+    document.getElementById("teamForm").requestSubmit(); await warte(300);
+    pruef("Neuer Mitarbeiter ohne Passwort: klare Meldung", /Passwort vergeben/.test(document.getElementById("teamFormMeldung").textContent));
+    document.getElementById("teamPwVorschlag").click();
+    const vorschlag = document.getElementById("teamForm").elements.pw.value;
+    pruef("Passwort-Vorschlag ist stark genug", fbPwBewertung(vorschlag).ok && /^[A-Za-z]+-[A-Za-z]+-[A-Za-z]+-\d\d$/.test(vorschlag), vorschlag);
+    document.getElementById("teamAbbruch").click();
+    // 3) Ansicht testen
+    const rolle = id => teamDaten.rollen.find(r => r.id === id);
+    ansichtSetzen(rolle("feldmanager"));
+    pruef("Ansicht Feldmanager: Balken, Zucht nur ansehen, Rechnung erstellen ja, alte Rechnungen nein",
+      !document.getElementById("ansichtBanner").hidden && !darf("zucht") && darf("reErstellen") && weg(document.getElementById("fbReListe")) && !weg($fb("fbTabRechnung")) && weg(document.querySelector(".tank-neu")));
+    pruef("Ansicht: Admin-Karte ausgeblendet", document.getElementById("einstTeamKarte").hidden);
+    ansichtSetzen(rolle("erntehelfer"));
+    pruef("Ansicht Erntehelfer: kein Rechnungs- und Stammdaten-Reiter, Eintragen ja", weg($fb("fbTabRechnung")) && weg($fb("fbTabStamm")) && !weg($fb("fbTabEintragen")));
+    document.getElementById("ansichtZurueck").click(); await warte(100);
+    pruef("Zurück zur eigenen Ansicht", document.getElementById("ansichtBanner").hidden && darf("verwalten") && !weg($fb("fbReListe")));
+    // 4) Erntehelfer
+    const zahlVorher = fbArbeiten().length, fremd = fbArbeiten().find(a => !a.Rechnung);
+    await anmelden("Erna Test", "Hafer-Ente-Brot-31");
+    pruef("Erntehelfer angemeldet: eintragen, nur ansehen, keine Rechnungen", hsZugang.konto && hsZugang.rechte.feld === "eintragen" && !darf("zucht") && !hsZugang.rechnung.priv, JSON.stringify(hsZugang.rechte));
+    pruef("Erntehelfer: Feldbuch geladen, Rechnungen nur verschlossen", fbArbeiten().length === zahlVorher && fbDaten.rechnungen.length === reVorher && fbDaten.rechnungen.every(r => r._box));
+    pruef("Erntehelfer: auf dem Gerät kein Rechnungsbetrag", !/"Brutto"/.test(localStorage.getItem("poolehof-feldbuch-daten-v2") || ""));
+    pruef("Erntehelfer: Reiter Rechnung/Stammdaten weg, Admin-Karte weg, Technik weg",
+      weg($fb("fbTabRechnung")) && weg($fb("fbTabStamm")) && document.getElementById("einstTeamKarte").hidden && weg(document.getElementById("einstSicherung")));
+    const ok = await fbAendern({typ: "neu", eintrag: {ID: "ERNA-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Mähen", Menge: "2", Einheit: "ha", "Erfasst von": "Erna Test"}});
+    pruef("Erntehelfer: Feldarbeit eintragen geht", ok && fbArbeiten().some(a => a.ID === "ERNA-1"), fbStatus.text);
+    pruef("Erntehelfer: eigenen Eintrag korrigieren ja, fremden nein", fbDarfOp({typ: "aendern", id: "ERNA-1"}) && !fbDarfOp({typ: "aendern", id: fremd.ID}));
+    window.__alerts = [];
+    const nein = await fbAendern({typ: "loeschen", id: fremd.ID});
+    pruef("Erntehelfer: fremden Eintrag löschen abgelehnt", nein === false && fbArbeiten().some(a => a.ID === fremd.ID) && window.__alerts.length === 1);
+    fbBearbeiten(fremd.ID);
+    pruef("Fremder Eintrag öffnet nur zum Ansehen", /ansehen/.test(document.getElementById("fbDialogTitel").textContent) && document.querySelector("#fbDialog input").disabled);
+    $fb("fbDialog").close();
+    fehler = ""; try { await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "x", menge: 1, preis: 1}]}); } catch(e) { fehler = e.message; }
+    pruef("Erntehelfer: Rechnung erstellen abgelehnt", /darf deine Rolle nicht/.test(fehler), fehler);
+    const g = await ghAnfrage({aktion: "speichern", fach: "herde", daten: {x: 1}});
+    pruef("Erntehelfer: Kuhliste schreiben – Konten-Dienst lehnt ab", g.keinRecht && !g.ok, JSON.stringify(g));
+    pruef("Erntehelfer: Anleitungen nur lesen", anlAngemeldet() && !anlKannBearbeiten());
+    window.__alerts = []; const selbstVorher = JSON.stringify(bsSettings.selbst || {});
+    if (herde){ const k = [...einteilen().map.keys()][0]; recUmstellen(k); }
+    pruef("Erntehelfer: Holstein/Fleischrasse umstellen abgelehnt", JSON.stringify(bsSettings.selbst || {}) === selbstVorher && (!herde || window.__alerts.length === 1));
+    const ernaToken = hsZugang.gh;
+    // 5) Feldmanager: Rechnung erstellen, aber alte nicht sehen
+    await anmelden("Felix Feld", "Rose-Turm-Kohl-55");
+    const erg = await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "Kalb Testverkauf", menge: 1, preis: 300, mwst: 7}]});
+    pruef("Feldmanager: Rechnung erstellt (für PDF vollständig da)", erg && erg.nr && erg.brutto === 321, JSON.stringify(erg).slice(0, 200));
+    pruef("Feldmanager: neue Rechnung danach verschlossen, nichts lesbar auf dem Gerät",
+      fbDaten.rechnungen.length === reVorher + 1 && fbDaten.rechnungen.every(r => r._box) && !/Kalb Testverkauf/.test(localStorage.getItem("poolehof-feldbuch-daten-v2") || ""));
+    const nummern = fbDaten.rechnungen.filter(r => r.Firma === "Testhof").map(r => r["Rechnungs-Nr."]);
+    pruef("Feldmanager: Nummer fortlaufend, nicht doppelt", new Set(nummern).size === nummern.length && nummern.includes(erg.nr));
+    window.__alerts = []; fbGespeicherteRechnungZeigen(erg.nr, "Testhof");
+    pruef("Feldmanager: gespeicherte Rechnung öffnen abgelehnt", /ansehen darf deine Rolle nicht/.test(window.__alerts.join()), window.__alerts.join());
+    fehler = ""; try { await fbSofort({typ: "storno", nr: erg.nr, firma: "Testhof"}); } catch(e) { fehler = e.message; }
+    pruef("Feldmanager: Storno abgelehnt", /darf deine Rolle nicht/.test(fehler), fehler);
+    // 6) Betriebsleiter: sieht alle Rechnungen, keine Technik, keine Verwaltung
+    await anmelden("Berta Leitung", "Igel-Hase-Reh-23");
+    const neuR = fbDaten.rechnungen.find(r => r["Rechnungs-Nr."] === erg.nr && r.Firma === "Testhof");
+    pruef("Betriebsleiter: sieht alle Rechnungen inkl. der neuen", fbDaten.rechnungen.every(r => !r._box) && neuR && neuR.Brutto === 321 && /Kalb/.test(JSON.stringify(neuR.Positionen)), JSON.stringify(neuR || {}).slice(0, 150));
+    pruef("Betriebsleiter: keine Technik, keine Mitarbeiter-Verwaltung", !darf("technik") && !darf("verwalten") && weg(document.getElementById("einstSicherung")) && document.getElementById("einstTeamKarte").hidden
+      && weg(document.querySelector("#viewEinstellungen .nur-technik")));
+    await fbSofort({typ: "bezahlt", nr: erg.nr, firma: "Testhof", datum: fbHeuteIso()});
+    pruef("Betriebsleiter: Rechnung als bezahlt markieren", fbDaten.rechnungen.find(r => r["Rechnungs-Nr."] === erg.nr).Bezahlt === fbHeuteIso());
+    // 7) Admin schaltet Erntehelfer ab → sofort raus
+    await anmelden("Julian Test", "Traktor-Wiese-Kalb-42");
+    await bis(() => teamDaten);
+    const e2 = teamDaten.nutzer.find(n => n.name === "Erna Test");
+    const ab = await kontoAbruf("/verwaltung/nutzer", {methode: "POST", token: hsZugang.gh, daten: {id: e2.id, name: e2.name, rolle: e2.rolle, aktiv: false}});
+    const ich = await kontoAbruf("/ich", {token: ernaToken});
+    pruef("Abgeschalteter Erntehelfer ist sofort abgemeldet", ab.j.ok && ich.status === 401);
+    // 8) Gerät mit Hof-Passwort bekommt die Rechnungs-Schlüssel
+    hsAbmelden(); await hsAnmelden("test-4711");
+    await bis(() => fertig() && hsZugang.rechnung && fbDaten && fbDaten.rechnungen.every(r => !r._box));
+    pruef("Hof-Passwort: Rechnungen weiter lesbar (Schlüssel vom Konten-Dienst)", !hsZugang.konto && fbDaten.rechnungen.length === reVorher + 1 && fbDaten.rechnungen.every(r => !r._box));
+    navigiere("einstellungen"); teamEingerichtet = null; renderEinstellungen();
+    await bis(() => document.getElementById("teamWechsel"));
+    pruef("Hof-Passwort nach Einrichtung: Hinweis „Zu meinem Zugang wechseln“", !!document.getElementById("teamWechsel"));
+    fehler = ""; try { await hsAnmelden("falsch", "Felix Feld"); } catch(e) { fehler = e.message; }
+    pruef("Falsches Passwort mit Namen → klare Meldung", /falsch/.test(fehler) && !hsZugang.konto, fehler);
+  });
   return erg;
 })()

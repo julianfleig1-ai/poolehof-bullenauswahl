@@ -67,6 +67,7 @@ http.createServer((req, res) => {
     if (zustand.stoerung > 0) { zustand.stoerung--; return json(503, { message: "Service Unavailable" }); }
     if (zustand.weg || req.headers.authorization !== "Bearer " + TOKEN) return json(401, { message: "Bad credentials" });
     if (zustand.sperre) return json(403, { message: "API rate limit exceeded" });
+    if (url.pathname === "/repos/test/daten" && req.method === "GET") return json(200, { full_name: "test/daten", private: true, permissions: { admin: false, push: true, pull: true } });
     const a = /^\/repos\/test\/anleitungen\/contents\/(.+)$/.exec(url.pathname);
     if (a) {
       if (anlVerboten) return json(404, { message: "Not Found" });

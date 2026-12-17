@@ -947,6 +947,32 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
   body{background:#fff}
   .panel{box-shadow:none;border:none}
 }
+/* Persönliche Zugänge: was eine Rolle nicht darf, wird ausgeblendet */
+body:not(.darf-zucht) .nur-zucht, body:not(.darf-feld) .nur-feld, body:not(.darf-feldneu) .nur-feldneu,
+body:not(.darf-re-erstellen) .nur-re-erstellen, body:not(.darf-re-ansehen) .nur-re-ansehen, body:not(.darf-rechnung) .nur-rechnung,
+body:not(.darf-auswahl) .nur-auswahl, body:not(.darf-technik) .nur-technik, body:not(.darf-zucht) .tank-aktion{display:none !important}
+body:not(.darf-zucht) #bsEinstellungen .bs-settings-grid{pointer-events:none;opacity:.6}
+body:not(.darf-zucht) .rec-wahl{cursor:default}
+.ansicht-banner{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--indigo);color:#fff;padding:8px 14px;font-size:14px}
+.ansicht-banner[hidden]{display:none}
+.ansicht-banner .btn{background:#fff;color:var(--indigo);border-color:#fff}
+.team-tabelle td, .team-rechte td{vertical-align:middle}
+.team-tabelle .team-aus td{opacity:.55}
+.team-name{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;cursor:pointer;text-align:left}
+.team-rechte select, .team-rechte .team-rollenname{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);max-width:150px}
+.team-rechte td.mitte{text-align:center}
+.team-rechte input[type=checkbox], .team-aktiv input{width:18px;height:18px}
+.team-form{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.team-form h3, .team-form h4{margin:0}
+.team-unter{margin-top:6px !important;font-size:14px;color:var(--ink-dim)}
+.team-aktiv{justify-content:flex-end}
+.team-aktiv span{display:flex;gap:8px;align-items:center;font-weight:600}
+#teamAnsicht{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--ink)}
+.team-hinweise{margin:0;padding-left:18px;font-size:13px;color:var(--ink-dim)}
+.team-hinweise .warn{color:var(--warn);font-weight:600}
+.einst-pw{margin-top:10px}
+.einst-pw summary{list-style:none;display:inline-flex}
+.einst-pw summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -962,6 +988,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
 </nav>
 
 <main class="appmain">
+<div class="ansicht-banner" id="ansichtBanner" role="status" hidden><span>👁 Ansicht wie <b></b> – so sieht diese Rolle die App.</span> <button class="btn small" type="button" id="ansichtZurueck">Zurück zu meiner Ansicht</button></div>
 <div class="app-zurueck-leiste" id="appZurueckLeiste" hidden><button class="btn app-zurueck" type="button" id="appZurueck">← Zurück</button></div>
 <!-- ===================== Startseite ===================== -->
 <section id="viewStart" class="view" hidden>
@@ -1029,12 +1056,12 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <div id="fbVerbindung"></div>
 
     <nav class="tabs fb-tabs" role="tablist" aria-label="Feldbuch">
-      <button class="tab" role="tab" data-fbtab="eintragen" id="fbTabEintragen"><span class="tab-icon">🎤</span><span><b>Eintragen</b><small>per Sprache oder Text</small></span></button>
+      <button class="tab nur-feldneu" role="tab" data-fbtab="eintragen" id="fbTabEintragen"><span class="tab-icon">🎤</span><span><b>Eintragen</b><small>per Sprache oder Text</small></span></button>
       <button class="tab" role="tab" data-fbtab="liste" id="fbTabListe"><span class="tab-icon">📋</span><span><b>Liste</b><small>alle Feldarbeiten</small></span></button>
-      <button class="tab" role="tab" data-fbtab="rechnung" id="fbTabRechnung"><span class="tab-icon">🧾</span><span><b>Rechnung</b><small>per Klick erstellen</small></span></button>
+      <button class="tab nur-rechnung" role="tab" data-fbtab="rechnung" id="fbTabRechnung"><span class="tab-icon">🧾</span><span><b>Rechnung</b><small>per Klick erstellen</small></span></button>
       <button class="tab" role="tab" data-fbtab="auswertung" id="fbTabAuswertung"><span class="tab-icon">📊</span><span><b>Auswertung</b><small>z. B. ha Mais gesät</small></span></button>
       <button class="tab" role="tab" data-fbtab="doku" id="fbTabDoku"><span class="tab-icon">📋</span><span><b>Doku</b><small>Pflanzenschutz, Düngung</small></span></button>
-      <button class="tab" role="tab" data-fbtab="stamm" id="fbTabStamm"><span class="tab-icon">🏠</span><span><b>Stammdaten</b><small>Firmen, Mandanten, Sicherung</small></span></button>
+      <button class="tab nur-feld" role="tab" data-fbtab="stamm" id="fbTabStamm"><span class="tab-icon">🏠</span><span><b>Stammdaten</b><small>Firmen, Mandanten, Sicherung</small></span></button>
     </nav>
 
     <!-- Eintragen -->
@@ -1085,7 +1112,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
       <div class="fb-liste-kopf">
         <span id="fbListeInfo" class="fb-liste-info"></span>
         <span class="fb-liste-knoepfe">
-          <button class="btn" type="button" id="fbAuswahlKnopf">☑ Auswählen</button>
+          <button class="btn nur-auswahl" type="button" id="fbAuswahlKnopf">☑ Auswählen</button>
         </span>
       </div>
       <div id="fbAuswahlLeiste" class="fb-auswahl-leiste" hidden></div>
@@ -1097,12 +1124,12 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <!-- Rechnung -->
     <section id="fbRechnung" class="panel fb-card" hidden>
       <button class="btn fb-re-zurueck" type="button" id="fbReZurueck" hidden>← Zurück zur Liste (Auswahl bleibt erhalten)</button>
-      <div id="fbTestphase"></div>
-      <div class="fb-re-modus" role="tablist" aria-label="Art der Rechnung">
+      <div id="fbTestphase" class="nur-technik"></div>
+      <div class="fb-re-modus nur-re-erstellen" role="tablist" aria-label="Art der Rechnung">
         <button type="button" class="btn" data-remodus="feld" role="tab">🚜 Aus Feldarbeiten</button>
         <button type="button" class="btn" data-remodus="frei" role="tab">📝 Freie Rechnung<small>Tierverkauf, Lohnarbeit, Sonstiges</small></button>
       </div>
-      <div id="fbReFrei" hidden>
+      <div id="fbReFrei" class="nur-re-erstellen" hidden>
         <h2>Freie Rechnung</h2>
         <p class="bs-help">Für alles, was nicht aus dem Feldbuch kommt. Positionen frei eintippen oder aus der Artikelliste wählen – dann füllen sich Einheit, Preis und MwSt von selbst (Artikel pflegen: Stammdaten → Artikel &amp; Preise).</p>
         <div class="fb-form fb-re-kopf">
@@ -1119,7 +1146,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
           <span class="bs-erkannt" id="fbFrInfo"></span>
         </div>
       </div>
-      <div id="fbReFeld">
+      <div id="fbReFeld" class="nur-re-erstellen">
       <h2>Rechnung erstellen</h2>
       <div class="fb-form fb-re-kopf">
         <label>Firma<select id="fbReFirma"></select></label>
@@ -1136,8 +1163,8 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
       </div>
       </div>
       <div id="fbReMeldung" class="bs-status warn" hidden></div>
-      <h3 class="fb-zwischen">Bisherige Rechnungen</h3>
-      <div id="fbReListe"></div>
+      <h3 class="fb-zwischen nur-re-ansehen">Bisherige Rechnungen</h3>
+      <div id="fbReListe" class="nur-re-ansehen"></div>
     </section>
 
     <!-- Auswertung -->
@@ -1242,8 +1269,9 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
       <h1>Einstellungen</h1>
       <p class="sub">Gilt für die ganze App – Kuhliste, Feldbuch und alles, was noch dazukommt.</p>
     </div></div></header>
-    <section class="panel einst-karte"><h2>Hof-Zugang auf diesem Gerät</h2><div id="einstZugang"></div></section>
-    <section class="panel einst-karte">
+    <section class="panel einst-karte"><h2>Zugang auf diesem Gerät</h2><div id="einstZugang"></div></section>
+    <section class="panel einst-karte" id="einstTeamKarte" hidden><h2>Mitarbeiter &amp; Rechte</h2><div id="einstTeam"></div></section>
+    <section class="panel einst-karte nur-technik">
       <h2>Hof-Passwort ändern</h2>
       <p class="bs-help">Das Hof-Passwort schützt Kuhliste, Feldbuch, Adressen und Rechnungen. Am besten <b>drei bis vier Wörter mit Bindestrich und eine Zahl</b> – leicht zu merken, praktisch nicht zu erraten. Ein Name von Hof, Ort oder Familie gehört nicht hinein. Lass es am Handy bzw. PC im Passwort-Speicher sichern, dann musst du es pro Gerät nur einmal eintippen.</p>
       <p class="bs-help" id="einstPwGithub" hidden><b>Hinweis:</b> Seit dem Umzug zu GitHub wird das Hof-Passwort über eine kleine Einrichtungsseite geändert (dabei wird auch der GitHub-Schlüssel neu verschlüsselt) – einfach Claude Bescheid geben.</p>
@@ -1255,7 +1283,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
         <div class="fb-form-knoepfe breit"><button class="btn primary" type="submit">Passwort ändern</button></div>
       </form><div id="fbPwAendernMeldung" class="bs-hof-meldung"></div>
     </section>
-    <section class="panel einst-karte"><h2>Zuchtwert-Liste austauschen</h2>
+    <section class="panel einst-karte nur-zucht"><h2>Zuchtwert-Liste austauschen</h2>
       <p class="bs-help">Nur nötig, wenn es <b>neue Zuchtwerte</b> gibt. Die Excel-Liste braucht die Spalten Ohrmarke, Laktation, PTAM, SCS, DPR und PTAT – sonst wird sie abgelehnt und die bisherige Liste bleibt. Die neue Liste ersetzt die alte auf allen Geräten.</p>
       <div class="einst-zeile"><label class="btn" id="herdeDrop"><input type="file" id="herdeFile" accept=".xlsx,.xls,.csv,.txt" hidden>📄 Neue Zuchtwert-Liste auswählen …</label><span class="bs-help" id="herdeStandEinst"></span></div>
       <div id="herdeErsetzt" class="bs-status ok" hidden></div>
@@ -1263,7 +1291,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
     <section class="panel einst-karte"><h2>Als App aufs Handy</h2><div id="einstInstall"></div></section>
     <section class="panel einst-karte"><h2>App</h2>
       <div class="einst-zeile"><button class="btn" type="button" id="einstAktualisieren">↻ App aktualisieren</button><span class="bs-help">holt sofort die neueste Version (falls am Handy noch die alte angezeigt wird)</span></div>
-      <div class="einst-zeile"><button class="btn" type="button" id="einstSicherung">⬇ Feldbuch-Sicherung herunterladen</button></div>
+      <div class="einst-zeile nur-technik"><button class="btn" type="button" id="einstSicherung">⬇ Feldbuch-Sicherung herunterladen</button></div>
       <div id="einstInfo" class="bs-help"></div>
     </section>
   </div>
@@ -1389,12 +1417,12 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
             <p class="bs-help">Alle Holstein-Bullen, von denen gerade Sperma da ist. Namen eintippen und aus der Bullensuche übernehmen – fehlt ein Bulle dort, von Hand eintragen. Daraus kommt in der Herdenliste unten die Spalte <b>„Bullenempfehlung“</b>. Den Fleischrasse-Bullen wählt ihr selbst.</p>
           </div>
         </div>
-        <div class="tank-neu">
+        <div class="tank-neu nur-zucht">
           <input type="search" id="tankSuche" placeholder="Bulle suchen: Name eintippen …" autocomplete="off" aria-label="Bulle suchen">
           <button class="btn small" type="button" id="tankHand">✎ Von Hand eintragen</button>
         </div>
         <div id="tankTreffer" class="tank-treffer"></div>
-        <form id="tankForm" class="tank-form" hidden>
+        <form id="tankForm" class="tank-form nur-zucht" hidden>
           <div class="tank-form-grid">
             <label class="breit">Name<input name="name" autocomplete="off"></label>
             <label>PTAM (lbs)<input name="ptam" autocomplete="off"></label>
@@ -2252,7 +2280,8 @@ const ANL_P = new URLSearchParams(location.search), ANL_LOKAL = /^(127\.0\.0\.1|
 const ANL_REPO = (ANL_LOKAL && ANL_P.get("anlrepo")) || "julianfleig1-ai/poolehof-anleitungen";
 const ANL_KOPIE_KEY = "poolehof-anleitungen-v2", ANL_BILDER_CACHE = "poolehof-anleitungen-bilder-v1";
 const ANL_LEER = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
-function anlKannBearbeiten(){ return typeof hsZugang !== "undefined" && !!(hsZugang && hsZugang.gh); }
+function anlAngemeldet(){ return typeof hsZugang !== "undefined" && !!(hsZugang && hsZugang.gh); }
+function anlKannBearbeiten(){ return anlAngemeldet() && darf("anl"); }
 // Frisch über die GitHub-Schnittstelle (mit Prüfsumme fürs Speichern)
 async function anlLadenApi(){
   const r = await ghAbruf(`/repos/${ANL_REPO}/contents/daten.json`, hsZugang.gh);
@@ -2266,7 +2295,7 @@ function anlLaden(neu){
   if (anlDaten && !neu) return Promise.resolve(anlDaten);
   return anlLaedt || (anlLaedt = (async () => {
     await new Promise(r => setTimeout(r, 0));   // erst alle Programmteile laden lassen (Anmeldung usw.)
-    if (!anlKannBearbeiten()){ const e = new Error("anmelden"); e.anmelden = true; throw e; }
+    if (!anlAngemeldet()){ const e = new Error("anmelden"); e.anmelden = true; throw e; }
     let d = null;
     try { const x = await anlLadenApi(); d = x.daten; anlSha = x.sha; anlKopieMerken(d); }
     catch(e) {
@@ -2286,8 +2315,8 @@ function anlBildUrl(pfad){
     let c = null; try { c = await caches.open(ANL_BILDER_CACHE); } catch(e) {}
     let antwort = c && await c.match(schluessel);
     if (!antwort){
-      if (!anlKannBearbeiten()) throw new Error("nicht angemeldet");
-      const r = await fetch(HS_GITHUB_API + `/repos/${ANL_REPO}/contents/bilder/${pfad.split("/").map(encodeURIComponent).join("/")}`,
+      if (!anlAngemeldet()) throw new Error("nicht angemeldet");
+      const r = await fetch(ghBasis(hsZugang.gh) + `/repos/${ANL_REPO}/contents/bilder/${pfad.split("/").map(encodeURIComponent).join("/")}`,
         {headers: {Authorization: "Bearer " + hsZugang.gh, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28"}, cache: "no-store"});
       if (!r.ok) throw new Error("Foto " + r.status);
       const blob = await r.blob();
@@ -2356,7 +2385,7 @@ async function anlZeigen(ziel){
   catch(e) {
     document.getElementById("anlSuche").parentElement.hidden = true;
     box.innerHTML = e.anmelden
-      ? `<div class="bs-hof"><div class="bs-hof-titel">🔒 Anleitungen nur für Mitarbeiter</div><div class="bs-help">Einmal in <a href="#einstellungen">⚙ Einstellungen</a> mit dem Hof-Passwort anmelden – dann sind alle Anleitungen auf diesem Gerät da (auch ohne Netz).</div></div>`
+      ? `<div class="bs-hof"><div class="bs-hof-titel">🔒 Anleitungen nur für Mitarbeiter</div><div class="bs-help">Einmal in <a href="#einstellungen">⚙ Einstellungen</a> mit deinem Namen und Passwort anmelden – dann sind alle Anleitungen auf diesem Gerät da (auch ohne Netz).</div></div>`
       : `<div class="bs-status warn">Anleitungen konnten nicht geladen werden (${anlEsc(e.message)}). Mit Netz einmal öffnen – danach gehen sie auch offline.</div>`;
     return;
   }
@@ -2478,7 +2507,7 @@ document.getElementById("anlSuche").addEventListener("input", () => {
 // öffentlichen Fach poolehof-anleitungen – jede Änderung ist dort ein eigener, wiederherstellbarer Stand.
 function anlBearbeitenKnopf(text, id){
   if (anlKannBearbeiten()) return `<div class="anl-bearbeiten"><button class="btn" type="button" id="${id}">${anlEsc(text)}</button></div>`;
-  return `<p class="bs-help anl-bearbeiten">Anleitungen ergänzen oder ändern: in <a href="#einstellungen">⚙ Einstellungen</a> mit dem Hof-Passwort anmelden.</p>`;
+  return `<p class="bs-help anl-bearbeiten">Anleitungen ergänzen oder ändern: in <a href="#einstellungen">⚙ Einstellungen</a> anmelden.</p>`;
 }
 function anlSlug(t){ return String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "anleitung"; }
 // Foto verkleinern (max. 1400 px, JPEG) → {datenUrl, b64}
@@ -2532,7 +2561,7 @@ function anlEditor(original, bereichVorgabe){
     const gruppen = [...new Set(d.anleitungen.filter(a => a.bereich === e.bereich).map(a => a.gruppe).filter(Boolean))];
     box.innerHTML = `<p class="bs-help"><a href="#" id="anlEdZurueck">← Abbrechen (nichts speichern)</a></p>
       <h2 class="anl-titel">${original ? "Anleitung bearbeiten" : "Neue Anleitung"}</h2>
-      <div class="anl-erklaerung">🔒 Anleitungen sehen nur angemeldete Mitarbeiter (Hof-Passwort). Trotzdem bitte keine Passwörter eintragen. Jede Änderung wird gesichert und lässt sich wiederherstellen.</div>
+      <div class="anl-erklaerung">🔒 Anleitungen sehen nur angemeldete Mitarbeiter. Trotzdem bitte keine Passwörter eintragen. Jede Änderung wird gesichert und lässt sich wiederherstellen.</div>
       <div class="fb-form anl-ed">
         ${feld("titel", "Titel *", "z. B. Pumpe Endlager einschalten")}
         ${feld("kurz", "Kurz in einer Zeile (optional)", "z. B. Schieber 5 auf – Pumpe an")}
@@ -3330,8 +3359,8 @@ function renderStart(){
   const hinweise = [];
   if (kaputt.length) hinweise.push(["warn", "#bullen", `<b>Bullen-Abruf:</b> ${esc(kaputt.join(", "))} gerade nicht erreichbar – es wird der letzte Stand angezeigt`]);
   if (!hsZugang && hsStatus.zustand === "getrennt" && /Neuer Speicher/.test(hsStatus.text || "")) hinweise.push(["warn", "#einstellungen", "<b>Neuer Speicher:</b> einmal mit dem neuen Hof-Passwort anmelden – deine Daten auf diesem Gerät werden übernommen"]);
-  else if (!herde && HOF_SPEICHER_URL && !hsZugang) hinweise.push(["info", "#besamung", "<b>Kuhliste verbinden:</b> einmal das Hof-Passwort eingeben, dann ist sie auf allen Geräten da"]);
-  if (hsZugang && HS_MODUS === "github"){ const a = ghSchluesselAblauf(); if (a && a - new Date() < 30 * 86400000) hinweise.push(["warn", "#einstellungen", `<b>GitHub-Schlüssel läuft am ${a.toLocaleDateString("de-DE")} ab</b> – Claude Bescheid geben`]); }
+  else if (!herde && HOF_SPEICHER_URL && !hsZugang) hinweise.push(["info", "#besamung", "<b>Kuhliste verbinden:</b> einmal mit Name und Passwort anmelden, dann ist sie auf allen Geräten da"]);
+  if (hsZugang && HS_MODUS === "github" && darf("technik")){ const a = ghSchluesselAblauf(); if (a && a - new Date() < 30 * 86400000) hinweise.push(["warn", "#einstellungen", `<b>GitHub-Schlüssel läuft am ${a.toLocaleDateString("de-DE")} ab</b> – Claude Bescheid geben`]); }
   document.getElementById("homeHinweise").innerHTML = hinweise.map(([cls, href, text]) =>
     `<a class="home-hinweis ${cls}" href="${href}"><span>${cls === "warn" ? "⚠" : "ℹ"}</span><span>${text}</span><span>›</span></a>`).join("");
   document.getElementById("navPunkt").hidden = !kaputt.length;
@@ -3345,7 +3374,7 @@ function renderHerdeStatus(){
   document.getElementById("herdeStandEinst").textContent = herde ? `Jetzt gespeichert: „${herde.datei}“ (${herdenTiere().length} Tiere, eingespielt am ${fmtDatum(herde.hochgeladen)})` : "Noch keine Liste gespeichert.";
   if (!herde){
     el.className = "bs-status";
-    el.innerHTML = "Noch keine Zuchtwert-Liste auf diesem Gerät. Mit dem Hof-Passwort anmelden, dann wird sie automatisch geladen.";
+    el.innerHTML = "Noch keine Zuchtwert-Liste auf diesem Gerät. Einmal anmelden (⚙ Einstellungen), dann wird sie automatisch geladen.";
     renderHerdenliste();
     return;
   }
@@ -3399,6 +3428,7 @@ function recKnopf(t){
 }
 let hlMeldungText = "", hlMeldungTimer = null;
 function recUmstellen(key){
+  if (!darf("zucht")){ alert("Umstellen darf nur, wer die Zuchtplanung ändern darf – deine Rolle darf sie ansehen."); return; }
   const vor = einteilen(), t = vor.map.get(key);
   if (!t) return;
   const selbst = {...(bsSettings.selbst || {})};
@@ -3782,6 +3812,7 @@ function tankFormOeffnen(b, hinweis){
   inhalt.addEventListener("toggle", () => { try { localStorage.setItem("poolehof-tank-offen", inhalt.open ? "1" : ""); } catch(e) {} });
   document.getElementById("tankListe").addEventListener("click", e => {
     const raus = e.target.closest("[data-tank-raus]");
+    if (!darf("zucht")) return;   // nur ansehen
     if (raus){ rausNehmen(raus.dataset.tankRaus); return; }
     const bearb = e.target.closest("[data-tank-bearb]");
     const b = bearb && tank().find(x => x.id === bearb.dataset.tankBearb);
@@ -3963,6 +3994,88 @@ const HS_KEY = "poolehof-hofspeicher-v1";
 const HS_SALZ = "poolehof-hofspeicher-v1";
 let hsZugang = hsLadeZugang();               // {auth, aes, gh, repo} oder null
 let hsStatus = {zustand: "start"};           // start | verbinde | ok | fehler | getrennt
+
+// --- Persönliche Zugänge (Konten-Dienst bei Cloudflare, Code: cloudflare/konten.js) -----------
+// Mitarbeiter melden sich mit Name + Passwort an. Der Dienst prüft Name/Passwort und Rechte und
+// reicht erst dann die Anfragen ans private GitHub-Fach weiter (der GitHub-Schlüssel bleibt dort).
+// Das Hof-Passwort (Name leer oder „Poolehof“) funktioniert weiter wie bisher.
+const KONTO_API = (HS_LOKAL && HS_PARAM.get("konten")) || "https://poolehof-konten.poolehof.workers.dev";
+const KONTO_SALZ = "poolehof-konto-v1";
+function kontoLogin(n){ return String(n || "").trim().toLowerCase().replace(/\s+/g, " "); }
+function istHofName(n){ const l = kontoLogin(n); return !l || l === "poolehof"; }
+// Aus Name + Passwort den Anmelde-Wert ableiten (600.000 Runden – auch wer den Prüfwert stiehlt, kann nicht raten)
+async function kontoAuth(name, pw){
+  const enc = new TextEncoder();
+  const roh = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", salt: enc.encode(KONTO_SALZ + ":" + kontoLogin(name)), iterations: 600000, hash: "SHA-256"}, roh, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function geraetName(){
+  const u = navigator.userAgent;
+  return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows-PC" : "Gerät";
+}
+async function kontoAbruf(pfad, {methode = "GET", daten, token} = {}){
+  const abbruch = new AbortController();
+  const timer = setTimeout(() => abbruch.abort(), 30000);
+  try {
+    const r = await fetch(KONTO_API + pfad, {method: methode, cache: "no-store", signal: abbruch.signal,
+      headers: {...(token ? {Authorization: "Bearer " + token} : {}), ...(daten !== undefined ? {"Content-Type": "application/json"} : {})},
+      body: daten !== undefined ? JSON.stringify(daten) : undefined});
+    let j = null; try { j = await r.json(); } catch(e) {}
+    return {status: r.status, j};
+  } catch(e) {
+    throw new Error(e.name === "AbortError" ? "keine Verbindung (Zeitüberschreitung)" : "keine Verbindung");
+  } finally { clearTimeout(timer); }
+}
+function kontoZugangAus(j, token){
+  return {konto: true, gh: token, aes: j.aes, repo: j.repo, nutzer: j.nutzer, rechte: j.rechte, rechnung: j.rechnung || null, verfahren: "konto"};
+}
+
+// --- Rechte: was darf dieses Gerät? (Hof-Passwort = alles außer Mitarbeiter-Verwaltung) ---------
+const RECHTE_ALLE = {feld: "aendern", zucht: "aendern", anl: "aendern", reErstellen: true, reAnsehen: true, technik: true, verwalten: false};
+var ansichtAls = (() => { try { return JSON.parse(sessionStorage.getItem("poolehof-ansicht") || "null"); } catch(e) { return null; } })();
+function rechteEcht(){ try { return hsZugang && hsZugang.konto ? (hsZugang.rechte || {}) : RECHTE_ALLE; } catch(e) { return RECHTE_ALLE; } }
+function rechte(){ const e = rechteEcht(); return ansichtAls && e.verwalten ? ansichtAls.rechte : e; }
+function darf(was){
+  const r = rechte();
+  switch (was){
+    case "zucht": return r.zucht === "aendern";
+    case "feld": return r.feld === "aendern";
+    case "feldNeu": return r.feld === "aendern" || r.feld === "eintragen";
+    case "anl": return r.anl === "aendern";
+    case "reErstellen": return !!r.reErstellen;
+    case "reAnsehen": return !!r.reAnsehen;
+    case "rechnung": return !!(r.reErstellen || r.reAnsehen);
+    case "auswahl": return r.feld === "aendern" || !!r.reErstellen;
+    case "technik": return !!r.technik;
+    case "verwalten": return !!rechteEcht().verwalten && !ansichtAls;
+  }
+  return false;
+}
+function ansichtSetzen(rolle){
+  ansichtAls = rolle ? {id: rolle.id, name: rolle.name, rechte: rolle.rechte} : null;
+  try { if (ansichtAls) sessionStorage.setItem("poolehof-ansicht", JSON.stringify(ansichtAls)); else sessionStorage.removeItem("poolehof-ansicht"); } catch(e) {}
+  rechteAnwenden();
+}
+// Rechte auf die Oberfläche anwenden: Body-Klassen (CSS blendet aus) + neu zeichnen
+function rechteAnwenden(){
+  const b = document.body;
+  if (!b) return;
+  let an = false; try { an = !!hsZugang; } catch(e) {}
+  [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
+   ["darf-re-ansehen", "reAnsehen"], ["darf-rechnung", "rechnung"], ["darf-auswahl", "auswahl"], ["darf-technik", "technik"]]
+    .forEach(([k, w]) => b.classList.toggle(k, !an || darf(w)));
+  b.classList.toggle("konto-modus", an && !!hsZugang.konto);
+  const ban = document.getElementById("ansichtBanner");
+  if (ban){
+    ban.hidden = !(an && ansichtAls && rechteEcht().verwalten);
+    if (!ban.hidden) ban.querySelector("b").textContent = ansichtAls.name;
+  }
+  if (typeof fbNachRechten === "function") fbNachRechten();
+  if (typeof herde !== "undefined" && herde && typeof werteAus === "function") werteAus();
+  if (typeof renderEinstellungen === "function") renderEinstellungen();
+  if (/^#anleitung/.test(location.hash) && typeof zeigeAdresse === "function") zeigeAdresse(location.hash.slice(1));
+}
 // Anmeldung aus der Vercel-Zeit (ohne GitHub-Schlüssel): einmal neu mit dem neuen Hof-Passwort anmelden.
 // Die Daten auf dem Gerät bleiben – sie werden beim ersten Anmelden ins neue Fach übernommen.
 if (HS_MODUS === "github" && hsZugang && !hsZugang.gh){
@@ -4045,11 +4158,12 @@ async function hsEntschluesseln(umschlag, z = hsZugang){
 const GH_ABLAUF_KEY = "poolehof-github-ablauf";
 function hsTextB64(t){ return b64aus(new TextEncoder().encode(t)); }
 function hsB64Text(b){ return new TextDecoder().decode(b64ein(String(b || "").replace(/\s/g, ""))); }
+function ghBasis(token){ return hsZugang && hsZugang.konto && token === hsZugang.gh ? KONTO_API + "/gh" : HS_GITHUB_API; }
 async function ghAbruf(pfad, token, opt = {}){
   const abbruch = new AbortController();
   const timer = setTimeout(() => abbruch.abort(), 30000);
   try {
-    const r = await fetch(HS_GITHUB_API + pfad, {...opt, cache: "no-store", signal: abbruch.signal,
+    const r = await fetch(ghBasis(token) + pfad, {...opt, cache: "no-store", signal: abbruch.signal,
       headers: {Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opt.headers || {})}});
     const ablauf = r.headers.get("github-authentication-token-expiration");
     if (ablauf) try { localStorage.setItem(GH_ABLAUF_KEY, ablauf); } catch(e) {}
@@ -4060,6 +4174,10 @@ async function ghAbruf(pfad, token, opt = {}){
   } finally { clearTimeout(timer); }
 }
 function ghFehler(status, j){
+  // Antworten des Konten-Dienstes (persönlicher Zugang)
+  if (j && j.sitzungUngueltig) return {ok: false, _status: 401, fehler: j.fehler || "abgemeldet"};
+  if (j && j.keinRecht) return {ok: false, _status: 403, keinRecht: true, fehler: j.fehler || "Keine Berechtigung"};
+  if (j && j.schluesselUngueltig) return {ok: false, _status: 503, schluesselUngueltig: true, fehler: j.fehler};
   if (status === 401) return {ok: false, _status: 503, schluesselUngueltig: true, fehler: "der GitHub-Schlüssel gilt nicht mehr (abgelaufen?) – bitte Claude Bescheid geben"};
   if (status === 403 || status === 429) return {ok: false, _status: 503, vorlaeufig: true, fehler: "GitHub: gerade zu viele Anfragen – gleich nochmal"};
   if (status >= 500) return {ok: false, _status: 503, vorlaeufig: true, fehler: "GitHub hakt gerade (HTTP " + status + ")"};
@@ -4201,8 +4319,9 @@ async function hsDauerhaftSpeichern(){
 }
 
 // Zentrale Anmeldung – gilt für die ganze App (Kuhliste, Feldbuch, …)
-async function hsAnmelden(pw){
-  if (!pw) throw new Error("Bitte das Hof-Passwort eingeben.");
+async function hsAnmelden(pw, name){
+  if (!istHofName(name)) return kontoAnmelden(name, pw);
+  if (!pw) throw new Error("Bitte das Passwort eingeben.");
   const zugang = await hsZugangAusPasswort(pw, await hsVerfahren());
   if (HS_MODUS === "github") Object.assign(zugang, await ghZugangLaden(zugang));
   const j = await hsAnfrage({aktion: "laden", schluessel: zugang.auth, _gh: zugang.gh, _repo: zugang.repo});
@@ -4215,15 +4334,63 @@ async function hsAnmelden(pw){
   hsAbgleichen();
   if (typeof fbSync === "function") fbSync();
   anlDaten = null;   // Anleitungen nach dem Anmelden frisch (mit Bearbeiten-Knöpfen) laden
+  ansichtAls = null; rechteAnwenden();
+  if (typeof hofRechnungSchluesselHolen === "function") hofRechnungSchluesselHolen();
   if (typeof renderEinstellungen === "function") renderEinstellungen();
 }
+async function kontoAnmelden(name, pw){
+  if (!pw) throw new Error("Bitte das Passwort eingeben.");
+  const r = await kontoAbruf("/anmelden", {methode: "POST", daten: {name, auth: await kontoAuth(name, pw), geraet: geraetName()}});
+  if (r.status === 401 || r.status === 429 || r.status === 400) throw new Error((r.j && r.j.fehler) || "Name oder Passwort falsch.");
+  if (!r.j || !r.j.ok || !r.j.token) throw new Error((r.j && r.j.fehler) || "Konten-Dienst antwortet nicht (HTTP " + r.status + ")");
+  try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({id: String(name).trim(), name: "Poolehof – " + String(name).trim(), password: pw})).catch(() => {}); } catch(e) {}
+  await kontoUebernehmen(r.j, r.j.token);
+}
+// Antwort des Konten-Dienstes übernehmen (nach Anmelden oder Einrichten)
+async function kontoUebernehmen(j, token){
+  hsZugang = kontoZugangAus(j, token); hsSpeichereZugang();
+  kontoAblaufMerken(j);
+  ansichtAls = null; try { sessionStorage.removeItem("poolehof-ansicht"); } catch(e) {}
+  // Hatte das Gerät vorher mehr Rechte (Hof-Passwort)? Dann Rechnungen auf dem Gerät wegschließen
+  if (typeof fbRechnungenNeuOeffnen === "function") await fbRechnungenNeuOeffnen();
+  hsStatus = {zustand: "start"};
+  hsDauerhaftSpeichern();
+  rechteAnwenden();
+  hsAbgleichen();
+  if (typeof fbSync === "function") fbSync();
+  anlDaten = null;
+  if (typeof renderEinstellungen === "function") renderEinstellungen();
+}
+function kontoAblaufMerken(j){
+  try { if (j.githubAblauf) localStorage.setItem("poolehof-github-ablauf", j.githubAblauf); else if (j.rechte && !j.rechte.technik) localStorage.removeItem("poolehof-github-ablauf"); } catch(e) {}
+}
+// Beim Öffnen: Rechte/Rolle frisch holen (Änderungen des Admins gelten sofort), abgeschaltete Zugänge abmelden
+async function kontoAuffrischen(){
+  if (!hsZugang || !hsZugang.konto || navigator.onLine === false) return;
+  if (kontoAuffrischen.zuletzt && Date.now() - kontoAuffrischen.zuletzt < 60000) return;
+  kontoAuffrischen.zuletzt = Date.now();
+  let r; try { r = await kontoAbruf("/ich", {token: hsZugang.gh}); } catch(e) { return; }
+  if (!hsZugang || !hsZugang.konto) return;
+  if (r.status === 401){ hsAbmelden((r.j && r.j.fehler) || "Abgemeldet – bitte neu anmelden."); return; }
+  if (!r.j || !r.j.ok) return;
+  const vorher = JSON.stringify([hsZugang.rechte, hsZugang.nutzer, !!(hsZugang.rechnung && hsZugang.rechnung.priv)]);
+  hsZugang = {...kontoZugangAus(r.j, hsZugang.gh)}; hsSpeichereZugang();
+  kontoAblaufMerken(r.j);
+  if (vorher !== JSON.stringify([hsZugang.rechte, hsZugang.nutzer, !!(hsZugang.rechnung && hsZugang.rechnung.priv)])){
+    if (typeof fbRechnungenNeuOeffnen === "function") await fbRechnungenNeuOeffnen();
+    rechteAnwenden();
+  }
+}
 // Zentrale Abmeldung (nur in den Einstellungen)
-function hsAbmelden(){
+function hsAbmelden(grund){
+  if (hsZugang && hsZugang.konto && !grund) kontoAbruf("/abmelden", {methode: "POST", token: hsZugang.gh}).catch(() => {});
   hsZugang = null; hsSpeichereZugang();
+  ansichtAls = null; try { sessionStorage.removeItem("poolehof-ansicht"); } catch(e) {}
   try { localStorage.removeItem("poolehof-anleitungen-v2"); caches.delete("poolehof-anleitungen-bilder-v1"); } catch(e) {}
   if (typeof anlDaten !== "undefined") anlDaten = null;
-  hsStatus = {zustand: "getrennt", text: "Dieses Gerät ist abgemeldet."};
+  hsStatus = {zustand: "getrennt", text: grund || "Dieses Gerät ist abgemeldet."};
   renderHofSpeicher();
+  rechteAnwenden();
   if (typeof fbNachAbmelden === "function") fbNachAbmelden();
   if (typeof renderEinstellungen === "function") renderEinstellungen();
 }
@@ -4233,6 +4400,7 @@ const HS_HERDE_STAND_KEY = "poolehof-herde-stand-v2";
 function hsHerdeStand(){ try { return JSON.parse(lsLesen(HS_HERDE_STAND_KEY) || "null") || {}; } catch(e) { return {}; } }
 async function hsSpeichern(){
   if (!HOF_SPEICHER_URL || !hsZugang || !herde) return;
+  if (!darf("zucht")){ hsStatus = {zustand: "ok", text: `Verbunden – Liste vom ${fmtDatum(herde.hochgeladen)} (nur ansehen)`}; renderHofSpeicher(); return; }
   hsStatus = {zustand: "verbinde", text: "Speichere die Liste für alle Geräte …"}; renderHofSpeicher();
   try {
     const umschlag = await hsVerschluesseln(herde);
@@ -4256,6 +4424,7 @@ async function hsAbgleichen(){
     const j = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth, bekannt: gemerkt.version, nurWennNeu: !!(herde && gemerkt.version && herdeStand(herde) >= (gemerkt.stand || 0))});
     if (!j.ok){
       if (hsPasswortAbgelehnt(j)){
+        if (hsZugang.konto){ hsAbmelden(j.fehler || "Abgemeldet – bitte neu anmelden."); return; }
         hsZugang = null; hsSpeichereZugang();
         hsStatus = {zustand: "getrennt", text: "Das Hof-Passwort wurde geändert – bitte einmal neu eingeben."};
         renderHofSpeicher(); if (typeof renderEinstellungen === "function") renderEinstellungen(); return;
@@ -4304,8 +4473,14 @@ async function hsVerbinden(e){
   e.preventDefault();
   const meldung = document.getElementById("hsMeldung");
   meldung.textContent = "Verbinde …";
-  try { await hsAnmelden(document.getElementById("hsPasswort").value); }
-  catch(err) { meldung.textContent = /falsch|eingeben/.test(err.message) ? err.message : "Nicht verbunden: " + err.message; }
+  try { await hsAnmelden(document.getElementById("hsPasswort").value, document.getElementById("hsName").value); }
+  catch(err) { meldung.textContent = anmeldeFehlerText(err, "Nicht verbunden"); }
+}
+function anmeldeFehlerText(err, vorne){ return /falsch|eingeben|abgeschaltet|Versuche/.test(err.message) ? err.message : vorne + ": " + err.message; }
+// Anmeldefeld für Name + Passwort (Name leer oder „Poolehof“ = Hof-Passwort)
+function anmeldeFelder(p){
+  return `<input type="text" name="username" id="${p}Name" autocomplete="username" placeholder="Dein Name" autocapitalize="words" spellcheck="false" aria-label="Name">
+        <input type="password" name="password" id="${p}Passwort" autocomplete="current-password" placeholder="Passwort" required aria-label="Passwort">`;
 }
 
 function renderHofSpeicher(){
@@ -4316,12 +4491,10 @@ function renderHofSpeicher(){
     el.className = "bs-hof";
     el.innerHTML = `<div class="bs-hof-titel">☁ Auf allen Geräten dieselbe Liste</div>
       <div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text)
-        : "Hof-Passwort einmal eingeben – dann ist die Zuchtwert-Liste auf Handy, Stall-PC usw. automatisch da."}</div>
+        : "Einmal mit Name und Passwort anmelden – dann ist die Zuchtwert-Liste auf Handy, Stall-PC usw. automatisch da."}</div>
       <form id="hsForm" class="bs-hof-form" method="post" action="#">
-        <!-- Benutzername nur für den Passwort-Speicher des Browsers (unsichtbar, fest "Poolehof") -->
-        <input type="text" name="username" autocomplete="username" value="Poolehof" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">
-        <input type="password" name="password" id="hsPasswort" autocomplete="current-password" placeholder="Hof-Passwort" required>
-        <button class="btn primary small" type="submit">Verbinden</button>
+        ${anmeldeFelder("hs")}
+        <button class="btn primary small" type="submit">Anmelden</button>
       </form>
       <div class="bs-help" style="margin-top:4px">Tipp: Wenn der Browser fragt, ob er das Passwort speichern soll – „Speichern“ wählen, dann wird es künftig automatisch ausgefüllt.</div>
       <div id="hsMeldung" class="bs-hof-meldung" aria-live="polite"></div>`;
@@ -4474,6 +4647,7 @@ function fbRechnungAnwenden(d, a){
 function fbStornoAnwenden(d, op){
   const r = d.rechnungen.find(x => x["Rechnungs-Nr."] === op.nr && x.Firma === op.firma);
   if (!r) throw new Error("Rechnung nicht gefunden");
+  if (r._box) throw new Error(RE_KEIN_RECHT);
   if (r.Art === "Storno") throw new Error("Eine Stornorechnung selbst kann nicht storniert werden");
   if (r.Status === "storniert"){
     // schon storniert (z. B. Wiederholung nach Funkloch) → vorhandene Stornorechnung zurückgeben, keine zweite
@@ -4574,6 +4748,7 @@ function fbAnwenden(d, op){
     case "bezahlt": {
       const r = d.rechnungen.find(x => x["Rechnungs-Nr."] === op.nr && x.Firma === op.firma);
       if (!r) throw new Error("Rechnung nicht gefunden");
+      if (r._box) throw new Error(RE_KEIN_RECHT);
       r.Bezahlt = op.datum || "";
       return null;
     }
@@ -4625,15 +4800,110 @@ function fbAnwenden(d, op){
       // E-Rechnung wurde erzeugt: die dabei verwendeten (ergänzten) Daten festschreiben – dann ergibt
       // jedes spätere Herunterladen genau dieselbe Datei wie die verschickte
       const r = d.rechnungen.find(x => x["Rechnungs-Nr."] === op.nr && x.Firma === op.firma);
-      if (!r || r["E-Rechnung erstellt"]) return null;
+      if (!r || r._box || r["E-Rechnung erstellt"]) return null;
       r["Firma-Daten"] = fbKopie(op.firmaDaten); r["Mandant-Daten"] = fbKopie(op.mandantDaten);
       r["E-Rechnung erstellt"] = op.zeit;
       return null;
     }
     case "neustart":
       return fbNeustartAnwenden(d, op);
+    case "absichern":   // nichts ändern – nur einmal speichern (Rechnungen werden dabei verschlüsselt)
+      return null;
   }
   throw new Error("Unbekannte Änderung");
+}
+
+// --- Rechnungen zusätzlich verschlüsseln (persönliche Zugänge) ---------------------------------
+// Jede Rechnung liegt im Feldbuch als „Umschlag“: Nummer, Firma und Datum lesbar (für die fortlaufende
+// Nummer), der Rest mit dem öffentlichen Rechnungs-Schlüssel verschlüsselt. Öffnen kann ihn nur, wer den
+// privaten Schlüssel hat (Rolle „Rechnungen ansehen“ oder Hof-Passwort). Wer Rechnungen nur erstellen darf,
+// kann neue verschließen, aber keine alten lesen. Vor der Einrichtung bleibt alles wie bisher.
+const RE_ALG = {name: "RSA-OAEP", hash: "SHA-256"};
+const RE_KEIN_RECHT = "Rechnungen ansehen darf deine Rolle nicht";
+async function reSchluesselPaar(){
+  const k = await crypto.subtle.generateKey({...RE_ALG, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1])}, true, ["encrypt", "decrypt"]);
+  return {pub: b64aus(await crypto.subtle.exportKey("spki", k.publicKey)), priv: b64aus(await crypto.subtle.exportKey("pkcs8", k.privateKey))};
+}
+const reKeys = new Map();
+function reKey(art, b64){
+  const k = art + b64.slice(-24);
+  if (!reKeys.has(k)) reKeys.set(k, crypto.subtle.importKey(art === "pub" ? "spki" : "pkcs8", b64ein(b64), RE_ALG, false, [art === "pub" ? "encrypt" : "decrypt"]));
+  return reKeys.get(k);
+}
+function reZugang(){ return (hsZugang && hsZugang.rechnung && hsZugang.rechnung.pub) ? hsZugang.rechnung : null; }
+async function reVerpacken(r, pub){
+  const roh = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await crypto.subtle.importKey("raw", roh, "AES-GCM", false, ["encrypt"]);
+  const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(r)));
+  return {"Rechnungs-Nr.": r["Rechnungs-Nr."], Firma: r.Firma, Datum: r.Datum,
+          _box: {v: 1, k: b64aus(await crypto.subtle.encrypt(RE_ALG, await reKey("pub", pub), roh)), iv: b64aus(iv), d: b64aus(ct)}};
+}
+async function reAuspacken(u, priv){
+  const roh = await crypto.subtle.decrypt(RE_ALG, await reKey("priv", priv), b64ein(u._box.k));
+  const k = await crypto.subtle.importKey("raw", roh, "AES-GCM", false, ["decrypt"]);
+  const inhalt = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64ein(u._box.iv)}, k, b64ein(u._box.d))));
+  return {...inhalt, "Rechnungs-Nr.": u["Rechnungs-Nr."], Firma: u.Firma};   // Firma kann inzwischen umbenannt sein
+}
+// Nach dem Laden: wer darf, macht die Umschläge auf; wer nicht darf, schließt Klartext (alte Stände) sofort weg
+async function fbRechnungenOeffnen(d){
+  if (!d || !Array.isArray(d.rechnungen) || !d.rechnungen.length) return d;
+  const z = reZugang();
+  if (!z) return d;
+  const out = [];
+  for (const r of d.rechnungen){
+    if (r._box){
+      if (z.priv){ try { out.push(await reAuspacken(r, z.priv)); continue; } catch(e) {} }
+      out.push(r);
+    } else out.push(z.priv ? r : await reVerpacken(r, z.pub));
+  }
+  return {...d, rechnungen: out};
+}
+// Vor dem Speichern: alles, was offen ist, verschließen
+async function fbRechnungenVerschliessen(d){
+  if (!d || !Array.isArray(d.rechnungen) || !d.rechnungen.some(r => !r._box)) return d;
+  const z = reZugang();
+  if (!z){
+    if (d.rechnungen.some(r => r._box)) throw new Error("Rechnungs-Schlüssel noch nicht geladen – bitte gleich nochmal");
+    return d;   // noch nicht eingerichtet: wie bisher
+  }
+  const out = [];
+  for (const r of d.rechnungen) out.push(r._box ? r : await reVerpacken(r, z.pub));
+  return {...d, rechnungen: out};
+}
+// Rechte/Schlüssel geändert: die Kopie auf diesem Gerät passend auf- bzw. zumachen
+async function fbRechnungenNeuOeffnen(){
+  if (!fbGeladen || !fbGeladen.daten) return;
+  try { fbGeladen = {...fbGeladen, daten: await fbRechnungenOeffnen(fbGeladen.daten)}; lsSchreiben(FB_DATEN_KEY, fbGeladen); } catch(e) {}
+  fbSichtBerechnen(); fbRenderAlles();
+}
+// Gerät mit Hof-Passwort: Rechnungs-Schlüssel beim Konten-Dienst abholen (Nachweis = GitHub-Schlüssel)
+async function hofRechnungSchluesselHolen(){
+  if (!hsZugang || hsZugang.konto || !hsZugang.gh || HS_MODUS !== "github" || navigator.onLine === false) return;
+  let r; try { r = await kontoAbruf("/hof", {methode: "POST", daten: {github: hsZugang.gh}}); } catch(e) { return; }
+  if (!hsZugang || hsZugang.konto || !r.j || !r.j.ok || !r.j.eingerichtet || !r.j.rechnung) return;
+  const neu = JSON.stringify(r.j.rechnung) !== JSON.stringify(hsZugang.rechnung || null);
+  hsZugang.rechnung = r.j.rechnung; hsSpeichereZugang();
+  if (neu) await fbRechnungenNeuOeffnen();
+}
+// Darf dieses Gerät diese Änderung? (Hof-Passwort: alles)
+function fbEigenerEintrag(a){ return !!(a && hsZugang && hsZugang.konto && a["Erfasst von"] && hsZugang.nutzer && a["Erfasst von"] === hsZugang.nutzer.name); }
+function fbDarfEintrag(a){ return darf("feld") || (darf("feldNeu") && fbEigenerEintrag(a)); }
+function fbDarfOp(op){
+  if (!hsZugang || (!hsZugang.konto && !ansichtAls)) return true;
+  switch (op.typ){
+    case "neu": return darf("feldNeu");
+    case "aendern": case "loeschen": return fbDarfEintrag(fbArbeiten().find(x => x.ID === op.id));
+    case "rechnung": return darf("reErstellen");
+    case "storno": case "bezahlt": case "belegFest": return darf("reAnsehen");
+    case "mandant": return darf("feld") || darf("reErstellen");   // Adresse beim Rechnungschreiben ergänzen
+    case "absichern": return true;
+    default: return darf("feld");
+  }
+}
+function fbTabErlaubt(t){ return t === "eintragen" ? darf("feldNeu") : t === "rechnung" ? darf("rechnung") : t === "stamm" ? darf("feld") : true; }
+function fbNachRechten(){
+  if (!fbTabErlaubt(fbTab)) fbZeigeTab(fbTabErlaubt("eintragen") ? "eintragen" : "liste");
+  else fbRenderAlles();
 }
 
 // Anzeige: geladener Stand + alles, was dieses Gerät noch nicht übertragen hat
@@ -4667,6 +4937,7 @@ function fbSync(){
           : await hsAnfrage({aktion: "laden", fach: "feldbuch", schluessel: hsZugang.auth, bekannt: (fbGeladen && fbGeladen.version) || undefined, nurWennNeu: kenntStand});
         if (!j.ok){
           if (hsPasswortAbgelehnt(j)){
+            if (hsZugang && hsZugang.konto){ hsAbmelden(j.fehler || "Abgemeldet – bitte neu anmelden."); throw new Error(j.fehler || "abgemeldet"); }
             // Passwort wurde geändert: abmelden und die Kopie auf diesem Gerät nicht mehr zeigen
             hsZugang = null; hsSpeichereZugang();
             fbGeladen = null; lsSchreiben(FB_DATEN_KEY, null);
@@ -4686,19 +4957,25 @@ function fbSync(){
         else if (j.unveraendert) daten = fbGeladen.daten;
         else if (j.daten){
           try { daten = await hsEntschluesseln(j.daten); }
-          catch(e) { throw new Error("Daten ließen sich nicht entschlüsseln – bitte einmal neu mit dem Hof-Passwort anmelden"); }
+          catch(e) { throw new Error("Daten ließen sich nicht entschlüsseln – bitte einmal neu anmelden"); }
+          daten = await fbRechnungenOeffnen(daten);
         }
         if (!fbOps.length && !umzug){ fbGeladen = {daten, version: j.version || null}; fertig = true; break; }
         const ops = fbOps.slice();
         const neu = daten ? fbKopie(daten) : fbLeer();
         ops.forEach(op => { try { op.ergebnis = fbAnwenden(neu, op); delete op.fehler; } catch(e) { op.fehler = e.message; } });
         neu.stand = new Date().toISOString();
+        const zu = await fbRechnungenVerschliessen(neu);
         const s = await hsAnfrage({aktion: "speichern", fach: "feldbuch", schluessel: hsZugang.auth,
-                                   daten: await hsVerschluesseln({...neu, hochgeladen: neu.stand}), erwarteteVersion: j.version || null});
+                                   daten: await hsVerschluesseln({...zu, hochgeladen: neu.stand}), erwarteteVersion: j.version || null});
         if (s.konflikt){ await new Promise(r => setTimeout(r, 300 * (versuch + 1))); continue; }   // anderes Gerät war schneller → neu laden, nochmal
-        if (!s.ok) throw new Error(s.fehler || "Speichern fehlgeschlagen");
+        if (!s.ok){
+          if (s.keinRecht){ fbOps = fbOps.filter(op => !ops.includes(op)); throw new Error((s.fehler || "Keine Berechtigung") + " – die Änderung wurde nicht gespeichert"); }
+          throw new Error(s.fehler || "Speichern fehlgeschlagen");
+        }
         fbOps = fbOps.filter(op => !ops.includes(op));
-        fbGeladen = {daten: neu, version: s.version || null};
+        // Wer Rechnungen nicht ansehen darf, behält auf dem Gerät nur die verschlossenen Umschläge
+        fbGeladen = {daten: zu === neu || (reZugang() && reZugang().priv) ? neu : zu, version: s.version || null};
         fertig = true;
       }
       if (!fertig) throw new Error("Zu viele gleichzeitige Änderungen – bitte gleich nochmal");
@@ -4725,6 +5002,7 @@ function fbSync(){
 
 // Änderung merken (geht auch ohne Netz) und im Hintergrund übertragen
 function fbAendern(op){
+  if (!fbDarfOp(op)){ alert("Das darf deine Rolle nicht – nur ansehen."); return Promise.resolve(false); }
   op.zeit = op.zeit || fbJetztText();
   fbOps.push(op);
   lsSchreiben(FB_OPS_KEY, fbOps);
@@ -4734,6 +5012,7 @@ function fbAendern(op){
 }
 // Änderung, die sofort gelten muss (Rechnung, Storno): nur mit Netz
 async function fbSofort(op){
+  if (!fbDarfOp(op)) throw new Error("Das darf deine Rolle nicht");
   op.zeit = op.zeit || fbJetztText();
   if (fbSyncLaeuft) await fbSyncLaeuft;
   fbOps.push(op);
@@ -4751,8 +5030,8 @@ async function fbPasswortVerbinden(e){
   e.preventDefault();
   const meldung = $fb("fbPwMeldung");
   meldung.textContent = "Verbinde …";
-  try { await hsAnmelden($fb("fbPasswort").value); }
-  catch(err) { meldung.textContent = /falsch|eingeben/.test(err.message) ? err.message : "Nicht verbunden: " + err.message; }
+  try { await hsAnmelden($fb("fbPasswort").value, $fb("fbName").value); }
+  catch(err) { meldung.textContent = anmeldeFehlerText(err, "Nicht verbunden"); }
 }
 // Nach dem Abmelden (Einstellungen): Feldbuch-Kopie auf diesem Gerät entfernen
 function fbNachAbmelden(){
@@ -4780,11 +5059,10 @@ function fbRenderVerbindung(){
   if (!hsZugang){
     stand.textContent = "";
     el.innerHTML = `<div class="bs-hof"><div class="bs-hof-titel">🔒 Feldbuch öffnen</div>
-      <div class="bs-help">Einmal das Hof-Passwort eingeben (dasselbe wie bei der Kuhliste) – dann ist das Feldbuch auf diesem Gerät da.</div>
+      <div class="bs-help">Einmal mit deinem Namen und Passwort anmelden – dann ist das Feldbuch auf diesem Gerät da. (Mit dem Hof-Passwort: Name leer lassen.)</div>
       <form id="fbPwForm" class="bs-hof-form" method="post" action="#">
-        <input type="text" name="username" autocomplete="username" value="Poolehof" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">
-        <input type="password" name="password" id="fbPasswort" autocomplete="current-password" placeholder="Hof-Passwort" required>
-        <button class="btn primary small" type="submit">Verbinden</button>
+        ${anmeldeFelder("fb")}
+        <button class="btn primary small" type="submit">Anmelden</button>
       </form><div id="fbPwMeldung" class="bs-hof-meldung"></div></div>`;
     $fb("fbPwForm").addEventListener("submit", fbPasswortVerbinden);
     return;
@@ -5314,6 +5592,7 @@ async function fbSpeichern(e){
   const text = $fb("fbText").value.trim();
   if (text) eintrag["Original (alt)"] = "Spracheingabe: " + text;
   eintrag["Erfasst"] = fbJetztText();
+  if (hsZugang && hsZugang.konto && hsZugang.nutzer) eintrag["Erfasst von"] = hsZugang.nutzer.name;
 
   const d = new Date(eintrag.Datum + "T12:00");
   const kurz = `${FB_TAG_KURZ[d.getDay()] || ""} ${fbDatumAnzeige(eintrag.Datum)} · ${eintrag["Tätigkeit"]}${eintrag.Kultur ? " " + eintrag.Kultur : ""}${eintrag.Menge ? " · " + eintrag.Menge + " " + (eintrag.Einheit || "") : ""}${eintrag.Stunden ? " · " + eintrag.Stunden + " Std." : ""}${fbIstEigen(eintrag.Mandant) ? "" : " · für " + eintrag.Mandant}`;
@@ -5607,11 +5886,11 @@ function fbRenderAuswahlLeiste(){
   const namen = Object.keys(zaehl);
   leiste.innerHTML = ids.length
     ? `<span><b>${ids.length}</b> ${ids.length === 1 ? "Arbeit" : "Arbeiten"} ausgewählt · ${namen.map(n => `${esc(fbIstEigen(n) ? "eigen" : n)}${namen.length > 1 ? " " + zaehl[n] : ""}`).join(", ")}${(() => { const s = ids.map(id => fbArbeiten().find(a => a.ID === id)).filter(a => a.Rechnung); return s.length ? `<br><span class="fb-schon">⚠ ${s.length === 1 ? "1 davon ist" : s.length + " davon sind"} schon abgerechnet (${esc([...new Set(s.map(a => a.Rechnung))].join(", "))})</span>` : ""; })()}</span>
-       <span class="fb-liste-knoepfe"><button class="btn" type="button" id="fbAuswahlNotiz">📝 Notiz hinzufügen</button>
-       <button class="btn primary" type="button" id="fbAuswahlUebernehmen">🧾 Rechnung erstellen</button>
+       <span class="fb-liste-knoepfe"><button class="btn nur-feld" type="button" id="fbAuswahlNotiz">📝 Notiz hinzufügen</button>
+       <button class="btn primary nur-re-erstellen" type="button" id="fbAuswahlUebernehmen">🧾 Rechnung erstellen</button>
        <button class="btn ghost" type="button" data-auswahl-ende>✕ Beenden</button></span>`
     : `<span>Arbeiten antippen – dann <b>Notiz hinzufügen</b> oder <b>Rechnung erstellen</b>. Schon abgerechnete sind mit ✓ und Rechnungsnummer markiert.</span>
-       <span class="fb-liste-knoepfe"><button class="btn" type="button" id="fbNotizNeu">📝 Notiz ohne Arbeit</button><button class="btn ghost" type="button" data-auswahl-ende>✕ Beenden</button></span>`;
+       <span class="fb-liste-knoepfe"><button class="btn nur-feld" type="button" id="fbNotizNeu">📝 Notiz ohne Arbeit</button><button class="btn ghost" type="button" data-auswahl-ende>✕ Beenden</button></span>`;
   leiste.querySelector("[data-auswahl-ende]").addEventListener("click", () => $fb("fbAuswahlKnopf").click());
   if (!ids.length){ $fb("fbNotizNeu").addEventListener("click", () => fbNotizDialog()); return; }
   $fb("fbAuswahlNotiz").addEventListener("click", () => fbNotizZuDialog(ids));
@@ -5656,6 +5935,16 @@ function fbNotizZuDialog(ids){
 }
 
 function fbBearbeiten(id){
+  fbBearbeitenRoh(id);
+  const a = fbArbeiten().find(x => String(x.ID) === String(id));
+  if (!a || fbDarfEintrag(a)) return;
+  const d = $fb("fbDialog");
+  d.querySelectorAll("input, select, textarea").forEach(x => { x.disabled = true; });
+  d.querySelectorAll('button[type="submit"], #fbEintragLoeschen, #fbPruefenOk').forEach(b => { b.hidden = true; });
+  const t = d.querySelector("#fbDialogTitel"); if (t) t.textContent = "Eintrag ansehen";
+  const m = $fb("fbDialogMeldung"); if (m) m.textContent = "Nur ansehen – ändern darf, wer den Eintrag erfasst hat oder Feldarbeiten ändern darf.";
+}
+function fbBearbeitenRoh(id){
   const a = fbArbeiten().find(x => String(x.ID) === String(id));
   if (!a) return;
   const d = $fb("fbDialog");
@@ -6064,6 +6353,7 @@ function fbGespeicherteRechnungZeigen(nr, firma){
   const r = alle.find(x => x["Rechnungs-Nr."] === nr && x.Firma === firma)
     || (!firma && alle.filter(x => x["Rechnungs-Nr."] === nr && x.Status !== "storniert").length === 1 ? alle.find(x => x["Rechnungs-Nr."] === nr && x.Status !== "storniert") : null);
   if (!r){ alert(`Rechnung ${nr} ist in der App nicht gespeichert (vermutlich aus der alten Liste).`); return; }
+  if (r._box){ alert(`Rechnung ${nr}: ${RE_KEIN_RECHT}.`); return; }
   fbRechnungZeigen(fbBelegAusSpeicher(r));
 }
 // Gespeicherten Beleg (Rechnung oder Stornorechnung) in die Form für Anzeige/PDF/E-Rechnung bringen
@@ -6077,7 +6367,7 @@ function fbBelegAusSpeicher(r){
     test: r.Test ?? !fbDaten.offiziellSeit, format: r.Format || "pdf"});
 }
 function fbRenderReListe(){
-  const liste = ((fbDaten && fbDaten.rechnungen) || []).slice().sort((a, b) => String(b["Rechnungs-Nr."]).localeCompare(String(a["Rechnungs-Nr."])));
+  const liste = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box).slice().sort((a, b) => String(b["Rechnungs-Nr."]).localeCompare(String(a["Rechnungs-Nr."])));
   $fb("fbReListe").innerHTML = liste.length ? `<div class="table-scroll fb-re-scroll"><table class="fb-aw fb-re-tab"><thead><tr><th>Nr.</th><th>Datum</th><th>Mandant</th><th>Firma</th><th class="num">Brutto</th><th>Zahlung</th><th></th></tr></thead><tbody>
     ${liste.map(r => { const st = fbZahlStatus(r); return `<tr class="${r.Status === "storniert" ? "storniert" : ""}"><td>${esc(r["Rechnungs-Nr."])}${r.Status === "storniert" ? ` <small>(storniert${r["Storniert durch"] ? " durch " + esc(r["Storniert durch"]) : ""})</small>` : ""}${r.Art === "Storno" ? " <small>Stornorechnung</small>" : ""}${r.Format === "e-rechnung" ? ' <small class="fb-erech">E-Rechnung</small>' : ""}${r.Quelle === "frei" ? ' <small class="bs-erkannt">frei</small>' : ""}${(r.Test ?? fbTestphase()) ? ' <small class="fb-test">TEST</small>' : ""}</td><td data-l="Datum">${esc(fbDatumAnzeige(r.Datum))}</td><td data-l="Mandant">${esc(r.Mandant)}</td><td data-l="Firma">${esc(r.Firma)}</td>
       <td class="num" data-l="Brutto">${fbEuro(fbZahl(r.Brutto))}</td><td class="fb-re-zahl">${st.html}</td><td class="fb-re-knoepfe"><button class="btn small" type="button" data-nr="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Anzeigen</button>${r.Status === "storniert" || r.Art === "Storno" ? "" : r.Bezahlt
@@ -6164,7 +6454,7 @@ function fbRechnungZeigen(r){
     const erg = await fbSichern(xmlName, fbXRechnungXml(r), "application/xml");
     if ((erg === "gespeichert" || erg === "heruntergeladen" || erg === "geteilt") && r.firmaName){
       const {"Letzte Rechnungs-Nr.": _l, ...firmaDaten} = f;
-      fbAendern({typ: "belegFest", nr: r.nr, firma: r.firmaName, firmaDaten, mandantDaten: m});
+      if (darf("reAnsehen")) fbAendern({typ: "belegFest", nr: r.nr, firma: r.firmaName, firmaDaten, mandantDaten: m});
     }
     if (erg === "gespeichert" || erg === "heruntergeladen") zeigen("✓ E-Rechnung gespeichert: " + esc(xmlName) + " – diese Datei per E-Mail an den Kunden schicken (am besten zusammen mit der PDF). Die verschickte Mail nicht löschen – sie ist dein Beleg.");
   }));
@@ -6597,6 +6887,328 @@ $fb("fbPwAendernForm").addEventListener("submit", async ev => {
   } catch(err) { meldung.style.color = ""; meldung.textContent = "Nicht geändert: " + err.message + " (das alte Passwort gilt weiter)"; }
 });
 
+// --- Mitarbeiter & Rechte (nur Admin) -------------------------------------------------------
+// Mitarbeiter anlegen/abschalten, Passwort neu vergeben, Rechte der Rollen, „Ansicht testen“.
+// Angaben für die spätere Zeiterfassung (Anstellung, Stunden, Urlaub …) werden im Browser mit dem
+// Hof-Schlüssel verschlüsselt – der Konten-Dienst sieht sie nie im Klartext.
+const TEAM_ANSTELLUNG = [["vollzeit", "Vollzeit"], ["teilzeit", "Teilzeit"], ["minijob", "Minijob (geringfügig)"], ["kurzfristig", "Kurzfristig / Saison"],
+  ["azubi", "Auszubildende/r"], ["familie", "Mithelfende Familie"], ["praktikum", "Praktikum"], ["sonstig", "Sonstiges"]];
+const TEAM_SPALTEN = [["feld", "Feldarbeiten", ["ansehen", "eintragen", "aendern"]], ["zucht", "Zuchtplanung", ["ansehen", "aendern"]], ["anl", "Anleitungen", ["ansehen", "aendern"]]];
+const TEAM_HAKEN = [["reErstellen", "Rechnung erstellen"], ["reAnsehen", "Rechnungen ansehen"], ["technik", "Technik"]];
+const TEAM_STUFE = {ansehen: "ansehen", eintragen: "eintragen", aendern: "ändern"};
+const MINDESTLOHN = {2026: 13.90, 2027: 14.60}, MINIJOB_GRENZE = {2026: 603, 2027: 633};
+const TEAM_WOERTER = ["Traktor", "Wiese", "Kalb", "Stall", "Mais", "Weizen", "Gerste", "Silo", "Acker", "Egge", "Pflug", "Sonne", "Regen", "Ernte",
+  "Futter", "Linde", "Eiche", "Bach", "Berg", "Ziege", "Ente", "Fuchs", "Dachs", "Biene", "Apfel", "Birne", "Rose", "Tulpe", "Garten", "Wagen",
+  "Ballen", "Gras", "Klee", "Hafer", "Roggen", "Raps", "Mond", "Stern", "Wolke", "Nebel", "Schnee", "Wald", "Hecke", "Brunnen", "Leiter", "Eimer",
+  "Gabel", "Rechen", "Schaufel", "Kette", "Anker", "Feder", "Hammer", "Zange", "Kompass", "Laterne", "Kerze", "Muehle", "Scheune", "Zaun",
+  "Weide", "Quelle", "Insel", "Hafen", "Bruecke", "Turm", "Fenster", "Tasse", "Teller", "Loeffel", "Kuerbis", "Rettich", "Bohne", "Erbse",
+  "Gurke", "Tomate", "Paprika", "Zwiebel", "Lauch", "Kohl", "Pilz", "Nuss", "Honig", "Butter", "Kaese", "Brot", "Kuchen", "Salz", "Pfeffer",
+  "Adler", "Falke", "Eule", "Rabe", "Specht", "Igel", "Hase", "Reh", "Hirsch", "Biber", "Otter", "Forelle", "Karpfen", "Frosch", "Schnecke"];
+let teamDaten = null, teamLaedt = false, teamFehler = "", teamMeldung = "", teamEingerichtet = null, teamOffen = null;
+
+function teamJahrWert(tab){
+  const j = new Date().getFullYear(), jahre = Object.keys(tab).map(Number).filter(x => x <= j);
+  return tab[j] ?? (jahre.length ? tab[Math.max(...jahre)] : null);
+}
+function teamPwVorschlag(){
+  const z = n => crypto.getRandomValues(new Uint32Array(1))[0] % n, w = () => TEAM_WOERTER[z(TEAM_WOERTER.length)];
+  return `${w()}-${w()}-${w()}-${10 + z(90)}`;
+}
+function teamAnstellungKurz(a){
+  if (!a || !a.anstellung) return "–";
+  const t = (TEAM_ANSTELLUNG.find(x => x[0] === a.anstellung) || [, a.anstellung])[1];
+  return t + (a.wochenstunden ? ` · ${a.wochenstunden} h/Wo` : "");
+}
+// Hinweise zu Urlaub, Mindestlohn, Minijob-Grenze usw. (zur Orientierung, keine Rechtsberatung)
+function teamHinweise(a){
+  const h = [], tage = Math.min(6, Math.max(1, Math.round(fbZahl(a.arbeitstage) || 5)));
+  const urlaub = fbZahl(a.urlaub), std = fbZahl(a.wochenstunden), lohn = fbZahl(a.lohn), jahr = new Date().getFullYear();
+  const minU = a.u18 ? Math.ceil(25 * tage / 6) : 4 * tage;
+  h.push(a.u18 ? `Urlaub gesetzlich mindestens ${Math.ceil(25 * tage / 6)}–${Math.ceil(30 * tage / 6)} Tage bei ${tage}-Tage-Woche (Jugendarbeitsschutz, je nach Alter).`
+               : `Urlaub gesetzlich mindestens ${4 * tage} Tage bei ${tage}-Tage-Woche.`);
+  if (urlaub !== null && urlaub < minU) h.push(`<span class="warn">⚠ ${urlaub} Urlaubstage sind weniger als gesetzlich vorgeschrieben.</span>`);
+  if (a.u18) h.push("Unter 18: höchstens 8 Stunden am Tag und 40 in der Woche, nicht nachts.");
+  const ml = teamJahrWert(MINDESTLOHN), mj = teamJahrWert(MINIJOB_GRENZE);
+  if (lohn && ml && lohn < ml && !["azubi", "familie", "praktikum"].includes(a.anstellung))
+    h.push(`<span class="warn">⚠ Unter dem Mindestlohn (${ml.toLocaleString("de-DE", {minimumFractionDigits: 2})} € in ${jahr}).</span>`);
+  if (a.anstellung === "minijob"){
+    if (std && lohn){
+      const monat = Math.round(std * lohn * 13 / 3);
+      h.push(monat > mj ? `<span class="warn">⚠ Etwa ${monat} € im Monat – über der Minijob-Grenze von ${mj} €.</span>` : `Etwa ${monat} € im Monat – Minijob-Grenze ${mj} € (${jahr}).`);
+    } else h.push(`Minijob-Grenze ${mj} € im Monat (${jahr}).`);
+  }
+  if (a.anstellung === "kurzfristig") h.push("Kurzfristig beschäftigt: höchstens 3 Monate bzw. 70 Arbeitstage im Kalenderjahr.");
+  return h;
+}
+
+async function teamLaden(){
+  if (!hsZugang || !hsZugang.konto) return;
+  teamLaedt = true; teamFehler = "";
+  try {
+    const r = await kontoAbruf("/verwaltung", {token: hsZugang.gh});
+    if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+    for (const n of r.j.nutzer){ n.akteKlar = {}; if (n.akte) try { n.akteKlar = await hsEntschluesseln(JSON.parse(n.akte)); } catch(e) {} }
+    teamDaten = r.j;
+  } catch(e) { teamFehler = e.message; }
+  teamLaedt = false;
+  teamRender(true);
+}
+async function teamStatusHolen(){
+  try { const r = await kontoAbruf("/status"); teamEingerichtet = !!(r.j && r.j.eingerichtet); } catch(e) { teamEingerichtet = "fehler"; }
+  teamRender(true);
+}
+function teamRender(erzwingen){
+  const karte = document.getElementById("einstTeamKarte"), box = document.getElementById("einstTeam");
+  if (!karte || !box) return;
+  const konto = !!(hsZugang && hsZugang.konto);
+  const zeigen = !!hsZugang && HS_MODUS === "github" && (konto ? darf("verwalten") : darf("technik"));
+  karte.hidden = !zeigen;
+  if (!zeigen) return;
+  // Beim Tippen nicht neu zeichnen
+  if (!erzwingen && box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!erzwingen && document.getElementById("teamForm")) return;
+  if (!konto) return teamEinrichtungRender(box);
+  if (!teamDaten){
+    if (!teamLaedt && !teamFehler) teamLaden();
+    box.innerHTML = teamFehler ? `<div class="bs-status warn">Mitarbeiter konnten nicht geladen werden (${esc(teamFehler)}). <button class="btn small" type="button" id="teamNochmal">Nochmal</button></div>`
+                               : `<p class="bs-help">Lade Mitarbeiter …</p>`;
+    const k = document.getElementById("teamNochmal"); if (k) k.addEventListener("click", () => { teamFehler = ""; teamRender(true); });
+    return;
+  }
+  teamVollRender(box);
+}
+function teamEinrichtungRender(box){
+  if (teamEingerichtet === null){ box.innerHTML = `<p class="bs-help">Prüfe …</p>`; teamEingerichtet = "laedt"; teamStatusHolen(); return; }
+  if (teamEingerichtet === "laedt") return;
+  if (teamEingerichtet === "fehler"){
+    box.innerHTML = `<p class="bs-help">Der Konten-Dienst ist gerade nicht erreichbar. <button class="btn small" type="button" id="teamNochmal">Nochmal</button></p>`;
+    document.getElementById("teamNochmal").addEventListener("click", () => { teamEingerichtet = null; teamRender(true); });
+    return;
+  }
+  if (teamEingerichtet === true){
+    box.innerHTML = `<p class="bs-help">Die persönlichen Zugänge sind eingerichtet. Dieses Gerät ist noch mit dem <b>Hof-Passwort</b> angemeldet. Mit deinem eigenen Zugang kannst du hier Mitarbeiter anlegen und Rechte vergeben:</p>
+      <form id="teamWechsel" class="bs-hof-form" method="post" action="#">${anmeldeFelder("teamW")}<button class="btn primary small" type="submit">Zu meinem Zugang wechseln</button></form>
+      <div id="teamMeldung" class="bs-hof-meldung" aria-live="polite"></div>`;
+    document.getElementById("teamWechsel").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const m = document.getElementById("teamMeldung"), name = document.getElementById("teamWName").value;
+      if (istHofName(name)){ m.textContent = "Bitte deinen Namen eintragen."; return; }
+      m.textContent = "Melde an …";
+      try { await kontoAnmelden(name, document.getElementById("teamWPasswort").value); } catch(err) { m.textContent = anmeldeFehlerText(err, "Nicht angemeldet"); }
+    });
+    return;
+  }
+  box.innerHTML = `<p class="bs-help">Jeder Mitarbeiter bekommt einen <b>eigenen Zugang</b> (Name + Passwort) mit den Rechten seiner Rolle. Zuerst legst du deinen eigenen <b>Admin-Zugang</b> an.
+      Dabei werden die Rechnungen zusätzlich verschlüsselt – sehen kann sie dann nur, wer „Rechnungen ansehen“ darf. Das Hof-Passwort funktioniert weiter.</p>
+    <form id="teamEinrichten" class="fb-form">
+      <label class="breit">Dein Name<input id="teamEName" autocomplete="username" required placeholder="z. B. Julian" autocapitalize="words"></label>
+      <label class="breit">Dein persönliches Passwort<input type="password" id="teamEPw" autocomplete="new-password" required></label>
+      <label class="breit">Passwort nochmal<input type="password" id="teamEPw2" autocomplete="new-password" required></label>
+      <div class="breit bs-help" id="teamEStaerke">Am besten drei Wörter mit Bindestrich und eine Zahl, mindestens 12 Zeichen.</div>
+      <div class="breit fb-form-knoepfe"><button class="btn primary" type="submit">Mitarbeiter-Zugänge einrichten</button></div>
+    </form><div id="teamMeldung" class="bs-hof-meldung" aria-live="polite"></div>`;
+  document.getElementById("teamEPw").addEventListener("input", e => { const b = fbPwBewertung(e.target.value); const el = document.getElementById("teamEStaerke"); el.textContent = b.text; el.style.color = b.ok ? "var(--accent)" : "var(--warn)"; });
+  document.getElementById("teamEinrichten").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const m = document.getElementById("teamMeldung"), name = document.getElementById("teamEName").value.trim(), pw = document.getElementById("teamEPw").value;
+    if (istHofName(name)){ m.textContent = "Bitte deinen Namen eintragen (nicht „Poolehof“)."; return; }
+    if (pw !== document.getElementById("teamEPw2").value){ m.textContent = "Die beiden Passwörter sind nicht gleich."; return; }
+    m.textContent = "Richte ein – das dauert ein paar Sekunden …";
+    try { await teamEinrichten(name, pw); }
+    catch(err) { m.textContent = "Nicht eingerichtet: " + err.message; }
+  });
+}
+// Erste Einrichtung (Gerät mit Hof-Passwort): eigener Admin-Zugang, Rechnungs-Schlüsselpaar, Rechnungen verschlüsseln
+async function teamEinrichten(name, pw){
+  const b = fbPwBewertung(pw);
+  if (!b.ok) throw new Error(b.text);
+  if (!hsZugang || hsZugang.konto || !hsZugang.gh) throw new Error("Nur mit dem Hof-Passwort angemeldet möglich");
+  if (fbOps.length) await fbSync();
+  const auth = await kontoAuth(name, pw);
+  const paar = await reSchluesselPaar();
+  const r = await kontoAbruf("/einrichten", {methode: "POST", daten: {github: hsZugang.gh, name, pruefwert: await sha256hex(auth), aes: hsZugang.aes, rechnung: paar, geraet: geraetName()}});
+  if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+  teamDaten = null; teamEingerichtet = true;
+  try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({id: name, name: "Poolehof – " + name, password: pw})).catch(() => {}); } catch(e) {}
+  await kontoUebernehmen(r.j, r.j.token);
+  // Vorhandene Rechnungen jetzt verschlüsseln (einmal speichern)
+  if (fbGeladen && fbGeladen.daten && (fbGeladen.daten.rechnungen || []).some(x => !x._box)) await fbSofort({typ: "absichern"});
+  teamMeldung = "✓ Eingerichtet – du bist jetzt mit deinem eigenen Zugang angemeldet. Jetzt Mitarbeiter anlegen.";
+  teamRender(true);
+}
+function teamRolleZeile(r){
+  const admin = r.id === "admin";
+  return `<tr data-rolle="${esc(r.id)}"><td>${admin ? "<b>Admin</b>" : `<input class="team-rollenname" value="${esc(r.name)}" aria-label="Name der Rolle">`}</td>` +
+    TEAM_SPALTEN.map(([k, titel, stufen]) => `<td><select data-recht="${k}" aria-label="${titel}" ${admin ? "disabled" : ""}>${stufen.map(s => `<option value="${s}" ${r.rechte[k] === s ? "selected" : ""}>${TEAM_STUFE[s]}</option>`).join("")}</select></td>`).join("") +
+    TEAM_HAKEN.map(([k, titel]) => `<td class="mitte"><input type="checkbox" data-recht="${k}" aria-label="${titel}" ${r.rechte[k] ? "checked" : ""} ${admin ? "disabled" : ""}></td>`).join("") +
+    `<td>${admin ? "" : `<button type="button" class="btn small ghost" data-rolle-weg title="Rolle löschen" aria-label="Rolle löschen">✕</button>`}</td></tr>`;
+}
+function teamVollRender(box){
+  const d = teamDaten, rollenName = id => (d.rollen.find(r => r.id === id) || {}).name || id;
+  const zeile = n => `<tr class="${n.aktiv ? "" : "team-aus"}"><td><button type="button" class="team-name" data-team-nutzer="${esc(n.id)}">${esc(n.name)}</button>${n.id === d.ich ? " <small>(du)</small>" : ""}</td>
+    <td>${esc(rollenName(n.rolle))}</td><td>${esc(teamAnstellungKurz(n.akteKlar))}</td><td>${n.aktiv ? '<span class="einst-ok">aktiv</span>' : '<span class="einst-warn">aus</span>'}</td>
+    <td class="num">${n.zuletzt ? new Date(n.zuletzt).toLocaleDateString("de-DE") : "–"}</td></tr>`;
+  const ablauf = ghSchluesselAblauf();
+  box.innerHTML = `${teamMeldung ? `<div class="bs-status ok" id="teamMeldungBox" style="margin-bottom:10px">${esc(teamMeldung)}</div>` : ""}
+    <p class="bs-help">Name antippen = bearbeiten (Rolle, neues Passwort, abschalten …). Erntehelfer nach der Saison einfach auf <b>aus</b> stellen – nächstes Jahr wieder an.</p>
+    <div class="table-scroll"><table class="bs-table team-tabelle"><thead><tr><th>Name</th><th>Rolle</th><th>Anstellung</th><th>Zugang</th><th>zuletzt da</th></tr></thead>
+      <tbody>${[...d.nutzer.filter(n => n.aktiv), ...d.nutzer.filter(n => !n.aktiv)].map(zeile).join("")}</tbody></table></div>
+    <div class="fb-form-knoepfe" style="margin-top:8px"><button class="btn primary small" type="button" id="teamNeu">＋ Mitarbeiter anlegen</button></div>
+    <div id="teamEditor"></div>
+    <h3 class="fb-zwischen">Rechte der Rollen</h3>
+    <p class="bs-help"><b>ansehen</b> = nur lesen · <b>eintragen</b> = neue Feldarbeiten eintragen und die eigenen korrigieren · <b>ändern</b> = alles bearbeiten.
+      Alte Rechnungen sind nur mit „Rechnungen ansehen“ lesbar. <b>Technik</b> = Hof-Speicher, Sicherungen, neue Feldarbeiten-Liste einspielen.</p>
+    <div class="table-scroll"><table class="bs-table team-rechte"><thead><tr><th>Rolle</th>${TEAM_SPALTEN.map(x => `<th>${x[1]}</th>`).join("")}${TEAM_HAKEN.map(x => `<th>${x[1]}</th>`).join("")}<th></th></tr></thead>
+      <tbody id="teamRechteBody">${d.rollen.map(teamRolleZeile).join("")}</tbody></table></div>
+    <div class="fb-form-knoepfe" style="margin-top:8px"><button class="btn small" type="button" id="teamRolleNeu">＋ Rolle</button><button class="btn primary small" type="button" id="teamRechteSpeichern">Rechte speichern</button><span class="bs-erkannt" id="teamRechteMeldung" aria-live="polite"></span></div>
+    <h3 class="fb-zwischen">Ansicht testen</h3>
+    <p class="bs-help">Zeigt die App so, wie eine Rolle sie sieht. Oben erscheint dann ein Balken zum Zurückschalten.</p>
+    <div class="bs-hof-form"><select id="teamAnsicht" aria-label="Rolle">${d.rollen.filter(r => r.id !== "admin").map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select><button class="btn small" type="button" id="teamAnsichtLos">👁 Ansehen als …</button></div>
+    <details class="nur-technik" style="margin-top:14px"><summary class="bs-help" style="cursor:pointer">GitHub-Schlüssel des Hofs${ablauf ? ` · gültig bis ${ablauf.toLocaleDateString("de-DE")}` : ""}</summary>
+      <p class="bs-help">Nach dem Erneuern des GitHub-Schlüssels (macht Claude) hier einmal das Hof-Passwort eingeben – dann bekommt der Konten-Dienst den neuen Schlüssel.</p>
+      <form id="teamGithub" class="bs-hof-form"><input type="password" id="teamGhPw" autocomplete="off" placeholder="Hof-Passwort" required><button class="btn small" type="submit">Neuen Schlüssel übergeben</button></form>
+      <div id="teamGhMeldung" class="bs-hof-meldung" aria-live="polite"></div></details>`;
+  box.querySelectorAll("[data-team-nutzer]").forEach(b => b.addEventListener("click", () => teamEditor(b.dataset.teamNutzer)));
+  document.getElementById("teamNeu").addEventListener("click", () => teamEditor("neu"));
+  document.getElementById("teamRolleNeu").addEventListener("click", () => {
+    document.getElementById("teamRechteBody").insertAdjacentHTML("beforeend", teamRolleZeile({id: "", name: "Neue Rolle", rechte: {feld: "ansehen", zucht: "ansehen", anl: "ansehen"}}));
+    const ins = document.querySelectorAll("#teamRechteBody .team-rollenname"); ins[ins.length - 1].select();
+  });
+  document.getElementById("teamRechteBody").addEventListener("click", e => { const b = e.target.closest("[data-rolle-weg]"); if (b) b.closest("tr").remove(); });
+  document.getElementById("teamRechteSpeichern").addEventListener("click", teamRechteSpeichern);
+  document.getElementById("teamAnsichtLos").addEventListener("click", () => {
+    const r = teamDaten.rollen.find(x => x.id === document.getElementById("teamAnsicht").value);
+    if (!r) return;
+    ansichtSetzen(r); geheZu("start");
+  });
+  document.getElementById("teamGithub").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const m = document.getElementById("teamGhMeldung"); m.textContent = "Prüfe …";
+    try {
+      const z = await hsZugangAusPasswort(document.getElementById("teamGhPw").value, "v2");
+      const {gh} = await ghZugangLaden(z);
+      const r = await kontoAbruf("/verwaltung/github", {methode: "POST", token: hsZugang.gh, daten: {github: gh}});
+      if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+      if (r.j.githubAblauf) try { localStorage.setItem("poolehof-github-ablauf", r.j.githubAblauf); } catch(e) {}
+      m.textContent = "✓ Neuer Schlüssel ist beim Konten-Dienst."; ev.target.reset();
+    } catch(err) { m.textContent = "Nicht übergeben: " + err.message; }
+  });
+  if (teamOffen) teamEditor(teamOffen);
+}
+function teamRechteSammeln(){
+  return [...document.querySelectorAll("#teamRechteBody tr")].map(tr => {
+    const rechte = {};
+    tr.querySelectorAll("select[data-recht]").forEach(s => { rechte[s.dataset.recht] = s.value; });
+    tr.querySelectorAll("input[type=checkbox][data-recht]").forEach(c => { rechte[c.dataset.recht] = c.checked; });
+    const name = tr.querySelector(".team-rollenname");
+    return {id: tr.dataset.rolle || "", name: name ? name.value.trim() : "Admin", rechte};
+  });
+}
+async function teamRechteSpeichern(){
+  const m = document.getElementById("teamRechteMeldung");
+  m.textContent = "Speichere …";
+  try {
+    const r = await kontoAbruf("/verwaltung/rollen", {methode: "POST", token: hsZugang.gh, daten: {rollen: teamRechteSammeln()}});
+    if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+    teamDaten.rollen = r.j.rollen;
+    teamMeldung = "✓ Rechte gespeichert – gelten beim nächsten Öffnen der App auf jedem Gerät.";
+    teamRender(true);
+  } catch(err) { m.textContent = "Nicht gespeichert: " + err.message; }
+}
+function teamEditor(id){
+  const box = document.getElementById("teamEditor");
+  if (!box || !teamDaten) return;
+  const n = id === "neu" ? {id: "", name: "", rolle: "erntehelfer", aktiv: true, akteKlar: {}} : teamDaten.nutzer.find(x => x.id === id);
+  if (!n){ teamOffen = null; return; }
+  teamOffen = id;
+  const a = n.akteKlar || {};
+  box.innerHTML = `<form id="teamForm" class="fb-form team-form" autocomplete="off">
+    <h3 class="breit">${n.id ? "Mitarbeiter bearbeiten" : "Neuer Mitarbeiter"}</h3>
+    <label class="breit">Name <small>(damit meldet er sich an)</small><input name="name" value="${esc(n.name)}" required autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+    <label>Rolle<select name="rolle">${teamDaten.rollen.map(r => `<option value="${esc(r.id)}" ${r.id === n.rolle ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
+    <label class="team-aktiv"><span><input type="checkbox" name="aktiv" ${n.aktiv ? "checked" : ""}> Zugang aktiv</span></label>
+    <label class="breit">${n.id ? "Neues Passwort <small>(leer lassen = bleibt wie es ist)</small>" : "Passwort"}
+      <span class="bs-inline"><input name="pw" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"><button class="btn small" type="button" id="teamPwVorschlag">🎲 Vorschlag</button></span></label>
+    <div class="breit bs-help" id="teamPwHinweis">Das Passwort dem Mitarbeiter sagen oder aufschreiben – er gibt es auf seinem Handy einmal ein, dann bleibt er angemeldet.</div>
+    <h4 class="breit team-unter">Für die Zeiterfassung (kommt später)</h4>
+    <label>Anstellung<select name="anstellung"><option value="">–</option>${TEAM_ANSTELLUNG.map(([k, t]) => `<option value="${k}" ${a.anstellung === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    <label>Stunden pro Woche<input name="wochenstunden" inputmode="decimal" value="${esc(a.wochenstunden ?? "")}"></label>
+    <label>Arbeitstage pro Woche<input name="arbeitstage" inputmode="numeric" value="${esc(a.arbeitstage ?? "5")}"></label>
+    <label>Urlaubstage pro Jahr<input name="urlaub" inputmode="numeric" value="${esc(a.urlaub ?? "")}"></label>
+    <label>Stundenlohn €<input name="lohn" inputmode="decimal" value="${esc(a.lohn ?? "")}"></label>
+    <label>Eintritt<input type="date" name="eintritt" value="${esc(a.eintritt || "")}"></label>
+    <label>Befristet bis <small>optional</small><input type="date" name="bis" value="${esc(a.bis || "")}"></label>
+    <label class="team-aktiv"><span><input type="checkbox" name="u18" ${a.u18 ? "checked" : ""}> unter 18 Jahre</span></label>
+    <label class="breit">Notiz<input name="notiz" value="${esc(a.notiz || "")}"></label>
+    <ul class="breit team-hinweise" id="teamHinweise"></ul>
+    <div class="breit fb-form-knoepfe"><button class="btn primary" type="submit">Speichern</button><button class="btn ghost" type="button" id="teamAbbruch">Abbrechen</button>
+      ${n.id && n.id !== teamDaten.ich ? `<button class="btn ghost fb-loeschen" type="button" id="teamLoeschen">Löschen</button>` : ""}</div>
+    <div class="breit bs-hof-meldung" id="teamFormMeldung" aria-live="polite"></div>
+  </form>`;
+  const form = document.getElementById("teamForm");
+  form.dataset.id = n.id; form.dataset.altName = n.name;
+  const akteAusForm = () => { const f = form.elements; return {anstellung: f.anstellung.value, wochenstunden: f.wochenstunden.value.trim(), arbeitstage: f.arbeitstage.value.trim(),
+    urlaub: f.urlaub.value.trim(), lohn: f.lohn.value.trim(), eintritt: f.eintritt.value, bis: f.bis.value, u18: f.u18.checked, notiz: f.notiz.value.trim()}; };
+  const hinweise = () => { document.getElementById("teamHinweise").innerHTML = teamHinweise(akteAusForm()).map(t => `<li>${t}</li>`).join(""); };
+  hinweise();
+  form.addEventListener("input", hinweise);
+  document.getElementById("teamPwVorschlag").addEventListener("click", () => { form.elements.pw.value = teamPwVorschlag(); });
+  document.getElementById("teamAbbruch").addEventListener("click", () => { teamOffen = null; box.innerHTML = ""; });
+  const weg = document.getElementById("teamLoeschen");
+  if (weg) weg.addEventListener("click", async () => {
+    if (!confirm(`${n.name} wirklich löschen?\n\nBesser meist: „Zugang aktiv“ ausschalten – dann bleibt alles erhalten und er kann später wieder eingeschaltet werden.`)) return;
+    const r = await kontoAbruf("/verwaltung/loeschen", {methode: "POST", token: hsZugang.gh, daten: {id: n.id}});
+    if (!r.j || !r.j.ok){ document.getElementById("teamFormMeldung").textContent = "Nicht gelöscht: " + ((r.j && r.j.fehler) || r.status); return; }
+    teamOffen = null; teamMeldung = `✓ ${n.name} gelöscht.`; teamDaten = null; teamLaden();
+  });
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const m = document.getElementById("teamFormMeldung");
+    try { await teamSpeichern(form, akteAusForm(), t => { m.textContent = t; }); }
+    catch(err) { m.textContent = "Nicht gespeichert: " + err.message; }
+  });
+  if (id === "neu") form.elements.name.focus();
+  form.scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+async function teamSpeichern(form, akte, melden){
+  const f = form.elements, id = form.dataset.id || "";
+  const name = f.name.value.trim().replace(/\s+/g, " "), pw = f.pw.value.trim();
+  if (!name) throw new Error("Bitte einen Namen eintragen");
+  if (istHofName(name)) throw new Error("„Poolehof“ ist für das Hof-Passwort reserviert");
+  if (!id && !pw) throw new Error("Bitte ein Passwort vergeben (🎲 Vorschlag)");
+  if (id && kontoLogin(name) !== kontoLogin(form.dataset.altName) && !pw) throw new Error("Beim Umbenennen bitte auch ein neues Passwort vergeben – der Name gehört zur Anmeldung");
+  if (pw){ const b = fbPwBewertung(pw); if (!b.ok) throw new Error(b.text); }
+  melden("Speichere …");
+  const daten = {name, rolle: f.rolle.value, aktiv: f.aktiv.checked, akte: JSON.stringify(await hsVerschluesseln(akte))};
+  if (id) daten.id = id;
+  if (pw) daten.pruefwert = await sha256hex(await kontoAuth(name, pw));
+  const r = await kontoAbruf("/verwaltung/nutzer", {methode: "POST", token: hsZugang.gh, daten});
+  if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+  teamOffen = null;
+  teamMeldung = `✓ ${name} gespeichert${pw ? ` – Anmeldung: Name „${name}“, Passwort „${pw}“ (jetzt aufschreiben oder weitersagen)` : ""}${!daten.aktiv ? " – Zugang ist aus" : ""}.`;
+  if (id === teamDaten.ich){ kontoAuffrischen.zuletzt = 0; kontoAuffrischen(); }
+  teamDaten = null;
+  await teamLaden();
+}
+// Eigenes Passwort ändern (jeder persönliche Zugang)
+function einstPwEigenAnbinden(nk){
+  const form = document.getElementById("einstPwEigen");
+  if (!form) return;
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const m = document.getElementById("einstPwEigenMeldung"), neu = document.getElementById("einstPwNeu1").value;
+    const b = fbPwBewertung(neu);
+    if (!b.ok){ m.textContent = b.text; return; }
+    m.textContent = "Ändere …";
+    try {
+      const r = await kontoAbruf("/passwort", {methode: "POST", token: hsZugang.gh, daten: {auth: await kontoAuth(nk.name, document.getElementById("einstPwAlt").value), pruefwert: await sha256hex(await kontoAuth(nk.name, neu))}});
+      if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+      form.reset(); m.textContent = "✓ Passwort geändert. Andere Geräte fragen einmal nach dem neuen Passwort.";
+    } catch(err) { m.textContent = "Nicht geändert: " + err.message; }
+  });
+}
+document.getElementById("ansichtZurueck").addEventListener("click", () => { ansichtSetzen(null); geheZu("einstellungen"); });
+
 // --- Einstellungen (⚙): zentrale Anmeldung für die ganze App -----------------
 function renderEinstellungen(){
   const box = document.getElementById("einstZugang");
@@ -6604,7 +7216,7 @@ function renderEinstellungen(){
   const punkt = document.getElementById("navPunktEinst");
   if (punkt) punkt.hidden = !!hsZugang;
   const pwKarte = $fb("fbPwAendernForm").closest(".einst-karte");
-  if (pwKarte) pwKarte.hidden = !hsZugang;
+  if (pwKarte) pwKarte.hidden = !hsZugang || !!hsZugang.konto;
   if (HS_MODUS === "github"){
     $fb("fbPwAendernForm").hidden = true;
     const hinweis = document.getElementById("einstPwGithub");
@@ -6622,22 +7234,31 @@ function renderEinstellungen(){
       : hsDauerhaft === "nein" ? `Der Browser hat dauerhaftes Speichern nicht bestätigt. Die Anmeldung bleibt trotzdem, solange niemand die Browserdaten löscht.` : "";
     const ablauf = HS_MODUS === "github" ? ghSchluesselAblauf() : null;
     const tage = ablauf ? Math.floor((ablauf - new Date()) / 86400000) : null;
-    box.innerHTML = `<div style="margin:6px 0"><span class="einst-ok">✓ Angemeldet</span> – dieses Gerät ist mit dem Hof-Speicher verbunden (Kuhliste und Feldbuch${HS_MODUS === "github" ? ", privates GitHub-Fach" : ""}).</div>
-      ${ablauf ? `<div class="bs-help">${tage < 30 ? '<span class="einst-warn">⚠ Bald erneuern:</span> ' : ""}GitHub-Schlüssel gültig bis ${ablauf.toLocaleDateString("de-DE")}${tage < 30 ? " – Claude Bescheid geben, dann wird er erneuert." : ""}</div>` : ""}
+    const nk = hsZugang.konto && hsZugang.nutzer;
+    box.innerHTML = `${nk ? `<div style="margin:6px 0"><span class="einst-ok">✓ Angemeldet als <b>${esc(nk.name)}</b></span> · Rolle: ${esc(nk.rolleName || nk.rolle)}</div>`
+      : `<div style="margin:6px 0"><span class="einst-ok">✓ Angemeldet mit dem Hof-Passwort</span> – dieses Gerät ist mit dem Hof-Speicher verbunden (Kuhliste und Feldbuch${HS_MODUS === "github" ? ", privates GitHub-Fach" : ""}).</div>`}
+      ${ablauf && darf("technik") ? `<div class="bs-help">${tage < 30 ? '<span class="einst-warn">⚠ Bald erneuern:</span> ' : ""}GitHub-Schlüssel gültig bis ${ablauf.toLocaleDateString("de-DE")}${tage < 30 ? " – Claude Bescheid geben, dann wird er erneuert." : ""}</div>` : ""}
       <div class="bs-help">Die Anmeldung bleibt gespeichert, bis hier „Abmelden“ gedrückt wird. ${dauer}</div>
+      ${nk ? `<details class="einst-pw"><summary class="btn small">🔑 Eigenes Passwort ändern</summary>
+        <form id="einstPwEigen" class="fb-form">
+          <input type="text" name="username" autocomplete="username" value="${esc(nk.name)}" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">
+          <label class="breit">Bisheriges Passwort<input type="password" id="einstPwAlt" autocomplete="current-password" required></label>
+          <label class="breit">Neues Passwort<input type="password" id="einstPwNeu1" autocomplete="new-password" required></label>
+          <div class="breit fb-form-knoepfe"><button class="btn primary small" type="submit">Passwort ändern</button></div>
+        </form><div id="einstPwEigenMeldung" class="bs-hof-meldung" aria-live="polite"></div></details>` : ""}
       <div class="einst-zeile" style="margin-top:10px"><button class="btn small" type="button" id="einstAbmelden">Auf diesem Gerät abmelden</button>
       <span class="bs-help">nur nötig, wenn das Gerät weitergegeben wird oder verloren ging</span></div>`;
+    if (nk) einstPwEigenAnbinden(nk);
     document.getElementById("einstAbmelden").addEventListener("click", () => {
       const n = fbOps.length;
       if (n && !confirm(`Achtung: ${n} Feldbuch-${n === 1 ? "Eintrag ist" : "Einträge sind"} noch nicht übertragen und ${n === 1 ? "geht" : "gehen"} beim Abmelden verloren.\n\nTrotzdem abmelden?`)) return;
-      if (!confirm("Dieses Gerät wirklich abmelden?\n\nDas Feldbuch wird von diesem Gerät entfernt (im Hof-Speicher bleibt alles). Zum Wiederanmelden braucht man das Hof-Passwort.")) return;
+      if (!confirm("Dieses Gerät wirklich abmelden?\n\nDas Feldbuch wird von diesem Gerät entfernt (im Hof-Speicher bleibt alles). Zum Wiederanmelden braucht man Name und Passwort.")) return;
       hsAbmelden();
     });
   } else {
-    box.innerHTML = `<div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text) + " " : ""}Einmal das Hof-Passwort eingeben – dann sind Kuhliste und Feldbuch auf diesem Gerät da und die Anmeldung bleibt gespeichert.</div>
+    box.innerHTML = `<div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text) + " " : ""}Einmal mit deinem <b>Namen und Passwort</b> anmelden – dann sind Kuhliste, Feldbuch und Anleitungen auf diesem Gerät da und die Anmeldung bleibt gespeichert. Mit dem Hof-Passwort: Name leer lassen.</div>
       <form id="einstForm" class="bs-hof-form" method="post" action="#">
-        <input type="text" name="username" autocomplete="username" value="Poolehof" class="nur-fuer-browser" tabindex="-1" aria-hidden="true">
-        <input type="password" name="password" id="einstPasswort" autocomplete="current-password" placeholder="Hof-Passwort" required>
+        ${anmeldeFelder("einst")}
         <button class="btn primary small" type="submit">Anmelden</button>
       </form>
       <div class="bs-help" style="margin-top:4px">Fragt der Browser „Passwort speichern?“ → <b>Speichern</b> wählen.</div>
@@ -6646,11 +7267,12 @@ function renderEinstellungen(){
       ev.preventDefault();
       const m = document.getElementById("einstMeldung");
       m.textContent = "Melde an …";
-      try { await hsAnmelden(document.getElementById("einstPasswort").value); }
-      catch(err) { m.textContent = /falsch|eingeben/.test(err.message) ? err.message : "Nicht angemeldet: " + err.message; }
+      try { await hsAnmelden(document.getElementById("einstPasswort").value, document.getElementById("einstName").value); }
+      catch(err) { m.textContent = anmeldeFehlerText(err, "Nicht angemeldet"); }
     });
   }
   renderEinstInstall();
+  teamRender();
   const info = document.getElementById("einstInfo");
   if (info){
     const stand = new Date(document.lastModified);
@@ -7018,6 +7640,7 @@ $fb("fbDokuAnwender").addEventListener("change", () => {
 // --- Gesamt / Navigation -------------------------------------------------
 function fbZeigeTab(name){
   if (!FB_TABS.includes(name)) name = fbTab || "eintragen";
+  if (!fbTabErlaubt(name)) name = fbTabErlaubt("eintragen") ? "eintragen" : "liste";
   // zurück in die Liste, ohne dass die Rechnung erstellt wurde → Auswahl wiederherstellen
   if (name === "liste" && fbAuswahlMerken && !fbAuswahl) fbAuswahl = new Set(fbAuswahlMerken);
   FB_TABS.forEach(t => { const p = $fb("fb" + t[0].toUpperCase() + t.slice(1)); if (p) delete p.dataset.ungespeichert; });
@@ -7041,7 +7664,7 @@ function fbRenderStartKarte(){
   el.classList.remove("bald");
   const offen = fbArbeiten().filter(fbAbzurechnen).length;
   el.querySelector("small").textContent = fbDaten
-    ? `${fbArbeiten().length} Feldarbeiten · ${offen} Lohnarbeiten offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
+    ? `${fbArbeiten().length} Feldarbeiten · ${offen} Lohnarbeiten offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
     : "Eintragen per Sprache, Rechnungen per Klick";
 }
 // Wird gerade in diesem Reiter getippt oder gibt es ungespeicherte Eingaben in einer
@@ -7114,15 +7737,19 @@ window.addEventListener("online", () => { if (hsZugang && (fbOps.length || fbSta
 // Beim Zurückkommen neuesten Stand holen – aber nicht bei jedem kurzen App-Wechsel (höchstens jede Minute)
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !hsZugang) return;
+  kontoAuffrischen();
   if (fbOps.length || fbStatus.zustand !== "ok" || !fbSync.zuletzt || Date.now() - fbSync.zuletzt > 60000) fbSync();
   if (hsStatus.zustand === "fehler") hsAbgleichen();
 });
 
 $fb("fbForm").elements["Datum"].value = fbHeuteIso();
+rechteAnwenden();
 fbZeigeTab((location.hash.match(/^#feld-(\w+)/) || [])[1] || fbTab);
 fbSichtBerechnen();
 fbRenderAlles();
 fbSync();
+kontoAuffrischen();            // persönlicher Zugang: Rechte frisch holen (abgeschaltet → abmelden)
+hofRechnungSchluesselHolen();  // Hof-Passwort: Rechnungs-Schlüssel holen (falls eingerichtet)
 
 // Offline-Helfer: App startet auch ohne Netz (siehe sw.js)
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

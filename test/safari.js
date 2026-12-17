@@ -2,7 +2,7 @@
 // Nur erfundene Daten, lokaler Nachbau von GitHub (test/github_attrappe.js). Aufruf: zsh test/safari.sh
 const path = require("path");
 const { webkit, devices } = require(path.join(__dirname, ".werkzeuge", "pw", "node_modules", "playwright"));
-const URL = "http://127.0.0.1:8777/index.html?github=http://127.0.0.1:8781&githubzugang=http://127.0.0.1:8781/zugang.json&anlrepo=test/anleitungen";
+const URL = "http://127.0.0.1:8777/index.html?github=http://127.0.0.1:8781&githubzugang=http://127.0.0.1:8781/zugang.json&anlrepo=test/anleitungen&konten=http://127.0.0.1:8782";
 const erg = [];
 const pruef = (name, ok, info = "") => erg.push({ name, ok: !!ok, info: ok ? "" : String(info).slice(0, 200) });
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,6 +101,27 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
         const u = await js(() => { const k = document.querySelector("[data-hl-umstellen]"); return {ho: einteilen().st.ho, strich: !!k.querySelector("s"), text: k.innerText, gespeichert: Object.keys(ladeBsSettings().selbst).length, breit: document.documentElement.scrollWidth <= innerWidth + 1}; });
         pruef("iPhone: Holstein antippen → umgestellt, Quote bleibt, gespeichert", u.ho === hoVor && u.strich && /selbst gewählt/.test(u.text) && u.gespeichert === 1 && u.breit, JSON.stringify(u));
       } else pruef("iPhone: Bullenname antippen → Passung mit Alternative, nichts abgeschnitten", false, "keine Bullenempfehlung in der Testliste");
+      // Persönliche Zugänge (erfundene Namen/Passwörter, nur Nachbau)
+      await js(() => fetch("http://127.0.0.1:8782/__zuruecksetzen"));
+      await js(() => teamEinrichten("Chef Test", "Traktor-Wiese-Kalb-42"));
+      await page.waitForFunction(() => hsZugang && hsZugang.konto && fbStatus.zustand === "ok" && !fbSyncLaeuft, null, { timeout: 30000 }).catch(() => {});
+      pruef("iPhone: Mitarbeiter-Zugänge eingerichtet (Admin)", await js(() => !!(hsZugang.konto && darf("verwalten") && hsZugang.rechnung.priv && fbDaten.rechnungen.every(r => !r._box))));
+      await js(() => { location.hash = "#einstellungen"; }); await page.waitForSelector("#teamNeu", { timeout: 15000 }).catch(() => {});
+      await breitOk("Mitarbeiter-Menü");
+      await page.click("#teamNeu"); await page.fill('#teamForm [name="name"]', "Ernte Test"); await page.selectOption('#teamForm [name="rolle"]', "erntehelfer");
+      await page.fill('#teamForm [name="pw"]', "Hafer-Ente-Brot-31"); await page.selectOption('#teamForm [name="anstellung"]', "kurzfristig");
+      await breitOk("Mitarbeiter bearbeiten");
+      await page.click('#teamForm button[type="submit"]');
+      await page.waitForFunction(() => teamDaten && teamDaten.nutzer.length === 2, null, { timeout: 15000 }).catch(() => {});
+      pruef("iPhone: Mitarbeiter angelegt", await js(() => !!(teamDaten && teamDaten.nutzer.some(n => n.name === "Ernte Test" && n.akteKlar.anstellung === "kurzfristig"))));
+      await js(() => { hsAbmelden(); location.hash = "#einstellungen"; }); await warte(500);
+      await page.fill("#einstName", "Ernte Test"); await page.fill("#einstPasswort", "Hafer-Ente-Brot-31");
+      await page.click('#einstForm button[type="submit"]');
+      await page.waitForFunction(() => hsZugang && hsZugang.konto && fbStatus.zustand === "ok" && !fbSyncLaeuft, null, { timeout: 30000 }).catch(() => {});
+      const eh = await js(() => ({konto: !!(hsZugang && hsZugang.konto), feld: rechte().feld, zu: fbDaten.rechnungen.length > 0 && fbDaten.rechnungen.every(r => r._box),
+        klar: /"Brutto"/.test(localStorage.getItem("poolehof-feldbuch-daten-v2") || ""), tabRe: getComputedStyle(document.getElementById("fbTabRechnung")).display}));
+      pruef("iPhone: Erntehelfer meldet sich mit Name + Passwort an, Rechnungen verschlossen", eh.konto && eh.feld === "eintragen" && eh.zu && !eh.klar && eh.tabRe === "none", JSON.stringify(eh));
+      await breitOk("Einstellungen als Erntehelfer");
     }
     await ctx.close();
   }
