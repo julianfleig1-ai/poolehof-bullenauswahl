@@ -394,7 +394,8 @@
     pruef("Ohne Häkchen: Feld „melkend %“ gesperrt, Kachel ohne Ziel", document.getElementById("quoteMelkend").disabled && !document.getElementById("melkendExtra").checked &&
       /Melkende Kühe\s*0 von 10\s*Holstein · 0 %(?!\s*\(Ziel)/.test(document.getElementById("hlZahlen").innerText) && !/melkend \d+ %/.test(document.getElementById("gewichtKurz").textContent), document.getElementById("hlZahlen").innerText);
     const mx = document.getElementById("melkendExtra"); mx.checked = true; mx.dispatchEvent(new Event("change"));
-    pruef("Häkchen setzen: Feld frei, Einstellung gespeichert", bsSettings.melkendExtra === true && ladeBsSettings().melkendExtra === true && !document.getElementById("quoteMelkend").disabled && /melkend 25 %/.test(document.getElementById("gewichtKurz").textContent));
+    bsAlsStandard();
+    pruef("Häkchen setzen + als Standard speichern: Feld frei, Einstellung gespeichert", bsSettings.melkendExtra === true && ladeBsSettings().melkendExtra === true && !document.getElementById("quoteMelkend").disabled && /melkend 25 %/.test(document.getElementById("gewichtKurz").textContent));
     ein = einteilen();
     const hoKeys = g => ein.tiere.filter(t => t.rec === "ho" && t.gruppe === g).map(t => t.key.slice(-2)).sort().join();
     pruef("Melkend: beste 25 % → 3 von 10 Holstein (Kühe 77–79)", ein.st.hoMelk === 3 && hoKeys("melkend") === "77,78,79", JSON.stringify(ein.st) + " " + hoKeys("melkend"));
@@ -514,16 +515,19 @@
     pruef("Milch-Filter: nur Bullen über 1.500 lbs (US) bzw. 1.500 kg (DE) – Grenze aus dem Kriterium, kein eigenes Eingabefeld", mf.length > 0 && mf.length < alleN && mf.every(b => b.milch_lbs != null ? b.milch_lbs > 1500 : b.milch_kg > 1500) &&
       mf.some(b => b.milch_lbs == null) && document.getElementById("milchBtn").getAttribute("aria-pressed") === "true" && document.querySelectorAll("#tableBody tr").length === mf.length &&
       /Nur Milch über 1\.500 lbs \/ 1\.500 kg/.test(document.getElementById("milchBtn").textContent) && !document.querySelector("#milchFilter input"), `${mf.length} von ${alleN}: ${document.getElementById("milchBtn").textContent}`);
-    pruef("Milch-Filter gespeichert (für alle Geräte)", ladeBsSettings().bullensuche.milch.an === true && herde.einstellungen.bullensuche.milch.an === true);
+    pruef("Milch-Filter gilt erst nur auf diesem Gerät (Hinweis + „Als Standard speichern“)", bsAbweichend() && ladeBsSettings().bullensuche.milch.an === false && herde.einstellungen.bullensuche.milch.an === false &&
+      !document.getElementById("kritLokal").hidden && document.querySelector("#kritLokal [data-standard-speichern]"));
     document.getElementById("milchBtn").click();
     pruef("Milch-Filter aus: wieder alle", filteredSortedBulls().length === alleN && bsSettings.bullensuche.milch.an === false);
     // Kriterien: jede Änderung gilt sofort, wird gespeichert, „Verwerfen“ nimmt zurück
     document.getElementById("editCritBtn").click();
     const gzwFeld = () => document.querySelector('#critList [data-idx="0"][data-k="de.value"]');
     gzwFeld().value = "140"; gzwFeld().dispatchEvent(new Event("input"));
-    pruef("Kriterium ändern: wirkt sofort (ohne Speichern-Knopf)", state.criteria[0].de.value === 140 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 140);
+    pruef("Kriterium ändern: wirkt sofort auf diesem Gerät (ohne Speichern-Knopf)", state.criteria[0].de.value === 140);
     await warte(700);
-    pruef("… und landet in den gemeinsamen Einstellungen", bsSettings.bullensuche.kriterien[0].de.value === 140 && herde.einstellungen.bullensuche.kriterien[0].de.value === 140);
+    pruef("… aber NICHT für alle: gemeinsamer Standard bleibt, Gerät merkt es sich nur bis zum nächsten Öffnen", bsSettings.bullensuche.kriterien[0].de.value === 140 && herde.einstellungen.bullensuche.kriterien[0].de.value === 150 &&
+      JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY) || "null")?.[0]?.de.value !== 140 && /"value":140/.test(sessionStorage.getItem(BS_LOKAL_KEY) || ""));
+    pruef("Kein „Zurücksetzen“ mehr, dafür „Als Standard speichern“ + „Standard laden“", !document.getElementById("resetCritBtn") && document.querySelector("#critFoot [data-standard-speichern]") && document.querySelector("#critFoot [data-standard-laden]"));
     document.getElementById("cancelCritBtn").click();
     pruef("„Verwerfen“ nimmt die Änderung zurück", state.criteria[0].de.value === 150 && bsSettings.bullensuche.kriterien[0].de.value === 150 && !state.editingCriteria);
     document.getElementById("editCritBtn").click();
@@ -536,7 +540,20 @@
     milchUs.value = "1500"; milchUs.dispatchEvent(new Event("input"));
     document.getElementById("milchBtn").click();
     document.getElementById("saveCritBtn").click();
-    pruef("„Fertig“: Änderung bleibt", state.criteria[0].de.value === 145 && bsSettings.bullensuche.kriterien[0].de.value === 145 && /Fertig/.test(document.getElementById("saveCritBtn").textContent));
+    pruef("„Fertig“: Änderung bleibt (auf diesem Gerät)", state.criteria[0].de.value === 145 && bsSettings.bullensuche.kriterien[0].de.value === 145 && /Fertig/.test(document.getElementById("saveCritBtn").textContent) && bsAbweichend());
+    // „Neu öffnen“ ohne Speichern: eigene Änderung ist weg
+    { const sicher = sessionStorage.getItem(BS_LOKAL_KEY); sessionStorage.removeItem(BS_LOKAL_KEY);
+      const neuGeladen = ladeBsSettings();
+      pruef("Nächstes Öffnen ohne „Als Standard speichern“: wieder der Standard", neuGeladen.bullensuche.kriterien[0].de.value === 150 && neuGeladen.bullensuche.milch.an === false);
+      sessionStorage.setItem(BS_LOKAL_KEY, sicher); }
+    document.querySelector("#kritLokal [data-standard-speichern]").click();
+    pruef("„Als Standard speichern“: gilt für alle (Hof-Speicher + nächstes Öffnen), Hinweis bestätigt", !bsAbweichend() && herde.einstellungen.bullensuche.kriterien[0].de.value === 145 &&
+      ladeBsSettings().bullensuche.kriterien[0].de.value === 145 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 145 && /Als Standard gespeichert/.test(document.getElementById("kritLokal").innerText));
+    document.getElementById("editCritBtn").click();
+    gzwFeld().value = "130"; gzwFeld().dispatchEvent(new Event("input")); await warte(400);
+    document.querySelector("#critFoot [data-standard-laden]").click();
+    pruef("„Standard laden“: holt den gespeicherten Hof-Standard zurück (145), nicht die Werkswerte", state.criteria[0].de.value === 145 && state.editingCriteria[0].de.value === 145 && gzwFeld().value === "145" && !bsAbweichend());
+    document.getElementById("saveCritBtn").click();
     // Kriterien einklappen → Tabelle breiter
     const bBox = document.querySelector("#tabBullen .bullen-scroll"), breitVor = bBox.clientWidth;
     document.getElementById("critZuBtn").click(); await warte(50);
@@ -685,13 +702,16 @@
     feld.value = "50"; feld.dispatchEvent(new Event("input", {bubbles: true}));
     const qm = document.getElementById("quoteMelkend"); qm.value = "30"; qm.dispatchEvent(new Event("change"));
     const qg = document.getElementById("quoteGesamt"); qg.value = "50"; qg.dispatchEvent(new Event("change"));
-    pruef("Gewicht + Anteile im Browser gespeichert", ladeBsSettings().gewichte.ptam === 50 && ladeBsSettings().quoteMelkend === 30 && ladeBsSettings().quoteGesamt === 50);
+    pruef("Gewicht + Anteile: erst nur auf diesem Gerät, mit Hinweis", bsSettings.gewichte.ptam === 50 && ladeBsSettings().gewichte.ptam === 65 && ladeBsSettings().quoteMelkend !== 30 && bsAbweichend() &&
+      !document.getElementById("bsLokal").hidden && /nur auf diesem Gerät/.test(document.getElementById("bsLokal").innerText));
     ein = einteilen();
     pruef("Neue Anteile wirken: melkend 3 von 10, gesamt 10 von 20", ein.st.hoMelk === 3 && ein.st.ho === 10, JSON.stringify(ein.st));
     const ko = document.querySelector('#gewichtListe [data-ko="ptat"]'); ko.value = ""; ko.dispatchEvent(new Event("change"));
     ein = einteilen();
     pruef("KO-Grenze leeren: Tier mit PTAT unter 0 bekommt jetzt Holstein", bsSettings.ko.ptat === null && ein.map.get("0812345689").rec === "ho" && ein.st.ko === 0, JSON.stringify(bsSettings.ko));
     ko.value = "0"; ko.dispatchEvent(new Event("change"));
+    document.querySelector("#bsLokal [data-standard-speichern]").click();
+    pruef("Kuhliste „Als Standard speichern“: im Browser gespeichert", ladeBsSettings().gewichte.ptam === 50 && ladeBsSettings().quoteMelkend === 30 && ladeBsSettings().quoteGesamt === 50 && !bsAbweichend());
     recUmstellen("0812345679");   // Umstellung muss auch auf dem anderen Gerät ankommen
     await warte(1800);   // Sicherung im Hof-Speicher läuft kurz verzögert
     const fern = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth});
@@ -751,10 +771,14 @@
     pruef("Neue Liste: Einstellungen bleiben", bsSettings.gewichte.ptam === 50 && herde.einstellungen.gewichte.ptam === 50 && herde.einstellungen.quoteMelkend === 30);
     // alte Einstellungen (deutsche Zuchtwerte) werden auf die neuen Standardwerte umgestellt
     pruef("Alte Einstellungen (v2) → neue Standardwerte", (() => { const b = bsSettingsBereinigen({v: 2, quote: 20, gewichte: {milch: 40, sta: 10}}); return b.gewichte.ptam === 65 && !("milch" in b.gewichte) && b.quoteMelkend === 25 && b.quoteGesamt === 40 && b.ko.ptat === 0 && b.melkendExtra === false && b.bullensuche.milch.an === false; })());
-    document.getElementById("gewichtReset").click();
-    pruef("Standard-Knopf lässt die Bullen im Tank", tank().length === 3);
-    pruef("Standard-Knopf setzt alles zurück", bsSettings.gewichte.ptam === 65 && bsSettings.quoteMelkend === 25 && bsSettings.quoteGesamt === 40 && bsSettings.ko.ptat === 0 && document.getElementById("quoteGesamt").value === "40" &&
-      bsSettings.melkendExtra === false && !document.getElementById("melkendExtra").checked && document.getElementById("quoteMelkend").disabled);
+    document.getElementById("bsEinstellungen").open = true; renderGewichte();
+    const fPt = document.querySelector('#gewichtListe [data-gewicht="ptam"]'); fPt.value = "20"; fPt.dispatchEvent(new Event("input", {bubbles: true}));
+    const qg2 = document.getElementById("quoteGesamt"); qg2.value = "10"; qg2.dispatchEvent(new Event("change"));
+    const tankVor = tank().length;
+    document.querySelector("#bsEinstellungen [data-standard-laden]").click();
+    pruef("Kuhliste „Standard laden“ lässt die Bullen im Tank", tank().length === tankVor && tankVor === 3);
+    pruef("Kuhliste „Standard laden“: zurück auf den Hof-Standard (PTAM 50, gesamt 50)", bsSettings.gewichte.ptam === 50 && bsSettings.quoteGesamt === 50 && document.getElementById("quoteGesamt").value === "50" &&
+      document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && !bsAbweichend());
   });
   await schritt("MwSt, Nummern, Zurück", async () => {
     const jahr = new Date().getFullYear();
@@ -1168,10 +1192,32 @@
     pruef("Ansicht Feldmanager: Balken, Zucht nur ansehen, Rechnung erstellen ja, alte Rechnungen nein",
       !document.getElementById("ansichtBanner").hidden && !darf("zucht") && darf("reErstellen") && weg(document.getElementById("fbReListe")) && !weg($fb("fbTabRechnung")) && weg(document.querySelector(".tank-neu")));
     pruef("Ansicht: Admin-Karte ausgeblendet", document.getElementById("einstTeamKarte").hidden);
+    // Rechte-Wächter: in Bereichen mit data-recht="zucht" ist für „nur ansehen“ alles gesperrt, außer Suche/Filter/Aufklappen
+    {
+      geheZu("zucht"); document.getElementById("bsEinstellungen").open = true; await warte(100);
+      const sichtbar = el => el.getClientRects().length > 0;
+      const bedien = "button, input, select, textarea, summary";
+      const inBereich = [...document.querySelectorAll('[data-recht="zucht"]')].flatMap(z => [z, ...z.querySelectorAll(bedien)]).filter(el => el.matches(bedien) && sichtbar(el));
+      const frei = inBereich.filter(el => !rechtGesperrt(el));
+      const erlaubtFrei = el => el.id === "critZuBtn" || el.tagName === "SUMMARY" || el.hasAttribute("data-standard-laden");
+      pruef("Rechte-Wächter: alle Bedienelemente der Zuchtplanung gesperrt (nur Aufklappen/Standard laden frei)", inBereich.length >= 5 && frei.every(erlaubtFrei),
+        frei.filter(el => !erlaubtFrei(el)).map(el => el.id || el.outerHTML.slice(0, 60)).join(" | ") + ` (${inBereich.length} geprüft)`);
+      pruef("Ansicht Feldmanager: Kriterien „Bearbeiten“ nicht da", weg(document.getElementById("editCritBtn")));
+      const schnapp = () => JSON.stringify([bsSettings, state.criteria, sessionStorage.getItem(BS_LOKAL_KEY), document.getElementById("tankForm").hidden]);
+      const vorher = schnapp(); window.__alerts = [];
+      inBereich.filter(el => rechtGesperrt(el)).forEach(el => {
+        el.click();
+        if (el.matches("input, select, textarea")){ el.value = el.type === "checkbox" ? el.value : "33"; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }
+      });
+      await warte(500);
+      pruef("Rechte-Wächter: Antippen/Eintippen ändert nichts (Kriterien, Gewichtung, Tank, Holstein/Fleisch)", schnapp() === vorher && !window.__alerts.length, window.__alerts.join(" | "));
+      bsNachStandardWechsel();   // Eingabefelder wieder mit den echten Werten zeigen
+    }
     ansichtSetzen(rolle("erntehelfer"));
     pruef("Ansicht Erntehelfer: kein Rechnungs- und Stammdaten-Reiter, Eintragen ja", weg($fb("fbTabRechnung")) && weg($fb("fbTabStamm")) && !weg($fb("fbTabEintragen")));
     document.getElementById("ansichtZurueck").click(); await warte(100);
     pruef("Zurück zur eigenen Ansicht", document.getElementById("ansichtBanner").hidden && darf("verwalten") && !weg($fb("fbReListe")));
+    pruef("Admin: Zuchtplanung wieder bedienbar", !rechtGesperrt(document.getElementById("quoteGesamt")) && !weg(document.getElementById("editCritBtn")));
     // 4) Erntehelfer
     const zahlVorher = fbArbeiten().length, fremd = fbArbeiten().find(a => !a.Rechnung);
     await anmelden("Erna Test", "Hafer-Ente-Brot-31");

@@ -953,6 +953,15 @@ body:not(.darf-re-erstellen) .nur-re-erstellen, body:not(.darf-re-ansehen) .nur-
 body:not(.darf-auswahl) .nur-auswahl, body:not(.darf-technik) .nur-technik, body:not(.darf-zucht) .tank-aktion{display:none !important}
 body:not(.darf-zucht) #bsEinstellungen .bs-settings-grid{pointer-events:none;opacity:.6}
 body:not(.darf-zucht) .rec-wahl{cursor:default}
+/* Automatische Sperre: in Bereichen mit data-recht="x" ist ohne Recht x alles bedienbare gesperrt – außer [data-immer] (Suche, Filter, Auf-/Zuklappen) */
+body.recht-zucht-aus [data-recht="zucht"]:is(button, input, select, textarea):not([data-immer]),
+body.recht-zucht-aus [data-recht="zucht"] :is(button, input, select, textarea, label):not([data-immer]):not([data-immer] *){cursor:default}
+body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data-immer]):not([data-immer] *){opacity:.6}
+.lokal-hinweis{margin:10px 0;padding:8px 12px;border-radius:10px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lokal-hinweis[hidden]{display:none}
+.lokal-hinweis .btn{padding:4px 10px;font-size:13px}
+#criteriaPanel:has(#critFoot:not([hidden])) #kritLokal .btn{display:none}
+.bs-standard-knoepfe{display:inline-flex;gap:6px;flex-wrap:wrap}
 .ansicht-banner{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--indigo);color:#fff;padding:8px 14px;font-size:14px}
 .ansicht-banner[hidden]{display:none}
 .ansicht-banner .btn{background:#fff;color:var(--indigo);border-color:#fff}
@@ -1343,21 +1352,23 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
   <section class="summary" id="summary"></section>
 
   <section class="layout">
-    <aside class="panel" id="criteriaPanel">
+    <aside class="panel" id="criteriaPanel" data-recht="zucht">
       <div class="panel-head">
         <h2>Kriterien</h2>
         <div class="kopf-knoepfe">
-          <button class="btn" id="editCritBtn">Bearbeiten</button>
-          <button class="btn ghost small" id="critZuBtn" title="Kriterien einklappen – die Tabelle wird breiter">◂ Einklappen</button>
+          <button class="btn nur-zucht" id="editCritBtn">Bearbeiten</button>
+          <button class="btn ghost small" id="critZuBtn" data-immer title="Kriterien einklappen – die Tabelle wird breiter">◂ Einklappen</button>
         </div>
       </div>
       <p class="criteria-intro">Bei jedem Kriterium: deutscher Wert (RZ-Skala, meist &gt;100 = überdurchschnittlich) und amerikanischer Wert (TPI-Skala) getrennt – je nachdem, was die Quelle liefert.</p>
       <div class="crit-list" id="critList"></div>
+      <div class="lokal-hinweis" id="kritLokal" hidden></div>
       <div class="panel-foot" id="critFoot" hidden>
-        <p class="krit-hinweis">Änderungen werden sofort gespeichert – auf allen Geräten.</p>
+        <p class="krit-hinweis">Änderungen gelten erst nur auf diesem Gerät (bis zum nächsten Öffnen). Für alle: „Als Standard speichern“.</p>
         <button class="btn primary" id="saveCritBtn">Fertig</button>
         <button class="btn ghost" id="cancelCritBtn" title="Alle Änderungen seit „Bearbeiten“ zurücknehmen">Verwerfen</button>
-        <button class="btn ghost" id="resetCritBtn" title="Setzt alle Kriterien auf die Standardwerte zurück">Zurücksetzen</button>
+        <button class="btn ghost" type="button" data-standard-speichern title="Diese Kriterien gelten dann auf allen Geräten">💾 Als Standard speichern</button>
+        <button class="btn ghost" type="button" data-standard-laden title="Die gespeicherten Standardwerte des Hofs wieder laden">↺ Standard laden</button>
       </div>
     </aside>
 
@@ -1420,7 +1431,7 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
       </section>
 
       <!-- Schritt 2: Holstein-Bullen im Tank → Bullenempfehlung in der Herdenliste -->
-      <section class="panel bs-card" id="tankKarte">
+      <section class="panel bs-card" id="tankKarte" data-recht="zucht">
         <div class="bs-step-head">
           <span class="bs-num">2</span>
           <div>
@@ -1448,7 +1459,7 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
           <div class="bs-actions"><button class="btn primary small" type="submit" id="tankFormOk">In den Tank</button><button class="btn ghost small" type="button" id="tankFormZu">Abbrechen</button><button class="btn ghost small" type="button" id="tankFormWeg" hidden>Aus dem Tank nehmen</button></div>
         </form>
         <details class="tank-inhalt" id="tankInhalt">
-          <summary><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
+          <summary data-immer><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
           <div id="tankListe"></div>
         </details>
         <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
@@ -1462,8 +1473,8 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
         <button class="btn small" type="button" onclick="window.print()">Drucken</button>
       </div>
       <div class="hl-einst">
-        <details class="bs-settings" id="bsEinstellungen">
-          <summary><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
+        <details class="bs-settings" id="bsEinstellungen" data-recht="zucht">
+          <summary data-immer><span class="btn primary bs-settings-btn">⚙ Kriterien &amp; Gewichtung <span class="pfeil">▾</span></span><span id="gewichtKurz" class="bs-gew-kurz"></span></summary>
           <div class="bs-settings-grid">
             <div class="bs-quoten">
               <label class="bs-check-zeile"><span><input type="checkbox" id="melkendExtra"> Holstein bei melkenden Kühen extra festlegen</span>
@@ -1484,12 +1495,14 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
               <div id="gewichtListe" class="bs-gew-liste"></div>
               <div class="bs-gew-fuss">
                 <span id="gewichtSumme"></span>
-                <button class="btn ghost small" type="button" id="gewichtReset">Standard (PTAM 65 · SCS 15 · DPR 10 · PTAT 10, KO PTAT unter 0 · gesamt 40 %, melkende nicht extra)</button>
+                <span class="bs-standard-knoepfe"><button class="btn ghost small" type="button" data-standard-speichern title="Diese Einstellungen gelten dann auf allen Geräten">💾 Als Standard speichern</button>
+                <button class="btn ghost small" type="button" data-standard-laden title="Die gespeicherten Standardwerte des Hofs wieder laden">↺ Standard laden</button></span>
               </div>
             </div>
           </div>
         </details>
       </div>
+      <div class="lokal-hinweis" id="bsLokal" hidden></div>
       <div id="hlZahlen" class="hl-zahlen"></div>
       <div id="hlMeldung" class="hl-meldung" role="status" hidden></div>
       <div class="hl-filter" id="hlFilter">
@@ -1611,19 +1624,21 @@ function loadStoredCriteria(){
   } catch(e) {}
   return DEFAULT_CRITERIA;
 }
+// Kriterien geändert: gilt erst nur auf diesem Gerät (bis zum nächsten Öffnen) – „Als Standard speichern“ verteilt sie
 function saveStoredCriteria(){
-  try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); }
-  catch(e) { console.error("Konnte Kriterien nicht lokal speichern", e); }
-  // auch in die gemeinsamen Einstellungen → Hof-Speicher → gilt auf allen Geräten
-  try { bsSettings.bullensuche.kriterien = JSON.parse(JSON.stringify(state.criteria)); speichereBsSettings(); } catch(e) {}
+  try { bsSettings.bullensuche.kriterien = JSON.parse(JSON.stringify(state.criteria)); bsLokalAendern(); } catch(e) {}
 }
 // Kriterien + Milch-Filter aus den gemeinsamen Einstellungen übernehmen (Start, oder neuer Stand von einem anderen Gerät)
 function bullensucheAusEinstellungen(){
   const bs = bsSettings.bullensuche;
   if (bs.kriterien){
-    state.criteria = bs.kriterien;
-    try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(bs.kriterien)); } catch(e) {}
-  } else bs.kriterien = JSON.parse(JSON.stringify(state.criteria));   // noch nichts gemeinsam gespeichert: die von diesem Gerät nehmen
+    state.criteria = JSON.parse(JSON.stringify(bs.kriterien));
+    const std = bsStandard && bsStandard.bullensuche && bsStandard.bullensuche.kriterien;
+    try { if (std) localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(std)); } catch(e) {}
+  } else {   // noch nichts gemeinsam gespeichert: die von diesem Gerät nehmen
+    bs.kriterien = JSON.parse(JSON.stringify(state.criteria));
+    if (bsStandard && bsStandard.bullensuche && !bsStandard.bullensuche.kriterien) bsStandard.bullensuche.kriterien = JSON.parse(JSON.stringify(state.criteria));
+  }
   if (state.bulls.length && !state.editingCriteria) renderAll(); else renderMilchFilter();
 }
 // Schnell-Filter Milchmenge: Grenzen aus dem Kriterium „Milchmenge“ – US-Wert (lbs) zählt zuerst, sonst der deutsche (kg)
@@ -2156,10 +2171,9 @@ document.getElementById("abweichungFilter").addEventListener("change", e=>{ stat
 let kritTimer = null;
 function kritUebernehmen(){
   state.criteria = JSON.parse(JSON.stringify(state.editingCriteria));
-  try { localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); } catch(e) {}
   renderSummary(); renderMilchFilter(); renderTable();
   clearTimeout(kritTimer);
-  kritTimer = setTimeout(saveStoredCriteria, 500);
+  kritTimer = setTimeout(saveStoredCriteria, 300);
 }
 document.getElementById("editCritBtn").addEventListener("click", ()=>{
   state.kritVorher = JSON.parse(JSON.stringify(state.criteria));
@@ -2180,12 +2194,7 @@ document.getElementById("saveCritBtn").addEventListener("click", ()=>{
   saveStoredCriteria();
   renderAll();
 });
-document.getElementById("resetCritBtn").addEventListener("click", ()=>{
-  if (!confirm("Alle Kriterien auf die Standardwerte zurücksetzen?")) return;
-  state.editingCriteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
-  kritUebernehmen();
-  renderCriteria();
-});
+
 // Kriterien ein-/ausklappen (merkt sich dieses Gerät)
 const KRIT_ZU_KEY = "poolehof-bullensuche-kriterien-zu";
 function kriterienZu(zu){
@@ -2200,7 +2209,7 @@ try { if (localStorage.getItem(KRIT_ZU_KEY) === "1") kriterienZu(true); } catch(
 // Milch-Filter
 document.getElementById("milchBtn").addEventListener("click", () => {
   const m = bsSettings.bullensuche.milch; m.an = !m.an;
-  speichereBsSettings(); renderMilchFilter(); renderTable();
+  bsLokalAendern(); renderMilchFilter(); renderTable();
 });
 
 // Waagerechtes Scrollen ohne Touchpad: Balken auch ÜBER der Tabelle, läuft mit dem unteren mit
@@ -2843,12 +2852,85 @@ function ladeBsSettings(){
   try { gespeichert = JSON.parse(localStorage.getItem(BS_SETTINGS_KEY) || "{}"); } catch(e) {}
   return bsSettingsBereinigen(gespeichert);
 }
+// --- Hof-Standard vs. eigene Änderungen ------------------------------------------------
+// Kriterien der Bullensuche, Milch-Filter, Holstein-Anteile, Gewichtung und KO-Grenzen sind der „Standard“:
+// Änderungen gelten erst nur auf diesem Gerät und verschwinden beim nächsten Öffnen (sessionStorage).
+// „Als Standard speichern“ (nur wer die Zuchtplanung ändern darf) verteilt sie an alle Geräte,
+// „Standard laden“ holt den gespeicherten Hof-Standard zurück. Tank und selbst umgestellte Tiere
+// sind keine Einstellung, sondern Daten – die gelten weiter sofort für alle.
+const BS_LOKAL_KEY = "poolehof-zucht-eigene-aenderungen-v1";
+function bsStandardTeil(x){
+  return JSON.parse(JSON.stringify({quoteMelkend: x.quoteMelkend, quoteGesamt: x.quoteGesamt, melkendExtra: x.melkendExtra,
+    gewichte: x.gewichte, ko: x.ko, bullensuche: x.bullensuche}));
+}
+let bsStandard = bsStandardTeil(bsSettings);
+// Was alle Geräte bekommen: Tank/selbst von hier, Einstellungen = Hof-Standard
+function bsGeteilt(){ return JSON.parse(JSON.stringify({...bsSettings, ...bsStandardTeil(bsStandard)})); }
+function bsAbweichend(){ try { return !!sessionStorage.getItem(BS_LOKAL_KEY); } catch(e) { return false; } }
+function bsLokalAnwenden(){
+  let l = null; try { l = JSON.parse(sessionStorage.getItem(BS_LOKAL_KEY) || "null"); } catch(e) {}
+  if (!l) return;
+  const sauber = bsSettingsBereinigen({...bsSettings, ...l, v: BS_VERSION});
+  Object.assign(bsSettings, bsStandardTeil(sauber));
+}
+function bsLokalAendern(){
+  const teil = bsStandardTeil(bsSettings);
+  try {
+    if (JSON.stringify(teil) === JSON.stringify(bsStandardTeil(bsStandard))) sessionStorage.removeItem(BS_LOKAL_KEY);
+    else sessionStorage.setItem(BS_LOKAL_KEY, JSON.stringify(teil));
+  } catch(e) {}
+  bsStandardHinweis();
+}
+function bsStandardHinweis(meldung){
+  const ab = bsAbweichend();
+  [["kritLokal", "Bullensuche"], ["bsLokal", "Herdenliste"]].forEach(([id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !ab && !meldung;
+    el.innerHTML = meldung ? esc(meldung) : `<span>✎ Geändert – gilt nur auf diesem Gerät, bis zum nächsten Öffnen.</span>` +
+      `<button class="btn small nur-zucht" type="button" data-standard-speichern>💾 Als Standard speichern</button>` +
+      `<button class="btn small" type="button" data-standard-laden data-immer>↺ Standard laden</button>`;
+  });
+  if (meldung) setTimeout(() => { if (!bsAbweichend()) bsStandardHinweis(); }, 4000);
+}
+function bsNachStandardWechsel(){
+  state.criteria = JSON.parse(JSON.stringify((bsSettings.bullensuche && bsSettings.bullensuche.kriterien) || DEFAULT_CRITERIA));
+  if (state.editingCriteria) state.editingCriteria = JSON.parse(JSON.stringify(state.criteria));
+  zeigeQuoten();
+  if (document.getElementById("gewichtListe")) renderGewichte();
+  if (herde) werteAus();
+  if (state.bulls.length) renderAll(); else renderMilchFilter();
+}
+function bsAlsStandard(){
+  if (!darf("zucht")){ alert("Als Standard speichern darf nur, wer die Zuchtplanung ändern darf."); return; }
+  clearTimeout(kritTimer);
+  if (state.editingCriteria) state.criteria = JSON.parse(JSON.stringify(state.editingCriteria));
+  bsSettings.bullensuche.kriterien = JSON.parse(JSON.stringify(state.criteria));
+  bsStandard = bsStandardTeil(bsSettings);
+  try { sessionStorage.removeItem(BS_LOKAL_KEY); localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(state.criteria)); } catch(e) {}
+  speichereBsSettings();
+  bsStandardHinweis("✓ Als Standard gespeichert – gilt jetzt auf allen Geräten.");
+}
+function bsStandardLaden(){
+  clearTimeout(kritTimer);
+  try { sessionStorage.removeItem(BS_LOKAL_KEY); } catch(e) {}
+  Object.assign(bsSettings, bsStandardTeil(bsStandard));
+  bsNachStandardWechsel();
+  bsStandardHinweis("↺ Standardwerte geladen.");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-standard-speichern], [data-standard-laden]");
+  if (!b) return;
+  if (b.hasAttribute("data-standard-speichern")) bsAlsStandard(); else bsStandardLaden();
+});
+
 let bsSettingsTimer = null;
 function speichereBsSettings(){
   bsSettings.stand = new Date().toISOString();
-  try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
+  const geteilt = bsGeteilt();
+  try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(geteilt)); } catch(e) {}
   if (herde){
-    herde.einstellungen = JSON.parse(JSON.stringify(bsSettings));
+    herde.einstellungen = geteilt;
     speichereHerde();
     clearTimeout(bsSettingsTimer);
     bsSettingsTimer = setTimeout(() => { if (typeof hsSpeichern === "function") hsSpeichern(); }, 1200);   // für alle Geräte sichern
@@ -2865,7 +2947,9 @@ function bsSettingsAusHerde(){
   const fern = new Date(herde.einstellungen.stand || 0).getTime(), hier = new Date(bsSettings.stand || 0).getTime();
   if (fern <= hier) return false;
   bsSettings = bsSettingsBereinigen(herde.einstellungen);
+  bsStandard = bsStandardTeil(bsSettings);
   try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
+  bsLokalAnwenden();   // eigene (noch nicht gespeicherte) Änderungen auf diesem Gerät bleiben
   zeigeQuoten();
   if (document.getElementById("gewichtListe")) renderGewichte();
   if (typeof bullensucheAusEinstellungen === "function") bullensucheAusEinstellungen();
@@ -2883,8 +2967,10 @@ function zeigeQuoten(){
     document.getElementById("quoteGesamtHilfe").textContent = bsSettings.melkendExtra ? "aller Tiere – den Rest bekommt das beste Jungvieh" : "aller Tiere – die besten bekommen Holstein, egal ob Jungvieh oder melkend";
   }
 }
+bsLokalAnwenden();
 bsSettingsAusHerde();
 bullensucheAusEinstellungen();
+bsStandardHinweis();
 scrollLeiste(document.querySelector(".hl-scroll"));
 
 // --- Ohrmarken -------------------------------------------------------
@@ -3433,7 +3519,7 @@ function hlSpalten(){
 function recKnopf(t){
   const andere = t.rec === "ho" ? "bb" : "ho";
   const titel = t.selbst ? "Selbst gewählt – antippen: zurück zur Empfehlung" : `Antippen: doch ${REC_TEXT[andere]}`;
-  return `<button type="button" class="rec-wahl" data-hl-umstellen="${esc(t.key)}" title="${titel}" aria-label="${REC_TEXT[t.rec]}${t.selbst ? ", selbst gewählt" : ""}. ${titel}">` +
+  return `<button type="button" class="rec-wahl" data-recht="zucht" data-hl-umstellen="${esc(t.key)}" title="${titel}" aria-label="${REC_TEXT[t.rec]}${t.selbst ? ", selbst gewählt" : ""}. ${titel}">` +
     (t.selbst && t.empf !== t.rec ? `<s>${REC_TEXT[t.empf]}</s>` : "") + `<span class="rec ${t.rec}">${REC_TEXT[t.rec]}</span>` +
     (t.selbst ? `<small>selbst gewählt</small>` : t.nachgerueckt ? `<small>${t.rec === "ho" ? "nachgerückt" : "dafür getauscht"}</small>` : "") + `</button>`;
 }
@@ -3851,12 +3937,12 @@ function renderGewichte(){
   }).join("");
   liste.querySelectorAll("[data-gewicht]").forEach(inp => inp.addEventListener("input", () => {
     bsSettings.gewichte[inp.dataset.gewicht] = Math.max(0, Math.min(100, parseFloat(inp.value) || 0));
-    speichereBsSettings(); renderGewichtSumme(); werteAus();
+    bsLokalAendern(); renderGewichtSumme(); werteAus();
   }));
   liste.querySelectorAll("[data-ko]").forEach(inp => inp.addEventListener("change", () => {
     const v = parseFloat(String(inp.value).replace(",", "."));
     bsSettings.ko[inp.dataset.ko] = isNaN(v) ? null : v;
-    speichereBsSettings(); renderGewichtSumme(); werteAus();
+    bsLokalAendern(); renderGewichtSumme(); werteAus();
   }));
   renderGewichtSumme();
 }
@@ -3933,7 +4019,7 @@ function uebernehmeTabelle(rows, quelle){
 
   const alt = herde ? {datum: herde.hochgeladen, anzahl: herdenTiere().length} : null;
   herde = {datei: quelle, hochgeladen: new Date().toISOString(), header, rows: daten, mapping,
-           einstellungen: JSON.parse(JSON.stringify(bsSettings))};   // Einstellungen bleiben
+           einstellungen: bsGeteilt()};   // Einstellungen (Hof-Standard) bleiben
   speichereHerde();
   const neu = herdenTiere().length;
 
@@ -3965,18 +4051,12 @@ zeigeQuoten();
     const q = parseInt(inp.value, 10);
     bsSettings[feld] = isNaN(q) ? std : Math.min(100, Math.max(0, q));
     inp.value = bsSettings[feld];
-    speichereBsSettings(); renderGewichtSumme(); werteAus();
+    bsLokalAendern(); renderGewichtSumme(); werteAus();
   });
 });
 document.getElementById("melkendExtra").addEventListener("change", e => {
   bsSettings.melkendExtra = e.target.checked;
-  zeigeQuoten(); speichereBsSettings(); renderGewichtSumme(); werteAus();
-});
-document.getElementById("gewichtReset").addEventListener("click", () => {
-  bsSettings.gewichte = {...STANDARD_GEWICHTE};
-  bsSettings.ko = {...STANDARD_KO};
-  bsSettings.quoteMelkend = STANDARD_QUOTEN.melkend; bsSettings.quoteGesamt = STANDARD_QUOTEN.gesamt; bsSettings.melkendExtra = false;
-  zeigeQuoten(); speichereBsSettings(); renderGewichte(); werteAus();
+  zeigeQuoten(); bsLokalAendern(); renderGewichtSumme(); werteAus();
 });
 
 // ======================================================================
@@ -4072,6 +4152,22 @@ function ansichtSetzen(rolle){
   try { if (ansichtAls) sessionStorage.setItem("poolehof-ansicht", JSON.stringify(ansichtAls)); else sessionStorage.removeItem("poolehof-ansicht"); } catch(e) {}
   rechteAnwenden();
 }
+// Automatische Sperre für ganze Bereiche: Element oder Container mit data-recht="zucht|anl|feld|…".
+// Ohne dieses Recht ist darin jede Bedienung gesperrt – Ausnahme: [data-immer] (Suche, Filter, Auf-/Zuklappen).
+// Neue Knöpfe in so einem Bereich sind damit automatisch richtig gesperrt.
+function rechtGesperrt(el){
+  const z = el && el.closest && el.closest("[data-recht]");
+  if (!z || el.closest("[data-immer]")) return false;
+  let an = false; try { an = !!hsZugang; } catch(e) {}
+  return an && !darf(z.dataset.recht);
+}
+["click", "pointerdown", "input", "change", "submit", "keydown", "beforeinput", "toggle"].forEach(art => document.addEventListener(art, e => {
+  const ziel = e.target && e.target.closest ? e.target.closest("button, input, select, textarea, label, summary, a, [contenteditable], form") : null;
+  if (!ziel || !rechtGesperrt(ziel)) return;
+  if (art === "keydown" && !/^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return;
+  if (art === "keydown" && (e.key === "Tab" || e.key === "Escape")) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true));
 // Rechte auf die Oberfläche anwenden: Body-Klassen (CSS blendet aus) + neu zeichnen
 function rechteAnwenden(){
   const b = document.body;
@@ -4080,6 +4176,7 @@ function rechteAnwenden(){
   [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
    ["darf-re-ansehen", "reAnsehen"], ["darf-rechnung", "rechnung"], ["darf-auswahl", "auswahl"], ["darf-technik", "technik"]]
     .forEach(([k, w]) => b.classList.toggle(k, !an || darf(w)));
+  ["zucht", "anl", "feld"].forEach(w => b.classList.toggle("recht-" + w + "-aus", an && !darf(w)));
   b.classList.toggle("konto-modus", an && !!hsZugang.konto);
   const ban = document.getElementById("ansichtBanner");
   if (ban){
