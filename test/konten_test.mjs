@@ -185,6 +185,31 @@ pruefe("Abmelden beendet die Sitzung", r.status === 401, r);
 r = await rufe("/verwaltung/loeschen", {methode: "POST", token: admin, daten: {id: ernaId}});
 r = await rufe("/ich", {token: erna});
 pruefe("Gelöschter Mitarbeiter abgemeldet", r.status === 401, r);
+// Passwort-Kopie zum Nachschauen (für den Admin; nie bei Admins)
+r = await rufe("/anmelden", {methode: "POST", daten: {name: "Julian Test", auth: adminAuth}}); const ad2 = r.j.token;
+const pwAuth = hex();
+r = await rufe("/verwaltung/nutzer", {methode: "POST", token: ad2, daten: {name: "Paula Pw", rolle: "aushilfe", pruefwert: sha(pwAuth), pw: "KOPIE-1"}});
+const paula = r.j.id;
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Passwort-Kopie wird dem Admin ausgeliefert", r.j.nutzer.find(n => n.id === paula).pw === "KOPIE-1", r.j.nutzer);
+r = await rufe("/verwaltung/nutzer", {methode: "POST", token: ad2, daten: {id: paula, name: "Paula Pw", rolle: "aushilfe", aktiv: true}});
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Speichern ohne neues Passwort lässt die Kopie stehen", r.j.nutzer.find(n => n.id === paula).pw === "KOPIE-1");
+r = await rufe("/anmelden", {methode: "POST", daten: {name: "Paula Pw", auth: pwAuth}}); const paulaTok = r.j.token;
+const pwAuth2 = hex();
+r = await rufe("/passwort", {methode: "POST", token: paulaTok, daten: {auth: pwAuth, pruefwert: sha(pwAuth2), pw: "KOPIE-2"}});
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Eigenes Passwort geändert → Kopie aktuell", r.j.nutzer.find(n => n.id === paula).pw === "KOPIE-2", r.j.nutzer);
+r = await rufe("/verwaltung", {token: paulaTok});
+pruefe("Mitarbeiter sehen keine Passwörter (keine Verwaltung)", r.status === 403, r.status);
+r = await rufe("/verwaltung/nutzer", {methode: "POST", token: ad2, daten: {id: paula, name: "Paula Pw", rolle: "aushilfe", aktiv: true, pruefwert: sha(hex())}});
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Neues Passwort ohne Kopie → alte Kopie gelöscht", r.j.nutzer.find(n => n.id === paula).pw === null);
+r = await rufe("/verwaltung/nutzer", {methode: "POST", token: ad2, daten: {id: paula, name: "Paula Pw", rolle: "admin", aktiv: true, pruefwert: sha(hex()), pw: "KOPIE-3"}});
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Admins: nie eine Passwort-Kopie", r.j.nutzer.find(n => n.id === paula).pw === null && r.j.nutzer.filter(n => n.rolle === "admin").every(n => !n.pw));
+await rufe("/verwaltung/loeschen", {methode: "POST", token: ad2, daten: {id: paula}});
+
 // Im Speicher steht kein Passwort, kein Schlüssel im Klartext
 const roh = JSON.stringify(env.DB._db.prepare("SELECT * FROM einstellungen").all()) + JSON.stringify(env.DB._db.prepare("SELECT * FROM nutzer").all());
 pruefe("D1: GitHub-Schlüssel, Datenschlüssel, privater Rechnungsschlüssel nur verschlüsselt", !roh.includes("test-schluessel") && !roh.includes(aes) && !roh.includes("PRIV-TEST") && !roh.includes(adminAuth), roh.slice(0, 200));

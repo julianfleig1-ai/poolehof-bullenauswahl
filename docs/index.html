@@ -968,6 +968,17 @@ body:not(.darf-zucht) .rec-wahl{cursor:default}
 .team-aktiv{justify-content:flex-end}
 .team-aktiv span{display:flex;gap:8px;align-items:center;font-weight:600}
 #teamAnsicht{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--ink)}
+.team-pw{background:none;border:1px solid var(--border);border-radius:8px;padding:3px 8px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.team-pw.offen{white-space:normal;text-align:left;max-width:170px}
+.team-pw.offen span{font-family:ui-monospace,Menlo,monospace;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.team-pw-leer{color:var(--ink-dim)}
+.team-rechte-box{margin-top:16px}
+.team-rechte-box > summary{list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
+.team-rechte-box > summary::-webkit-details-marker{display:none}
+.team-rechte-box > summary h3{margin:0}
+.team-rechte-box .team-zu, .team-rechte-box[open] .team-auf, .team-rechte-box[open] .team-kurz{display:none}
+.team-rechte-box[open] .team-zu{display:inline-flex}
+.team-kurz{flex-basis:100%;display:grid;gap:4px;margin-top:2px;font-size:13px;color:var(--ink-dim)}
 .team-hinweise{margin:0;padding-left:18px;font-size:13px;color:var(--ink-dim)}
 .team-hinweise .warn{color:var(--warn);font-weight:600}
 .einst-pw{margin-top:10px}
@@ -6904,7 +6915,7 @@ const TEAM_WOERTER = ["Traktor", "Wiese", "Kalb", "Stall", "Mais", "Weizen", "Ge
   "Weide", "Quelle", "Insel", "Hafen", "Bruecke", "Turm", "Fenster", "Tasse", "Teller", "Loeffel", "Kuerbis", "Rettich", "Bohne", "Erbse",
   "Gurke", "Tomate", "Paprika", "Zwiebel", "Lauch", "Kohl", "Pilz", "Nuss", "Honig", "Butter", "Kaese", "Brot", "Kuchen", "Salz", "Pfeffer",
   "Adler", "Falke", "Eule", "Rabe", "Specht", "Igel", "Hase", "Reh", "Hirsch", "Biber", "Otter", "Forelle", "Karpfen", "Frosch", "Schnecke"];
-let teamDaten = null, teamLaedt = false, teamFehler = "", teamMeldung = "", teamEingerichtet = null, teamOffen = null;
+let teamDaten = null, teamLaedt = false, teamFehler = "", teamMeldung = "", teamEingerichtet = null, teamOffen = null, teamRechteOffen = false;
 
 function teamJahrWert(tab){
   const j = new Date().getFullYear(), jahre = Object.keys(tab).map(Number).filter(x => x <= j);
@@ -6947,7 +6958,10 @@ async function teamLaden(){
   try {
     const r = await kontoAbruf("/verwaltung", {token: hsZugang.gh});
     if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
-    for (const n of r.j.nutzer){ n.akteKlar = {}; if (n.akte) try { n.akteKlar = await hsEntschluesseln(JSON.parse(n.akte)); } catch(e) {} }
+    for (const n of r.j.nutzer){
+      n.akteKlar = {}; if (n.akte) try { n.akteKlar = await hsEntschluesseln(JSON.parse(n.akte)); } catch(e) {}
+      n.pwKlar = ""; if (n.pw) try { n.pwKlar = (await hsEntschluesseln(JSON.parse(n.pw))).pw || ""; } catch(e) {}
+    }
     teamDaten = r.j;
   } catch(e) { teamFehler = e.message; }
   teamLaedt = false;
@@ -7045,22 +7059,27 @@ function teamRolleZeile(r){
 }
 function teamVollRender(box){
   const d = teamDaten, rollenName = id => (d.rollen.find(r => r.id === id) || {}).name || id;
+  const pwZelle = n => n.rolle === "admin" ? `<small class="team-pw-leer">nur selbst bekannt</small>`
+    : n.pwKlar ? `<button type="button" class="team-pw" data-pw="${esc(n.pwKlar)}" aria-label="Passwort von ${esc(n.name)} anzeigen"><span>••••••••</span> 👁</button>`
+    : `<small class="team-pw-leer">– (neu vergeben)</small>`;
   const zeile = n => `<tr class="${n.aktiv ? "" : "team-aus"}"><td><button type="button" class="team-name" data-team-nutzer="${esc(n.id)}">${esc(n.name)}</button>${n.id === d.ich ? " <small>(du)</small>" : ""}</td>
-    <td>${esc(rollenName(n.rolle))}</td><td>${esc(teamAnstellungKurz(n.akteKlar))}</td><td>${n.aktiv ? '<span class="einst-ok">aktiv</span>' : '<span class="einst-warn">aus</span>'}</td>
+    <td>${esc(rollenName(n.rolle))}</td><td>${pwZelle(n)}</td><td>${esc(teamAnstellungKurz(n.akteKlar))}</td><td>${n.aktiv ? '<span class="einst-ok">aktiv</span>' : '<span class="einst-warn">aus</span>'}</td>
     <td class="num">${n.zuletzt ? new Date(n.zuletzt).toLocaleDateString("de-DE") : "–"}</td></tr>`;
   const ablauf = ghSchluesselAblauf();
   box.innerHTML = `${teamMeldung ? `<div class="bs-status ok" id="teamMeldungBox" style="margin-bottom:10px">${esc(teamMeldung)}</div>` : ""}
     <p class="bs-help">Name antippen = bearbeiten (Rolle, neues Passwort, abschalten …). Erntehelfer nach der Saison einfach auf <b>aus</b> stellen – nächstes Jahr wieder an.</p>
-    <div class="table-scroll"><table class="bs-table team-tabelle"><thead><tr><th>Name</th><th>Rolle</th><th>Anstellung</th><th>Zugang</th><th>zuletzt da</th></tr></thead>
+    <div class="table-scroll"><table class="bs-table team-tabelle"><thead><tr><th>Name</th><th>Rolle</th><th>Passwort</th><th>Anstellung</th><th>Zugang</th><th>zuletzt da</th></tr></thead>
       <tbody>${[...d.nutzer.filter(n => n.aktiv), ...d.nutzer.filter(n => !n.aktiv)].map(zeile).join("")}</tbody></table></div>
     <div class="fb-form-knoepfe" style="margin-top:8px"><button class="btn primary small" type="button" id="teamNeu">＋ Mitarbeiter anlegen</button></div>
     <div id="teamEditor"></div>
-    <h3 class="fb-zwischen">Rechte der Rollen</h3>
+    <details class="team-rechte-box" id="teamRechteBox" ${teamRechteOffen ? "open" : ""}>
+    <summary><h3 class="fb-zwischen">Rechte der Rollen</h3><span class="btn small team-auf">✏️ Rechte bearbeiten</span><span class="btn small team-zu">▲ Einklappen</span><div class="team-kurz">${d.rollen.map(r => `<span><b>${esc(r.name)}</b> ${TEAM_SPALTEN.map(([k]) => `${{feld: "Feld", zucht: "Zucht", anl: "Anleitungen"}[k]} ${TEAM_STUFE[r.rechte[k]]}`).join(" · ")}${r.rechte.reErstellen ? " · Re. erstellen" : ""}${r.rechte.reAnsehen ? " · Re. ansehen" : ""}${r.rechte.technik ? " · Technik" : ""}</span>`).join("")}</div></summary>
     <p class="bs-help"><b>ansehen</b> = nur lesen · <b>eintragen</b> = neue Feldarbeiten eintragen und die eigenen korrigieren · <b>ändern</b> = alles bearbeiten.
       Alte Rechnungen sind nur mit „Rechnungen ansehen“ lesbar. <b>Technik</b> = Hof-Speicher, Sicherungen, neue Feldarbeiten-Liste einspielen.</p>
     <div class="table-scroll"><table class="bs-table team-rechte"><thead><tr><th>Rolle</th>${TEAM_SPALTEN.map(x => `<th>${x[1]}</th>`).join("")}${TEAM_HAKEN.map(x => `<th>${x[1]}</th>`).join("")}<th></th></tr></thead>
       <tbody id="teamRechteBody">${d.rollen.map(teamRolleZeile).join("")}</tbody></table></div>
     <div class="fb-form-knoepfe" style="margin-top:8px"><button class="btn small" type="button" id="teamRolleNeu">＋ Rolle</button><button class="btn primary small" type="button" id="teamRechteSpeichern">Rechte speichern</button><span class="bs-erkannt" id="teamRechteMeldung" aria-live="polite"></span></div>
+    </details>
     <h3 class="fb-zwischen">Ansicht testen</h3>
     <p class="bs-help">Zeigt die App so, wie eine Rolle sie sieht. Oben erscheint dann ein Balken zum Zurückschalten.</p>
     <div class="bs-hof-form"><select id="teamAnsicht" aria-label="Rolle">${d.rollen.filter(r => r.id !== "admin").map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select><button class="btn small" type="button" id="teamAnsichtLos">👁 Ansehen als …</button></div>
@@ -7069,6 +7088,11 @@ function teamVollRender(box){
       <form id="teamGithub" class="bs-hof-form"><input type="password" id="teamGhPw" autocomplete="off" placeholder="Hof-Passwort" required><button class="btn small" type="submit">Neuen Schlüssel übergeben</button></form>
       <div id="teamGhMeldung" class="bs-hof-meldung" aria-live="polite"></div></details>`;
   box.querySelectorAll("[data-team-nutzer]").forEach(b => b.addEventListener("click", () => teamEditor(b.dataset.teamNutzer)));
+  box.querySelectorAll(".team-pw").forEach(b => b.addEventListener("click", () => {
+    const s = b.querySelector("span"), offen = b.classList.toggle("offen");
+    s.textContent = offen ? b.dataset.pw : "••••••••";
+  }));
+  document.getElementById("teamRechteBox").addEventListener("toggle", e => { teamRechteOffen = e.target.open; });
   document.getElementById("teamNeu").addEventListener("click", () => teamEditor("neu"));
   document.getElementById("teamRolleNeu").addEventListener("click", () => {
     document.getElementById("teamRechteBody").insertAdjacentHTML("beforeend", teamRolleZeile({id: "", name: "Neue Rolle", rechte: {feld: "ansehen", zucht: "ansehen", anl: "ansehen"}}));
@@ -7111,6 +7135,7 @@ async function teamRechteSpeichern(){
     const r = await kontoAbruf("/verwaltung/rollen", {methode: "POST", token: hsZugang.gh, daten: {rollen: teamRechteSammeln()}});
     if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
     teamDaten.rollen = r.j.rollen;
+    teamRechteOffen = false;
     teamMeldung = "✓ Rechte gespeichert – gelten beim nächsten Öffnen der App auf jedem Gerät.";
     teamRender(true);
   } catch(err) { m.textContent = "Nicht gespeichert: " + err.message; }
@@ -7129,7 +7154,7 @@ function teamEditor(id){
     <label class="team-aktiv"><span><input type="checkbox" name="aktiv" ${n.aktiv ? "checked" : ""}> Zugang aktiv</span></label>
     <label class="breit">${n.id ? "Neues Passwort <small>(leer lassen = bleibt wie es ist)</small>" : "Passwort"}
       <span class="bs-inline"><input name="pw" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"><button class="btn small" type="button" id="teamPwVorschlag">🎲 Vorschlag</button></span></label>
-    <div class="breit bs-help" id="teamPwHinweis">Das Passwort dem Mitarbeiter sagen oder aufschreiben – er gibt es auf seinem Handy einmal ein, dann bleibt er angemeldet.</div>
+    <div class="breit bs-help" id="teamPwHinweis">${n.pwKlar && n.rolle !== "admin" ? `Jetziges Passwort: <b class="team-pw-jetzt">${esc(n.pwKlar)}</b><br>` : ""}Das Passwort dem Mitarbeiter sagen oder aufschreiben – er gibt es auf seinem Handy einmal ein, dann bleibt er angemeldet.${n.rolle === "admin" || !n.id ? " Passwörter von Admins werden nicht gespeichert – nur der Admin selbst kennt sein Passwort." : ""}</div>
     <h4 class="breit team-unter">Für die Zeiterfassung (kommt später)</h4>
     <label>Anstellung<select name="anstellung"><option value="">–</option>${TEAM_ANSTELLUNG.map(([k, t]) => `<option value="${k}" ${a.anstellung === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     <label>Stunden pro Woche<input name="wochenstunden" inputmode="decimal" value="${esc(a.wochenstunden ?? "")}"></label>
@@ -7182,10 +7207,13 @@ async function teamSpeichern(form, akte, melden){
   const daten = {name, rolle: f.rolle.value, aktiv: f.aktiv.checked, akte: JSON.stringify(await hsVerschluesseln(akte))};
   if (id) daten.id = id;
   if (pw) daten.pruefwert = await sha256hex(await kontoAuth(name, pw));
+  // Kopie zum Nachschauen (mit dem Hof-Schlüssel verschlüsselt) – nie für Admins
+  if (daten.rolle === "admin") daten.pw = "";
+  else if (pw) daten.pw = JSON.stringify(await hsVerschluesseln({pw}));
   const r = await kontoAbruf("/verwaltung/nutzer", {methode: "POST", token: hsZugang.gh, daten});
   if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
   teamOffen = null;
-  teamMeldung = `✓ ${name} gespeichert${pw ? ` – Anmeldung: Name „${name}“, Passwort „${pw}“ (jetzt aufschreiben oder weitersagen)` : ""}${!daten.aktiv ? " – Zugang ist aus" : ""}.`;
+  teamMeldung = `✓ ${name} gespeichert${pw ? ` – Anmeldung: Name „${name}“, Passwort „${pw}“${daten.rolle === "admin" ? " (jetzt aufschreiben – bei Admins wird es nicht gespeichert)" : " (steht auch hier in der Liste unter 👁)"}` : ""}${!daten.aktiv ? " – Zugang ist aus" : ""}.`;
   if (id === teamDaten.ich){ kontoAuffrischen.zuletzt = 0; kontoAuffrischen(); }
   teamDaten = null;
   await teamLaden();
@@ -7201,7 +7229,8 @@ function einstPwEigenAnbinden(nk){
     if (!b.ok){ m.textContent = b.text; return; }
     m.textContent = "Ändere …";
     try {
-      const r = await kontoAbruf("/passwort", {methode: "POST", token: hsZugang.gh, daten: {auth: await kontoAuth(nk.name, document.getElementById("einstPwAlt").value), pruefwert: await sha256hex(await kontoAuth(nk.name, neu))}});
+      const r = await kontoAbruf("/passwort", {methode: "POST", token: hsZugang.gh, daten: {auth: await kontoAuth(nk.name, document.getElementById("einstPwAlt").value), pruefwert: await sha256hex(await kontoAuth(nk.name, neu)),
+        ...(nk.rolle !== "admin" ? {pw: JSON.stringify(await hsVerschluesseln({pw: neu}))} : {})}});
       if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
       form.reset(); m.textContent = "✓ Passwort geändert. Andere Geräte fragen einmal nach dem neuen Passwort.";
     } catch(err) { m.textContent = "Nicht geändert: " + err.message; }

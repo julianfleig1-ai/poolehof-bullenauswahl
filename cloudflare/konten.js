@@ -17,6 +17,10 @@
 // Rechnungs-Schlüsselpaar verschlüsselt: Wer Rechnungen erstellen darf,
 // bekommt nur den öffentlichen Teil, wer sie ansehen darf, auch den privaten.
 //
+// Passwort zum Nachschauen: Für Mitarbeiter (nie für Admins) legt der Browser zusätzlich eine mit dem
+// Hof-Datenschlüssel verschlüsselte Kopie ab (Spalte pw). Der Worker kann sie nicht lesen; nur die
+// Verwaltung (Admin) bekommt sie ausgeliefert.
+//
 // Umgebung: DB (D1), GEHEIM (Secret, 32 Byte base64), DATEN_REPO, ANL_REPO,
 // GITHUB_API (Standard https://api.github.com), ORIGINS (Komma-Liste).
 // Kein Geheimnis steht in diesem Code.
@@ -43,7 +47,10 @@ const SCHEMA = [
 ];
 const bereit = new WeakMap();   // je Datenbank einmal die Tabellen anlegen
 function vorbereiten(env){
-  if (!bereit.has(env.DB)) bereit.set(env.DB, env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { bereit.delete(env.DB); throw e; }));
+  if (!bereit.has(env.DB)) bereit.set(env.DB, env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)))
+    // Nachgerüstet 17.12.: verschlüsselte Passwort-Kopie zum Nachschauen für den Admin (gibt es die Spalte schon → Fehler egal)
+    .then(() => env.DB.prepare("ALTER TABLE nutzer ADD COLUMN pw TEXT").run().catch(() => {}))
+    .catch(e => { bereit.delete(env.DB); throw e; }));
   return bereit.get(env.DB);
 }
 
@@ -215,13 +222,17 @@ async function nutzerSpeichern(env, ich, d, cors){
   const aktiv = d.aktiv === false || d.aktiv === 0 ? 0 : 1;
   const akte = d.akte === undefined || d.akte === null ? null : String(d.akte).slice(0, 20000);
   const login = loginName(name);
+  // verschlüsselte Passwort-Kopie: undefined = unverändert, "" = löschen; Admins nie
+  let pw = d.pw === undefined || d.pw === null ? undefined : (String(d.pw) || null);
+  if (pw && pw.length > 2000) return json(cors, 400, {fehler: "Passwort-Kopie zu lang"});
+  if (rolle.id === "admin") pw = null;
   const doppelt = await env.DB.prepare("SELECT id FROM nutzer WHERE login = ? AND id != ?").bind(login, String(d.id || "")).first();
   if (doppelt) return json(cors, 409, {fehler: "Diesen Namen gibt es schon – bitte z. B. mit Nachnamen-Anfang unterscheiden"});
   if (!d.id){
     if (!d.pruefwert) return json(cors, 400, {fehler: "Bitte ein Passwort vergeben"});
     const id = "n" + zufall(9);
-    await env.DB.prepare("INSERT INTO nutzer (id, name, login, rolle, aktiv, pruefwert, akte, erstellt, geaendert) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, name, login, rolle.id, aktiv, d.pruefwert, akte, jetzt(), jetzt()).run();
+    await env.DB.prepare("INSERT INTO nutzer (id, name, login, rolle, aktiv, pruefwert, akte, pw, erstellt, geaendert) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, name, login, rolle.id, aktiv, d.pruefwert, akte, pw || null, jetzt(), jetzt()).run();
     return json(cors, 200, {ok: true, id});
   }
   const alt = await env.DB.prepare("SELECT * FROM nutzer WHERE id = ?").bind(String(d.id)).first();
@@ -230,8 +241,10 @@ async function nutzerSpeichern(env, ich, d, cors){
   if (login !== alt.login && !d.pruefwert) return json(cors, 400, {fehler: "Beim Umbenennen bitte auch ein neues Passwort vergeben"});
   if (alt.rolle === "admin" && alt.aktiv && (rolle.id !== "admin" || !aktiv) && await adminZahl(env, alt.id) < 1)
     return json(cors, 400, {fehler: "Es muss immer mindestens ein Admin übrig bleiben"});
-  await env.DB.prepare("UPDATE nutzer SET name = ?, login = ?, rolle = ?, aktiv = ?, pruefwert = ?, akte = COALESCE(?, akte), geaendert = ? WHERE id = ?")
-    .bind(name, login, rolle.id, aktiv, d.pruefwert || alt.pruefwert, akte, jetzt(), alt.id).run();
+  // Neues Passwort ohne Kopie → alte Kopie stimmt nicht mehr, also weg
+  const pwNeu = pw !== undefined ? pw : (d.pruefwert ? null : alt.pw);
+  await env.DB.prepare("UPDATE nutzer SET name = ?, login = ?, rolle = ?, aktiv = ?, pruefwert = ?, akte = COALESCE(?, akte), pw = ?, geaendert = ? WHERE id = ?")
+    .bind(name, login, rolle.id, aktiv, d.pruefwert || alt.pruefwert, akte, pwNeu || null, jetzt(), alt.id).run();
   // Abgeschaltet oder neues Passwort → überall abmelden (außer dem eigenen Gerät beim eigenen Passwortwechsel)
   if (!aktiv || d.pruefwert){
     if (alt.id === ich.id && aktiv) await env.DB.prepare("DELETE FROM sitzungen WHERE nutzer = ? AND hash != ?").bind(alt.id, ich.hash).run();
@@ -339,14 +352,15 @@ export default {
         const alt = await env.DB.prepare("SELECT pruefwert FROM nutzer WHERE id = ?").bind(n.id).first();
         if (!alt || !/^[0-9a-f]{64}$/.test(d.auth || "") || !gleich(await sha256hex(d.auth), alt.pruefwert)) return json(cors, 400, {fehler: "Das bisherige Passwort stimmt nicht"});
         if (!/^[0-9a-f]{64}$/.test(d.pruefwert || "")) return json(cors, 400, {fehler: "Neues Passwort ungültig"});
-        await env.DB.prepare("UPDATE nutzer SET pruefwert = ?, geaendert = ? WHERE id = ?").bind(d.pruefwert, jetzt(), n.id).run();
+        const pw = n.rolle !== "admin" && typeof d.pw === "string" && d.pw.length <= 2000 ? d.pw || null : null;
+        await env.DB.prepare("UPDATE nutzer SET pruefwert = ?, pw = ?, geaendert = ? WHERE id = ?").bind(d.pruefwert, pw, jetzt(), n.id).run();
         await env.DB.prepare("DELETE FROM sitzungen WHERE nutzer = ? AND hash != ?").bind(n.id, n.hash).run();
         return json(cors, 200, {ok: true});
       }
       if (p.startsWith("/verwaltung")){
         if (!n.rechte.verwalten) return json(cors, 403, {keinRecht: true, fehler: "Nur für den Admin"});
         if (p === "/verwaltung" && req.method === "GET"){
-          const {results} = await env.DB.prepare("SELECT n.id, n.name, n.rolle, n.aktiv, n.akte, n.erstellt, n.geaendert, (SELECT MAX(zuletzt) FROM sitzungen s WHERE s.nutzer = n.id) AS zuletzt, (SELECT COUNT(*) FROM sitzungen s WHERE s.nutzer = n.id) AS geraete FROM nutzer n ORDER BY n.name").all();
+          const {results} = await env.DB.prepare("SELECT n.id, n.name, n.rolle, n.aktiv, n.akte, n.pw, n.erstellt, n.geaendert, (SELECT MAX(zuletzt) FROM sitzungen s WHERE s.nutzer = n.id) AS zuletzt, (SELECT COUNT(*) FROM sitzungen s WHERE s.nutzer = n.id) AS geraete FROM nutzer n ORDER BY n.name").all();
           return json(cors, 200, {ok: true, nutzer: (results || []).map(x => ({...x, aktiv: !!x.aktiv})), rollen: await rollenLesen(env), ich: n.id, githubAblauf: await einstLesen(env, "githubAblauf")});
         }
         if (p === "/verwaltung/nutzer" && req.method === "POST") return nutzerSpeichern(env, n, await koerper(req), cors);

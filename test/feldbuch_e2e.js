@@ -1135,6 +1135,23 @@
     pruef("Nach dem Speichern: Passwort zum Weitersagen angezeigt", /Hafer-Ente-Brot-31/.test(document.getElementById("einstTeam").innerText));
     const erna = teamDaten.nutzer.find(n => n.name === "Erna Test");
     pruef("Zeiterfassungs-Angaben verschlüsselt gespeichert und wieder lesbar", erna.akteKlar.anstellung === "minijob" && erna.akteKlar.lohn === "14" && !/minijob/.test(erna.akte), erna.akte.slice(0, 80));
+    // Passwörter nachschauen (nicht beim Admin)
+    const pwKnopf = [...document.querySelectorAll("#einstTeam .team-pw")].find(b => b.closest("tr").innerText.includes("Erna Test"));
+    pruef("Passwort-Spalte: verdeckt, 👁 zeigt es", pwKnopf && !/Hafer/.test(pwKnopf.innerText) && (pwKnopf.click(), /Hafer-Ente-Brot-31/.test(pwKnopf.innerText)), pwKnopf && pwKnopf.innerText);
+    pruef("Admin-Passwort wird nicht angezeigt", /nur selbst bekannt/.test([...document.querySelectorAll("#einstTeam .team-tabelle tr")].find(tr => tr.innerText.includes("Julian Test")).innerText));
+    pruef("Passwort-Kopie verschlüsselt (Konten-Dienst sieht es nicht)", !/Hafer/.test(teamDaten.nutzer.find(n => n.name === "Erna Test").pw || "Hafer"));
+    teamEditor(teamDaten.nutzer.find(n => n.name === "Erna Test").id);
+    pruef("Bearbeiten zeigt das jetzige Passwort", /Jetziges Passwort: Hafer-Ente-Brot-31/.test(document.getElementById("teamPwHinweis").innerText));
+    document.getElementById("teamAbbruch").click();
+    // Rechte der Rollen: eingeklappt, „Rechte bearbeiten“ klappt auf, Speichern klappt zu
+    let rb = document.getElementById("teamRechteBox");
+    pruef("Rechte der Rollen anfangs eingeklappt (Kurzüberblick sichtbar)", !rb.open && /Erntehelfer/.test(rb.querySelector(".team-kurz").innerText));
+    rb.querySelector("summary").click(); await warte(50);
+    pruef("„Rechte bearbeiten“ klappt auf", rb.open && document.getElementById("teamRechteSpeichern").offsetParent !== null);
+    document.getElementById("teamRechteSpeichern").click();
+    await bis(() => /Rechte gespeichert/.test(document.getElementById("einstTeam").innerText));
+    rb = document.getElementById("teamRechteBox");
+    pruef("Nach „Rechte speichern“ wieder eingeklappt", rb && !rb.open);
     await neuAnlegen("Felix Feld", "feldmanager", "Rose-Turm-Kohl-55");
     await neuAnlegen("Berta Leitung", "betriebsleiter", "Igel-Hase-Reh-23");
     document.getElementById("teamNeu").click(); await warte(50);
