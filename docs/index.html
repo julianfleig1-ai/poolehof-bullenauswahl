@@ -4013,6 +4013,10 @@ let hsStatus = {zustand: "start"};           // start | verbinde | ok | fehler |
 const KONTO_API = (HS_LOKAL && HS_PARAM.get("konten")) || "https://poolehof-konten.poolehof.workers.dev";
 const KONTO_SALZ = "poolehof-konto-v1";
 function kontoLogin(n){ return String(n || "").trim().toLowerCase().replace(/\s+/g, " "); }
+// Das gemeinsame Hof-Passwort ist abgeschafft (17.12.2026) – Anmeldung nur noch mit eigenem Namen + Passwort.
+// Nur die Tests (nachgebautes GitHub mit eigener Schlüsseldatei) dürfen es noch benutzen.
+var hofPwAn = !!(HS_LOKAL && HS_PARAM.get("githubzugang") && HS_PARAM.get("hofpw") !== "aus");
+const HOF_PW_AUS_TEXT = "Das gemeinsame Hof-Passwort gilt nicht mehr – bitte mit deinem eigenen Namen und Passwort anmelden (bekommst du von Julian).";
 function istHofName(n){ const l = kontoLogin(n); return !l || l === "poolehof"; }
 // Aus Name + Passwort den Anmelde-Wert ableiten (600.000 Runden – auch wer den Prüfwert stiehlt, kann nicht raten)
 async function kontoAuth(name, pw){
@@ -4332,6 +4336,7 @@ async function hsDauerhaftSpeichern(){
 // Zentrale Anmeldung – gilt für die ganze App (Kuhliste, Feldbuch, …)
 async function hsAnmelden(pw, name){
   if (!istHofName(name)) return kontoAnmelden(name, pw);
+  if (!hofPwAn) throw new Error(kontoLogin(name) ? "„Poolehof“ gibt es als Namen nicht mehr. " + HOF_PW_AUS_TEXT : "Bitte deinen Namen eintragen. " + HOF_PW_AUS_TEXT);
   if (!pw) throw new Error("Bitte das Passwort eingeben.");
   const zugang = await hsZugangAusPasswort(pw, await hsVerfahren());
   if (HS_MODUS === "github") Object.assign(zugang, await ghZugangLaden(zugang));
@@ -4368,6 +4373,7 @@ async function kontoUebernehmen(j, token){
   hsDauerhaftSpeichern();
   rechteAnwenden();
   hsAbgleichen();
+  if (typeof fbGeretteteNachtragen === "function") fbGeretteteNachtragen();
   if (typeof fbSync === "function") fbSync();
   anlDaten = null;
   if (typeof renderEinstellungen === "function") renderEinstellungen();
@@ -4889,6 +4895,7 @@ async function fbRechnungenNeuOeffnen(){
 }
 // Gerät mit Hof-Passwort: Rechnungs-Schlüssel beim Konten-Dienst abholen (Nachweis = GitHub-Schlüssel)
 async function hofRechnungSchluesselHolen(){
+  if (!hofPwAn) return;
   if (!hsZugang || hsZugang.konto || !hsZugang.gh || HS_MODUS !== "github" || navigator.onLine === false) return;
   let r; try { r = await kontoAbruf("/hof", {methode: "POST", daten: {github: hsZugang.gh}}); } catch(e) { return; }
   if (!hsZugang || hsZugang.konto || !r.j || !r.j.ok || !r.j.eingerichtet || !r.j.rechnung) return;
@@ -5045,6 +5052,30 @@ async function fbPasswortVerbinden(e){
   catch(err) { meldung.textContent = anmeldeFehlerText(err, "Nicht verbunden"); }
 }
 // Nach dem Abmelden (Einstellungen): Feldbuch-Kopie auf diesem Gerät entfernen
+// Geräte, die noch mit dem alten Hof-Passwort angemeldet sind: noch nicht übertragene Feldbuch-Einträge
+// retten (nach der Anmeldung mit eigenem Namen werden sie nachgetragen), dann abmelden.
+const FB_GERETTET_KEY = "poolehof-feldbuch-gerettet-v1";
+async function hofAbloesen(){
+  if (hofPwAn || !hsZugang || hsZugang.konto) return;
+  if (fbOps.length){
+    try { await Promise.race([fbSync(), new Promise(r => setTimeout(r, 15000))]); } catch(e) {}
+    if (fbOps.length){
+      let alt = []; try { alt = JSON.parse(lsLesen(FB_GERETTET_KEY) || "[]") || []; } catch(e) {}
+      lsSchreiben(FB_GERETTET_KEY, JSON.stringify([...alt, ...fbOps]));
+    }
+  }
+  hsAbmelden(HOF_PW_AUS_TEXT);
+}
+function fbGeretteteNachtragen(){
+  let liste = []; try { liste = JSON.parse(lsLesen(FB_GERETTET_KEY) || "[]") || []; } catch(e) {}
+  if (!liste.length || !hsZugang || !hsZugang.konto) return;
+  const ok = liste.filter(op => fbDarfOp(op)), weg = liste.length - ok.length;
+  fbOps.push(...ok); lsSchreiben(FB_OPS_KEY, fbOps);
+  lsSchreiben(FB_GERETTET_KEY, null);
+  fbSichtBerechnen(); fbRenderAlles();
+  if (weg) alert(`${weg} ältere Änderung(en) von diesem Gerät durfte deine Rolle nicht übernehmen – bitte Julian Bescheid geben.`);
+  fbSync();
+}
 function fbNachAbmelden(){
   fbGeladen = null; lsSchreiben(FB_DATEN_KEY, null);
   fbOps = []; lsSchreiben(FB_OPS_KEY, fbOps);
@@ -5070,7 +5101,7 @@ function fbRenderVerbindung(){
   if (!hsZugang){
     stand.textContent = "";
     el.innerHTML = `<div class="bs-hof"><div class="bs-hof-titel">🔒 Feldbuch öffnen</div>
-      <div class="bs-help">Einmal mit deinem Namen und Passwort anmelden – dann ist das Feldbuch auf diesem Gerät da. (Mit dem Hof-Passwort: Name leer lassen.)</div>
+      <div class="bs-help">Einmal mit deinem Namen und Passwort anmelden – dann ist das Feldbuch auf diesem Gerät da.</div>
       <form id="fbPwForm" class="bs-hof-form" method="post" action="#">
         ${anmeldeFelder("fb")}
         <button class="btn primary small" type="submit">Anmelden</button>
@@ -7083,9 +7114,14 @@ function teamVollRender(box){
     <h3 class="fb-zwischen">Ansicht testen</h3>
     <p class="bs-help">Zeigt die App so, wie eine Rolle sie sieht. Oben erscheint dann ein Balken zum Zurückschalten.</p>
     <div class="bs-hof-form"><select id="teamAnsicht" aria-label="Rolle">${d.rollen.filter(r => r.id !== "admin").map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select><button class="btn small" type="button" id="teamAnsichtLos">👁 Ansehen als …</button></div>
-    <details class="nur-technik" style="margin-top:14px"><summary class="bs-help" style="cursor:pointer">GitHub-Schlüssel des Hofs${ablauf ? ` · gültig bis ${ablauf.toLocaleDateString("de-DE")}` : ""}</summary>
-      <p class="bs-help">Nach dem Erneuern des GitHub-Schlüssels (macht Claude) hier einmal das Hof-Passwort eingeben – dann bekommt der Konten-Dienst den neuen Schlüssel.</p>
-      <form id="teamGithub" class="bs-hof-form"><input type="password" id="teamGhPw" autocomplete="off" placeholder="Hof-Passwort" required><button class="btn small" type="submit">Neuen Schlüssel übergeben</button></form>
+    <h3 class="fb-zwischen">Sicherung der Zugänge</h3>
+    <p class="bs-help">Jede Nacht werden Mitarbeiter, Rollen und der Rechnungs-Schlüssel verschlüsselt ins private Daten-Fach gesichert (und von dort nach Google Drive).
+      ${d.sicherungStand ? `Letzte Änderung gesichert: <b>${new Date(d.sicherungStand).toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})}</b>.` : "Noch keine Sicherung."}
+      Zum Wiederherstellen braucht man das <b>alte Hof-Passwort</b> – bitte auf Papier gut aufheben (Notfall-Passwort).</p>
+    <div class="fb-form-knoepfe"><button class="btn small" type="button" id="teamSichern">💾 Jetzt sichern</button><span class="bs-erkannt" id="teamSichernMeldung" aria-live="polite"></span></div>
+    <details class="nur-technik" style="margin-top:14px" ${ablauf && ablauf - Date.now() < 30 * 86400000 ? "open" : ""}><summary class="bs-help" style="cursor:pointer">GitHub-Schlüssel des Hofs${ablauf ? ` · gültig bis ${ablauf.toLocaleDateString("de-DE")}` : ""}</summary>
+      <p class="bs-help">Neuen Schlüssel auf github.com anlegen (Settings → Developer settings → Fine-grained tokens): nur die Fächer <b>poolehof-daten</b> und <b>poolehof-anleitungen</b>, Recht „Contents: Read and write“. Hier einfügen – er liegt danach nur noch verschlüsselt beim Konten-Dienst, kein Gerät bekommt ihn zu sehen. Danach den alten Schlüssel auf github.com löschen.</p>
+      <form id="teamGithub" class="bs-hof-form"><input type="password" id="teamGhPw" autocomplete="off" placeholder="github_pat_…" required spellcheck="false" autocapitalize="off"><button class="btn small" type="submit">Neuen Schlüssel übergeben</button></form>
       <div id="teamGhMeldung" class="bs-hof-meldung" aria-live="polite"></div></details>`;
   box.querySelectorAll("[data-team-nutzer]").forEach(b => b.addEventListener("click", () => teamEditor(b.dataset.teamNutzer)));
   box.querySelectorAll(".team-pw").forEach(b => b.addEventListener("click", () => {
@@ -7109,13 +7145,21 @@ function teamVollRender(box){
     ev.preventDefault();
     const m = document.getElementById("teamGhMeldung"); m.textContent = "Prüfe …";
     try {
-      const z = await hsZugangAusPasswort(document.getElementById("teamGhPw").value, "v2");
-      const {gh} = await ghZugangLaden(z);
+      const gh = document.getElementById("teamGhPw").value.trim();
+      if (!/^(github_pat_|ghp_)\w{20,}$/.test(gh) && !HS_LOKAL) throw new Error("das sieht nicht wie ein GitHub-Schlüssel aus (beginnt mit github_pat_)");
       const r = await kontoAbruf("/verwaltung/github", {methode: "POST", token: hsZugang.gh, daten: {github: gh}});
       if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
       if (r.j.githubAblauf) try { localStorage.setItem("poolehof-github-ablauf", r.j.githubAblauf); } catch(e) {}
       m.textContent = "✓ Neuer Schlüssel ist beim Konten-Dienst."; ev.target.reset();
     } catch(err) { m.textContent = "Nicht übergeben: " + err.message; }
+  });
+  document.getElementById("teamSichern").addEventListener("click", async () => {
+    const m = document.getElementById("teamSichernMeldung"); m.textContent = "Sichere …";
+    try {
+      const r = await kontoAbruf("/verwaltung/sichern", {methode: "POST", token: hsZugang.gh});
+      if (!r.j || !r.j.ok) throw new Error((r.j && r.j.fehler) || "HTTP " + r.status);
+      m.textContent = r.j.unveraendert ? "✓ Schon aktuell gesichert." : "✓ Gesichert.";
+    } catch(err) { m.textContent = "Nicht gesichert: " + err.message; }
   });
   if (teamOffen) teamEditor(teamOffen);
 }
@@ -7285,7 +7329,7 @@ function renderEinstellungen(){
       hsAbmelden();
     });
   } else {
-    box.innerHTML = `<div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text) + " " : ""}Einmal mit deinem <b>Namen und Passwort</b> anmelden – dann sind Kuhliste, Feldbuch und Anleitungen auf diesem Gerät da und die Anmeldung bleibt gespeichert. Mit dem Hof-Passwort: Name leer lassen.</div>
+    box.innerHTML = `<div class="bs-help">${hsStatus.zustand === "getrennt" && hsStatus.text ? esc(hsStatus.text) + " " : ""}Einmal mit deinem <b>Namen und Passwort</b> anmelden – dann sind Kuhliste, Feldbuch und Anleitungen auf diesem Gerät da und die Anmeldung bleibt gespeichert.</div>
       <form id="einstForm" class="bs-hof-form" method="post" action="#">
         ${anmeldeFelder("einst")}
         <button class="btn primary small" type="submit">Anmelden</button>
@@ -7777,6 +7821,7 @@ fbZeigeTab((location.hash.match(/^#feld-(\w+)/) || [])[1] || fbTab);
 fbSichtBerechnen();
 fbRenderAlles();
 fbSync();
+hofAbloesen();                 // altes Hof-Passwort auf diesem Gerät? → Einträge retten, abmelden
 kontoAuffrischen();            // persönlicher Zugang: Rechte frisch holen (abgeschaltet → abmelden)
 hofRechnungSchluesselHolen();  // Hof-Passwort: Rechnungs-Schlüssel holen (falls eingerichtet)
 

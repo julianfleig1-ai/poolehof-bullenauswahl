@@ -1235,5 +1235,38 @@
     fehler = ""; try { await hsAnmelden("falsch", "Felix Feld"); } catch(e) { fehler = e.message; }
     pruef("Falsches Passwort mit Namen → klare Meldung", /falsch/.test(fehler) && !hsZugang.konto, fehler);
   });
+  await schritt("Hof-Passwort abgeschafft", async () => {
+    // Gerät noch mit dem alten Hof-Passwort angemeldet, mit einem noch nicht übertragenen Eintrag
+    const bis = async (bed, n = 100) => { for (let i = 0; i < n && !bed(); i++) await warte(150); return bed(); };
+    if (!hsZugang || hsZugang.konto){ hsAbmelden(); await hsAnmelden("test-4711"); }
+    await bis(() => fbStatus.zustand === "ok" && !fbSyncLaeuft);
+    fbOps.push({typ: "neu", zeit: fbJetztText(), eintrag: {ID: "HOF-RETTUNG-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Walzen", Menge: "4", Einheit: "ha"}});
+    lsSchreiben(FB_OPS_KEY, fbOps);
+    hsZugang = {...hsZugang, gh: "alter-widerrufener-schluessel"}; hsSpeichereZugang();   // Schlüssel inzwischen gelöscht
+    hofPwAn = false;
+    await hofAbloesen();
+    pruef("Altes Hof-Passwort-Gerät wird abgemeldet, mit Hinweis", !hsZugang && /Hof-Passwort gilt nicht mehr/.test(hsStatus.text || ""), hsStatus.text);
+    pruef("Nicht übertragener Eintrag gerettet", /HOF-RETTUNG-1/.test(lsLesen(FB_GERETTET_KEY) || ""));
+    let fehler = ""; try { await hsAnmelden("test-4711", ""); } catch(e) { fehler = e.message; }
+    pruef("Anmelden mit Hof-Passwort (Name leer) → klare Meldung", /Namen eintragen/.test(fehler) && !hsZugang, fehler);
+    fehler = ""; try { await hsAnmelden("test-4711", "Poolehof"); } catch(e) { fehler = e.message; }
+    pruef("Name „Poolehof“ → klare Meldung", /gibt es als Namen nicht mehr/.test(fehler) && !hsZugang, fehler);
+    navigiere("einstellungen"); renderEinstellungen();
+    pruef("Anmeldeseite erwähnt das Hof-Passwort nicht mehr", !/Hof-Passwort: Name leer/.test(document.getElementById("einstZugang").innerText));
+    await hsAnmelden("Traktor-Wiese-Kalb-42", "Julian Test");
+    await bis(() => fbArbeiten().some(a => a.ID === "HOF-RETTUNG-1") && !fbOps.length && !fbSyncLaeuft);
+    pruef("Nach Anmeldung mit eigenem Namen: geretteter Eintrag nachgetragen und gespeichert", fbArbeiten().some(a => a.ID === "HOF-RETTUNG-1") && !fbOps.length && !lsLesen(FB_GERETTET_KEY));
+    // Admin: Sicherung + neuer GitHub-Schlüssel direkt eingeben
+    navigiere("einstellungen"); teamDaten = null; renderEinstellungen();
+    await bis(() => document.getElementById("teamSichern"));
+    document.getElementById("teamSichern").click();
+    await bis(() => /✓/.test(document.getElementById("teamSichernMeldung").textContent));
+    pruef("„Jetzt sichern“ klappt", /✓/.test(document.getElementById("teamSichernMeldung").textContent), document.getElementById("teamSichernMeldung").textContent);
+    document.getElementById("teamGhPw").value = "test-schluessel";
+    document.getElementById("teamGithub").requestSubmit();
+    await bis(() => /✓|Nicht/.test(document.getElementById("teamGhMeldung").textContent));
+    pruef("Neuen GitHub-Schlüssel direkt eingeben", /✓/.test(document.getElementById("teamGhMeldung").textContent), document.getElementById("teamGhMeldung").textContent);
+    hofPwAn = true;
+  });
   return erg;
 })()

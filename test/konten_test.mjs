@@ -210,6 +210,52 @@ r = await rufe("/verwaltung", {token: ad2});
 pruefe("Admins: nie eine Passwort-Kopie", r.j.nutzer.find(n => n.id === paula).pw === null && r.j.nutzer.filter(n => n.rolle === "admin").every(n => !n.pw));
 await rufe("/verwaltung/loeschen", {methode: "POST", token: ad2, daten: {id: paula}});
 
+// Nächtliche Konten-Sicherung ins Daten-Fach (verschlüsselt mit dem Hof-Datenschlüssel)
+const ghHole = async (f) => { const r = await fetch("http://127.0.0.1:8781/repos/test/daten/contents/" + f, {headers: {Authorization: "Bearer test-schluessel"}}); return r.status === 200 ? r.json() : null; };
+const oeffne = async (umschlag) => {
+  const key = await crypto.webcrypto.subtle.importKey("raw", Buffer.from(aes, "base64"), "AES-GCM", false, ["decrypt"]);
+  const gz = Buffer.from(await crypto.webcrypto.subtle.decrypt({name: "AES-GCM", iv: Buffer.from(umschlag.iv, "base64")}, key, Buffer.from(umschlag.daten, "base64")));
+  return JSON.parse((await import("node:zlib")).gunzipSync(gz).toString());
+};
+r = await rufe("/verwaltung/sichern", {methode: "POST", token: ad2});
+let datei = await ghHole("kontensicherung.json");
+let umschl = datei && JSON.parse(Buffer.from(datei.content, "base64").toString());
+let inh = umschl && await oeffne(umschl).catch(e => ({fehler: e.message}));
+pruefe("Konten-Sicherung im Daten-Fach, mit Hof-Schlüssel lesbar (Nutzer, Rollen, Rechnungs-Schlüssel)",
+  r.status === 200 && r.j.ok && inh && inh.nutzer.some(n => n.name === "Julian Test") && inh.rollen.length >= 7 && inh.rechnung.priv === "PRIV-TEST", {r: r.j, inh});
+pruefe("Sicherung: nichts im Klartext", datei && !Buffer.from(datei.content, "base64").toString().includes("Julian") && !Buffer.from(datei.content, "base64").toString().includes("PRIV-TEST"));
+r = await rufe("/verwaltung/sichern", {methode: "POST", token: ad2});
+pruefe("Unverändert → keine neue Sicherung", r.j.ok && r.j.unveraendert, r.j);
+r = await rufe("/verwaltung", {token: ad2});
+pruefe("Verwaltung zeigt Stand der Sicherung", !!r.j.sicherungStand);
+await rufe("/verwaltung/nutzer", {methode: "POST", token: ad2, daten: {name: "Neu Nachts", rolle: "erntehelfer", pruefwert: sha(hex())}});
+let warte = []; await worker.scheduled({}, env, {waitUntil: p => warte.push(p)}); await Promise.all(warte);
+inh = await oeffne(JSON.parse(Buffer.from((await ghHole("kontensicherung.json")).content, "base64").toString()));
+pruefe("Zeitplan (nachts) sichert Änderungen", inh.nutzer.some(n => n.name === "Neu Nachts"));
+r = await rufe("/verwaltung/sichern", {methode: "POST", token: paulaTok});
+pruefe("Sichern nur für den Admin", r.status === 401 || r.status === 403, r.status);
+
+// Neuer GitHub-Schlüssel muss in beide Fächer schreiben dürfen
+r = await rufe("/verwaltung/github", {methode: "POST", token: ad2, daten: {github: "falsch"}});
+pruefe("Ungültiger neuer GitHub-Schlüssel abgelehnt", r.status === 400, r);
+r = await rufe("/verwaltung/github", {methode: "POST", token: ad2, daten: {github: "test-schluessel"}});
+pruefe("Gültiger GitHub-Schlüssel angenommen", r.status === 200 && r.j.ok, r);
+
+// Sitzung, die ein halbes Jahr nicht benutzt wurde, gilt nicht mehr
+r = await rufe("/anmelden", {methode: "POST", daten: {name: "Julian Test", auth: adminAuth}}); const altTok = r.j.token;
+env.DB._db.prepare("UPDATE sitzungen SET zuletzt = ? WHERE hash = ?").run(new Date(Date.now() - 200 * 86400000).toISOString(), sha(altTok));
+r = await rufe("/ich", {token: altTok});
+pruefe("Sitzung nach 180 Tagen ohne Nutzung abgelaufen", r.status === 401, r.status);
+
+// Durchprobieren vieler Namen von einer Adresse → Adresse gesperrt
+let letzte;
+for (let i = 0; i < 31; i++) letzte = await rufe("/anmelden", {methode: "POST", kopf: {"CF-Connecting-IP": "203.0.113.9"}, daten: {name: "Rater " + i, auth: hex()}});
+pruefe("Viele Fehlversuche von einer Adresse → gesperrt", letzte.status === 429 && /diesem Netz/.test(letzte.j.fehler), letzte);
+r = await rufe("/anmelden", {methode: "POST", kopf: {"CF-Connecting-IP": "203.0.113.9"}, daten: {name: "Julian Test", auth: adminAuth}});
+pruefe("Gesperrte Adresse: auch richtiges Passwort wartet", r.status === 429);
+r = await rufe("/anmelden", {methode: "POST", kopf: {"CF-Connecting-IP": "198.51.100.7"}, daten: {name: "Julian Test", auth: adminAuth}});
+pruefe("Andere Adresse nicht betroffen", r.status === 200);
+
 // Im Speicher steht kein Passwort, kein Schlüssel im Klartext
 const roh = JSON.stringify(env.DB._db.prepare("SELECT * FROM einstellungen").all()) + JSON.stringify(env.DB._db.prepare("SELECT * FROM nutzer").all());
 pruefe("D1: GitHub-Schlüssel, Datenschlüssel, privater Rechnungsschlüssel nur verschlüsselt", !roh.includes("test-schluessel") && !roh.includes(aes) && !roh.includes("PRIV-TEST") && !roh.includes(adminAuth), roh.slice(0, 200));

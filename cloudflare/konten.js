@@ -36,7 +36,9 @@ export const ROLLEN_STANDARD = [
   {id: "erntehelfer", name: "Erntehelfer", rechte: {feld: "eintragen", zucht: "ansehen", anl: "ansehen", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
 ];
 const STUFEN = {feld: ["ansehen", "eintragen", "aendern"], zucht: ["ansehen", "aendern"], anl: ["ansehen", "aendern"]};
-const SPERRE_VERSUCHE = 10, SPERRE_MINUTEN = 15;
+const SPERRE_VERSUCHE = 10, SPERRE_MINUTEN = 15;          // je Name
+const IP_VERSUCHE = 30, IP_MINUTEN = 60;                   // je Internet-Adresse (gegen Durchprobieren vieler Namen)
+const SITZUNG_TAGE = 180;                                  // so lange ungenutzt → Gerät muss sich neu anmelden
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS einstellungen (k TEXT PRIMARY KEY, v TEXT NOT NULL)",
@@ -44,6 +46,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS nutzer (id TEXT PRIMARY KEY, name TEXT NOT NULL, login TEXT NOT NULL UNIQUE, rolle TEXT NOT NULL, aktiv INTEGER NOT NULL DEFAULT 1, pruefwert TEXT NOT NULL, akte TEXT, erstellt TEXT, geaendert TEXT)",
   "CREATE TABLE IF NOT EXISTS sitzungen (hash TEXT PRIMARY KEY, nutzer TEXT NOT NULL, erstellt TEXT, zuletzt TEXT, geraet TEXT)",
   "CREATE TABLE IF NOT EXISTS sperren (login TEXT PRIMARY KEY, fehl INTEGER NOT NULL, bis INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS ipsperren (ip TEXT PRIMARY KEY, fehl INTEGER NOT NULL, seit INTEGER NOT NULL, bis INTEGER NOT NULL DEFAULT 0)",
 ];
 const bereit = new WeakMap();   // je Datenbank einmal die Tabellen anlegen
 function vorbereiten(env){
@@ -123,6 +126,10 @@ async function angemeldet(req, env){
   const hash = await sha256hex(m[1]);
   const n = await env.DB.prepare("SELECT n.id, n.name, n.rolle, s.zuletzt, s.hash FROM sitzungen s JOIN nutzer n ON n.id = s.nutzer WHERE s.hash = ? AND n.aktiv = 1").bind(hash).first();
   if (!n) return null;
+  if (n.zuletzt && Date.now() - Date.parse(n.zuletzt) > SITZUNG_TAGE * 86400000){
+    await env.DB.prepare("DELETE FROM sitzungen WHERE hash = ?").bind(hash).run();
+    return null;
+  }
   const rolle = await env.DB.prepare("SELECT name, rechte FROM rollen WHERE id = ?").bind(n.rolle).first();
   n.rolleName = rolle ? rolle.name : n.rolle;
   n.rechte = rechteSauber(rolle ? JSON.parse(rolle.rechte) : {}, n.rolle === "admin");
@@ -149,9 +156,14 @@ function ghKopf(token, extra = {}){ return {Authorization: "Bearer " + token, Ac
 // Darf dieser Schlüssel ins Daten-Fach schreiben? (Nachweis bei Einrichtung und für Geräte mit Hof-Passwort)
 async function ghSchluesselPruefen(env, token){
   if (!token || typeof token !== "string" || token.length > 400) return {ok: false};
-  const r = await fetch(`${ghApi(env)}/repos/${env.DATEN_REPO}`, {headers: ghKopf(token)});
-  let j = null; try { j = await r.json(); } catch(e) {}
-  return {ok: r.status === 200 && !!(j && j.permissions && j.permissions.push), ablauf: r.headers.get("github-authentication-token-expiration") || null};
+  let ablauf = null;
+  for (const repo of [env.DATEN_REPO, env.ANL_REPO]){   // muss in beide Fächer schreiben dürfen
+    const r = await fetch(`${ghApi(env)}/repos/${repo}`, {headers: ghKopf(token)});
+    let j = null; try { j = await r.json(); } catch(e) {}
+    if (!(r.status === 200 && j && j.permissions && j.permissions.push)) return {ok: false, repo};
+    ablauf = ablauf || r.headers.get("github-authentication-token-expiration") || null;
+  }
+  return {ok: true, ablauf};
 }
 // Welche Datei ist das, und welches Recht braucht man zum Schreiben?
 function pfadPruefen(env, pfad){
@@ -205,6 +217,38 @@ async function weiterleiten(req, env, n, url){
   const ablauf = r.headers.get("github-authentication-token-expiration");
   if (ablauf && ablauf !== await einstLesen(env, "githubAblauf")) await einstSchreiben(env, "githubAblauf", ablauf);
   return new Response(r.body, {status: r.status, headers: {...cors, "Content-Type": r.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store"}});
+}
+
+// --- Nächtliche Sicherung der Konten ins private Daten-Fach --------------------------------
+// Fällt Cloudflare aus, lassen sich damit alle Zugänge, Rollen und der Rechnungs-Schlüssel wiederherstellen.
+// Verschlüsselt mit dem Hof-Datenschlüssel (gleiches Format wie Kuhliste/Feldbuch) – der Schlüssel lässt sich
+// aus dem alten Hof-Passwort ableiten (= Notfall-Passwort, nur auf Papier). Landet über die nächtliche
+// Google-Sicherung auch in Google Drive. Geschrieben wird nur, wenn sich etwas geändert hat.
+async function umschlag(aesB64, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const gz = new Uint8Array(await new Response(new Blob([enc.encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  const key = await crypto.subtle.importKey("raw", b64ein(aesB64), "AES-GCM", false, ["encrypt"]);
+  return {v: 1, iv: b64aus(iv), daten: b64aus(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, gz)), z: "gz"};
+}
+export async function kontenSichern(env){
+  await vorbereiten(env);
+  const gh = await einstLesen(env, "github", true), aes = await einstLesen(env, "aes", true);
+  if (!gh || !aes) return {ok: false, fehler: "Noch nicht eingerichtet"};
+  const {results} = await env.DB.prepare("SELECT id, name, login, rolle, aktiv, pruefwert, akte, pw, erstellt, geaendert FROM nutzer ORDER BY id").all();
+  const inhalt = {art: "poolehof-konten-sicherung", v: 1, nutzer: results || [], rollen: await rollenLesen(env),
+    rechnung: {pub: await einstLesen(env, "rechnungPub"), priv: await einstLesen(env, "rechnungPriv", true)}};
+  const hash = await sha256hex(JSON.stringify(inhalt));
+  if (hash === await einstLesen(env, "sicherungHash")) return {ok: true, unveraendert: true, stand: await einstLesen(env, "sicherungStand")};
+  const pfad = `${ghApi(env)}/repos/${env.DATEN_REPO}/contents/kontensicherung.json`;
+  const alt = await fetch(pfad, {headers: ghKopf(gh)});
+  let sha; if (alt.status === 200){ try { sha = (await alt.json()).sha; } catch(e) {} }
+  const stand = jetzt();
+  const r = await fetch(pfad, {method: "PUT", headers: ghKopf(gh, {"Content-Type": "application/json"}),
+    body: JSON.stringify({message: "Konten-Sicherung (automatisch)", content: b64aus(enc.encode(JSON.stringify({...await umschlag(aes, {...inhalt, stand}), stand}))), ...(sha ? {sha} : {})})});
+  if (!r.ok) return {ok: false, fehler: "GitHub HTTP " + r.status};
+  await einstSchreiben(env, "sicherungHash", hash);
+  await einstSchreiben(env, "sicherungStand", stand);
+  return {ok: true, stand};
 }
 
 // --- Verwaltung (nur Admin) -------------------------------------------------------------
@@ -277,6 +321,8 @@ async function rollenSpeichern(env, d, cors){
 
 // --- Einstieg ---------------------------------------------------------------------------
 export default {
+  // Zeitplan (Cloudflare-Cron, nachts vor der Google-Sicherung): Konten sichern
+  async scheduled(ereignis, env, ctx){ ctx.waitUntil(kontenSichern(env).then(e => { if (!e.ok) console.error("Konten-Sicherung", e.fehler); })); },
   async fetch(req, env){
     const url = new URL(req.url);
     const cors = corsKopf(req, env);
@@ -325,6 +371,9 @@ export default {
         const d = await koerper(req);
         const login = loginName(d.name);
         if (!login || !/^[0-9a-f]{64}$/.test(d.auth || "")) return json(cors, 400, {fehler: "Name und Passwort eingeben"});
+        const ip = req.headers.get("CF-Connecting-IP") || "unbekannt";
+        const ips = await env.DB.prepare("SELECT fehl, seit, bis FROM ipsperren WHERE ip = ?").bind(ip).first();
+        if (ips && ips.bis > Date.now()) return json(cors, 429, {fehler: `Zu viele falsche Versuche von diesem Netz – bitte in ${Math.ceil((ips.bis - Date.now()) / 60000)} Minuten nochmal`});
         const sp = await env.DB.prepare("SELECT fehl, bis FROM sperren WHERE login = ?").bind(login).first();
         if (sp && sp.bis > Date.now()) return json(cors, 429, {fehler: `Zu viele falsche Versuche – bitte in ${Math.ceil((sp.bis - Date.now()) / 60000)} Minuten nochmal`});
         const n = await env.DB.prepare("SELECT id, name, rolle, aktiv, pruefwert FROM nutzer WHERE login = ?").bind(login).first();
@@ -332,6 +381,11 @@ export default {
           const fehl = (sp && sp.bis <= Date.now() && sp.bis > 0 ? 0 : (sp ? sp.fehl : 0)) + 1;
           await env.DB.prepare("INSERT INTO sperren (login, fehl, bis) VALUES (?, ?, ?) ON CONFLICT(login) DO UPDATE SET fehl = excluded.fehl, bis = excluded.bis")
             .bind(login, fehl >= SPERRE_VERSUCHE ? 0 : fehl, fehl >= SPERRE_VERSUCHE ? Date.now() + SPERRE_MINUTEN * 60000 : 0).run();
+          // je Adresse: Fehlversuche einer Stunde zählen
+          const neuFenster = !ips || Date.now() - ips.seit > IP_MINUTEN * 60000;
+          const ipFehl = (neuFenster ? 0 : ips.fehl) + 1;
+          await env.DB.prepare("INSERT INTO ipsperren (ip, fehl, seit, bis) VALUES (?, ?, ?, ?) ON CONFLICT(ip) DO UPDATE SET fehl = excluded.fehl, seit = excluded.seit, bis = excluded.bis")
+            .bind(ip, ipFehl >= IP_VERSUCHE ? 0 : ipFehl, neuFenster ? Date.now() : ips.seit, ipFehl >= IP_VERSUCHE ? Date.now() + IP_MINUTEN * 60000 : 0).run();
           return json(cors, 401, {fehler: n && !n.aktiv && gleich(await sha256hex(d.auth), n.pruefwert) ? "Dieser Zugang ist abgeschaltet – bitte bei Julian melden." : "Name oder Passwort falsch."});
         }
         await env.DB.prepare("DELETE FROM sperren WHERE login = ?").bind(login).run();
@@ -361,7 +415,7 @@ export default {
         if (!n.rechte.verwalten) return json(cors, 403, {keinRecht: true, fehler: "Nur für den Admin"});
         if (p === "/verwaltung" && req.method === "GET"){
           const {results} = await env.DB.prepare("SELECT n.id, n.name, n.rolle, n.aktiv, n.akte, n.pw, n.erstellt, n.geaendert, (SELECT MAX(zuletzt) FROM sitzungen s WHERE s.nutzer = n.id) AS zuletzt, (SELECT COUNT(*) FROM sitzungen s WHERE s.nutzer = n.id) AS geraete FROM nutzer n ORDER BY n.name").all();
-          return json(cors, 200, {ok: true, nutzer: (results || []).map(x => ({...x, aktiv: !!x.aktiv})), rollen: await rollenLesen(env), ich: n.id, githubAblauf: await einstLesen(env, "githubAblauf")});
+          return json(cors, 200, {ok: true, nutzer: (results || []).map(x => ({...x, aktiv: !!x.aktiv})), rollen: await rollenLesen(env), ich: n.id, githubAblauf: await einstLesen(env, "githubAblauf"), sicherungStand: await einstLesen(env, "sicherungStand")});
         }
         if (p === "/verwaltung/nutzer" && req.method === "POST") return nutzerSpeichern(env, n, await koerper(req), cors);
         if (p === "/verwaltung/loeschen" && req.method === "POST"){
@@ -373,10 +427,11 @@ export default {
           return json(cors, 200, {ok: true});
         }
         if (p === "/verwaltung/rollen" && req.method === "POST") return rollenSpeichern(env, await koerper(req), cors);
+        if (p === "/verwaltung/sichern" && req.method === "POST"){ const e = await kontenSichern(env); return json(cors, e.ok ? 200 : 502, e); }
         if (p === "/verwaltung/github" && req.method === "POST"){
           const d = await koerper(req);
           const g = await ghSchluesselPruefen(env, d.github);
-          if (!g.ok) return json(cors, 400, {fehler: "Der neue GitHub-Schlüssel funktioniert nicht (kein Schreibrecht aufs Daten-Fach)"});
+          if (!g.ok) return json(cors, 400, {fehler: g.repo ? `Der neue GitHub-Schlüssel darf nicht in „${g.repo.split("/")[1]}“ schreiben – beim Anlegen beide Fächer (poolehof-daten, poolehof-anleitungen) mit „Contents: Read and write“ wählen` : "Das ist kein gültiger GitHub-Schlüssel"});
           await einstSchreiben(env, "github", d.github, true);
           if (g.ablauf) await einstSchreiben(env, "githubAblauf", g.ablauf);
           return json(cors, 200, {ok: true, githubAblauf: g.ablauf});
