@@ -1,6 +1,6 @@
 // Komplett-Test Feldbuch (läuft in der Seite, gegen die lokale Attrappe, nur Testdaten)
 (async () => {
-  const erg = [];
+  const erg = window.__erg = [];   // Zwischenstand, falls der Lauf hängt
   const pruef = (name, ok, info = "") => erg.push({name, ok: !!ok, info: ok ? "" : String(info).slice(0, 300)});
   const warte = ms => new Promise(r => setTimeout(r, ms));
   window.confirm = () => true; window.__alerts = []; window.alert = m => window.__alerts.push(m);
@@ -39,6 +39,47 @@
       const falsch = Object.entries(soll).filter(([k, v]) => String(f[k] || "") !== v);
       pruef("Versteht: " + text, !falsch.length, JSON.stringify(falsch.map(([k, v]) => `${k}: ${f[k]} statt ${v}`)));
     });
+    // Hörfehler: was das Handy statt der Fachwörter schreibt
+    const H = [
+      ["heute 8 Hektar Flügen", "Pflügen"], ["gestern 5 Hektar geflügt", "Pflügen"], ["heute 12 Hektar geflogen", "Pflügen"], ["heute fliegen 6 Hektar", "Pflügen"], ["3 Hektar gepflegt", "Pflügen"],
+      ["heute 8 Hektar Gruppen", "Grubbern"], ["heute 8 Hektar gegrubbelt", "Grubbern"], ["9 Hektar Gruber", "Grubbern"], ["4 Hektar Krabbeln", "Grubbern"], ["7 Hektar gruppiert", "Grubbern"],
+      ["2 Stunden geschadet", "Schwaden"], ["3 Stunden Schwaben", "Schwaden"], ["10 Hektar gehäkelt", "Häckseln"], ["20 Hektar Hexeln", "Häckseln"],
+      ["5 Hektar Mais gesehen", "Säen"], ["4 Stunden gemeht", "Mähen"], ["2 Hektar getroschen", "Dreschen"], ["44 Ballen gebresst", "Pressen"],
+      ["200 Kubik Hülle gefahren", "Gülle fahren"], ["200 Kubik Gylle", "Gülle fahren"], ["9 Hektar Weizen gespitzt", "Pflanzenschutz"],
+      ["3 Hektar Kreisel Ecke", "Eggen"], ["6 Hektar gespiegelt", "Striegeln"], ["5 Hektar gewälzt", "Walzen"], ["2 Hektar Kass gestreut", "Düngen"], ["7 Hektar gegrubbertet", "Grubbern"],
+      // richtige Wörter bleiben, wie sie sind
+      ["heute 8 Hektar gepflügt", "Pflügen"], ["3 Stunden Geflügelmist gestreut", "Mist streuen"], ["heute 3 Hektar gemulcht, gesehen mit Klaus", "Mulchen"],
+    ];
+    H.forEach(([text, soll]) => { const f = fbVerstehen(text).felder; pruef("Hörfehler: " + text, f["Tätigkeit"] === soll, f["Tätigkeit"]); });
+    pruef("Hörfehler: Hektor = Hektar, Meis = Mais, Triti Karle = Triticale", (() => { const a = fbVerstehen("8 Hektor Meis gesät").felder, b = fbVerstehen("5 Hektar Triti Karle gedroschen").felder; return a.Menge === "8" && a.Einheit === "ha" && a.Kultur === "Mais" && b.Kultur === "Triticale"; })());
+    pruef("Hörfehler: Geratenes wird gefragt, Sicheres nicht", /geflogen.*gepflügt/.test(fbVerstehen("12 Hektar geflogen").hinweise.join()) && !fbVerstehen("8 Hektar Flügen").hinweise.length);
+    pruef("Kein Hörfehler: Ölwechsel und Melken werden keine Feldarbeit", !fbVerstehen("3 Stunden Öl gewechselt").felder["Tätigkeit"] && !fbVerstehen("2 Stunden gemolken").felder["Tätigkeit"]);
+    pruef("Zwei Arbeiten in einem Satz: Hinweis", /Zwei Arbeiten.*Pflügen und Grubbern/.test(fbVerstehen("8 Hektar gepflügt und 5 Hektar gegrubbert").hinweise.join()) && !/Zwei Arbeiten/.test(fbVerstehen("heute 8 Hektar Weizen gespritzt und gedüngt").hinweise.join()));
+    {
+      const k = fbKontext(), R = (...a) => a.map(x => (Array.isArray(x) ? x : [x]).map(t => ({transcript: t})));
+      pruef("Aufnahme: passendste Lesart gewinnt", fbSprachText(R(["heute 8 Hektar Flüge Nagel", "heute 8 Hektar gepflügt Nagel"]), k) === "heute 8 Hektar gepflügt Nagel");
+      pruef("Aufnahme: Android-Wiederholungen fallen weg", fbSprachText(R("heute", "heute bei", "heute bei Nagel", "3 Stunden gemäht"), k) === "heute bei Nagel 3 Stunden gemäht", fbSprachText(R("heute", "heute bei", "heute bei Nagel", "3 Stunden gemäht"), k));
+      // ganze Aufnahme mit nachgebautem Mikrofon: Text wird verbessert, Original bleibt gespeichert
+      $fb("fbText").value = "";
+      fbGehoert = null;
+      const roh = fbSprachText(R("gestern 5 Hektar Flügen"), k), h = fbHoerfehler(roh, k);
+      $fb("fbText").value = h.text; fbGehoert = {roh, text: h.text, geraten: h.geraten}; fbTextAuswerten();
+      pruef("Aufnahme: im Textfeld steht „Pflügen“", $fb("fbText").value === "gestern 5 Hektar Pflügen" && $fb("fbForm").elements["Tätigkeit"].value === "Pflügen", $fb("fbText").value);
+      fbFormularLeeren();
+      $fb("fbText").value = "heute 3 Hektar irgendwas"; fbTextAuswerten();
+      const kn = [...document.querySelectorAll("#fbErkannt [data-arbeit]")].find(b => b.textContent === "Pflügen");
+      pruef("Tätigkeit nicht verstanden: Knöpfe zum Antippen", !!kn); if (kn) kn.click();
+      pruef("… ein Tipp füllt die Tätigkeit", $fb("fbForm").elements["Tätigkeit"].value === "Pflügen" && !document.querySelector("#fbErkannt [data-arbeit]"));
+      fbFormularLeeren();
+      const ft = $fb("fbForm").elements["Tätigkeit"]; ft.value = "Flügen"; ft.dispatchEvent(new Event("change", {bubbles: true}));
+      pruef("Direkt ins Feld diktiert: „Flügen“ wird „Pflügen“", ft.value === "Pflügen", ft.value);
+      ft.value = "Zaun bauen"; ft.dispatchEvent(new Event("change", {bubbles: true}));
+      pruef("Eigene Tätigkeiten bleiben stehen", ft.value === "Zaun bauen");
+      fbFormularLeeren();
+    }
+    await fbAendern({typ: "mandant", mandant: {Kurzname: "Klaus Muster", Name: "", "Andere Namen": "", "Straße": "", "PLZ Ort": "", Notiz: ""}});
+    pruef("„Klaus Muster“ wird nicht mit „Muster“ oder Klaus Nagel verwechselt", fbVerstehen("heute bei Klaus Muster 3 Hektar gespritzt").felder.Mandant === "Klaus Muster" && fbVerstehen("heute bei Muster 3 Hektar gespritzt").felder.Mandant === "Muster", fbVerstehen("heute bei Klaus Muster 3 Hektar gespritzt").felder.Mandant);
+    fbAnwenden(fbGeladen.daten, {typ: "mandantZusammen", von: "Klaus Muster", nach: "Muster"}); fbSichtBerechnen();
     const mais = fbVerstehen("heute 12 ha Mais gesät").felder.Datum;
     pruef("„Mais“ wird nicht als Monat Mai gelesen", mais === fbHeuteIso(), mais);
     pruef("„Montage“ ist kein Wochentag", !fbVerstehen("Montage am Pflug repariert").felder.Datum);
@@ -900,12 +941,42 @@
       pruef("Liste: Stornorechnung ohne Bezahlt/Storno-Knöpfe", (() => { const z = [...document.querySelectorAll("#fbReListe tr")].find(t => /Stornorechnung/.test(t.innerText)); return z && !z.querySelector("[data-storno]") && !z.querySelector("[data-bezahlt]"); })());
       // Testphase beenden mit neuer Liste
       const appIds = fbArbeiten().filter(a => /^F/.test(a.ID)).map(a => a.ID);
-      fbNeustartDaten = {art: "poolehof-feldbuch-startdaten", feldarbeiten: [{ID: "N26-001", Datum: "2026-04-01", Mandant: "Muster", "Tätigkeit": "Säen", Kultur: "Mais", Menge: "5", Einheit: "ha", Rechnung: "", "Prüfen": ""}],
+      fbNeustartDaten = {art: "poolehof-feldbuch-startdaten", feldarbeiten: [{ID: "N26-001", Datum: "2026-04-01", Mandant: "Muster", "Tätigkeit": "Säen", Kultur: "Mais", Menge: "5", Einheit: "ha", Rechnung: "", "Prüfen": ""},
+          {ID: "N26-002", Datum: "2026-04-02", Mandant: "Altname", "Tätigkeit": "Mähen", Stunden: "3", Rechnung: "", Markierung: "grün"},
+          {ID: "N26-003", Datum: "2026-04-03", Mandant: "Eigen", "Tätigkeit": "Notiz", Bemerkung: "Randnotiz", Rechnung: ""}],
         mandanten: [{Kurzname: "Neukunde", Name: "Neu GmbH", "Straße": "Weg 3", "PLZ Ort": "12345 Ort"}], firmen: [{Firma: "Testhof", "Letzte Rechnungs-Nr.": ""}]};
+      fbNeustartDaten.mandanten.push({Kurzname: "Altname", Name: ""});
+      await fbAendern({typ: "mandant", mandant: {...fbDaten.mandanten.find(m => m.Kurzname === "Muster"), "Andere Namen": "Altname"}});
       fbRenderTestphase();
-      pruef("Neustart: Zusammenfassung", /1<\/b> Feldarbeiten|1 Feldarbeiten/.test($fb("fbTestphase").innerHTML) && /Probe-Rechnungen werden gelöscht/.test($fb("fbTestphase").innerText));
+      pruef("Neustart: grüne Arbeiten – Haken ist erst mal aus", $fb("fbNeustartGruen") && !$fb("fbNeustartGruen").checked);
+      {
+        const box = $fb("fbTestphase"); box.style.width = "330px";
+        pruef("Neustart-Dialog: am Handy läuft nichts aus dem Rand", box.scrollWidth <= box.clientWidth + 1, box.scrollWidth + " > " + box.clientWidth);
+        box.style.width = "";
+      }
+      $fb("fbNeustartGruen").click();
+      pruef("Neustart: Zusammenfassung", /2<\/b> Feldarbeiten und <b>1<\/b> Notizen/.test($fb("fbTestphase").innerHTML) && /Probe-Rechnungen werden gelöscht/.test($fb("fbTestphase").innerText));
+      {
+        const i = document.querySelector('[data-neustart-nr="Testhof"]'), setze = v => { i.value = v; i.dispatchEvent(new Event("input", {bubbles: true})); };
+        setze("vierzehn"); $fb("fbNeustartLos").click(); await warte(200);
+        pruef("Neustart: falsche Rechnungsnummer wird abgelehnt", fbTestphase() && /bitte so schreiben/.test($fb("fbNeustartMeldung").innerText));
+        const d2 = fbKopie(fbDaten); fbNeustartAnwenden(d2, {daten: fbNeustartDaten, nummern: {Testhof: new Date().getFullYear() + "-014"}, zeit: "x"});
+        pruef("Neustart: zählt nach der letzten vergebenen Nummer weiter", fbNaechsteNrVon(d2.firmen.find(f => f.Firma === "Testhof"), fbHeuteIso(), d2.rechnungen) === new Date().getFullYear() + "-015", JSON.stringify(d2.firmen.map(f => f["Letzte Rechnungs-Nr."])));
+        setze("");
+      }
       $fb("fbNeustartLos").click(); await warte(1500);
       pruef("Neustart: Probe-Rechnungen weg, offiziell", fbDaten.rechnungen.length === 0 && !!fbDaten.offiziellSeit && !fbTestphase(), gemeldet + " " + $fb("fbTestphase").innerText);
+      {
+        const g = fbArbeiten().find(a => a.ID === "N26-002");
+        pruef("Neustart: grün = schon abgerechnet, zusammengelegter Mandant heißt wie in der App", fbIstExtern(g) && g.Mandant === "Muster" && !fbAbzurechnen(g) && !fbDaten.mandanten.some(m => m.Kurzname === "Altname"), JSON.stringify(g));
+        geheZu("feld"); fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; fbListeFilter = "alle"; fbRenderListe();
+        pruef("Liste: „✓ abgerechnet“ ohne Rechnungs-Link", /✓ abgerechnet/.test(document.querySelector('#fbListeBody [data-id="N26-002"]').innerText) && !document.querySelector('#fbListeBody [data-id="N26-002"] .fb-re-link'));
+        fbAuswahl = new Set(["N26-002"]); fbRenderListe(); document.querySelector('#fbAuswahlLeiste [data-extern=""]').click(); await warte(900);
+        pruef("Auswahl: „Wieder offen“", fbAbzurechnen(fbArbeiten().find(a => a.ID === "N26-002")) && !fbAuswahl);
+        fbAuswahl = new Set(["N26-002"]); fbRenderListe(); document.querySelector('#fbAuswahlLeiste [data-extern="1"]').click(); await warte(900);
+        pruef("Auswahl: „Schon abgerechnet“", fbIstExtern(fbArbeiten().find(a => a.ID === "N26-002")) && !fbOps.length);
+        geheZu("feld-rechnung"); fbZeigeTab("rechnung");
+      }
       pruef("Neustart: neue Liste + App-Einträge behalten", fbArbeiten().some(a => a.ID === "N26-001") && appIds.every(id => fbArbeiten().some(a => a.ID === id && !a.Rechnung)) && !fbArbeiten().some(a => a.ID === "T-002"), appIds.join(","));
       pruef("Neustart: Stammdaten bleiben + ergänzt", fbDaten.mandanten.some(m => m.Kurzname === "Muster" && m["E-Mail"]) && fbDaten.mandanten.some(m => m.Kurzname === "Neukunde"));
       pruef("Neustart: Nummern starten neu", fbNaechsteNr("Testhof", fbHeuteIso()) === new Date().getFullYear() + "-001", fbNaechsteNr("Testhof", fbHeuteIso()));

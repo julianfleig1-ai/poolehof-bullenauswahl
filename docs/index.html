@@ -668,6 +668,9 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 #fbStMandanten table{min-width:0!important;table-layout:auto}
 #fbStMandanten td{white-space:normal;word-break:break-word}
 #fbStMandanten td:last-child{width:1%;white-space:nowrap}
+.fb-neustart-nummern{margin:12px 0;display:grid;gap:8px}
+.fb-neustart-nummern label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}
+.fb-neustart-nummern input{flex:0 1 170px;min-width:0;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
 .fb-notizen{margin:14px 16px 4px;font-size:13.5px}
 .fb-notizen summary{cursor:pointer;color:var(--ink-dim)}
 .fb-notizen li{margin:4px 0}
@@ -4684,6 +4687,9 @@ function fbIstEigen(m){ return !m || /^eigen$/i.test(String(m).trim()); }
 function fbIstNotiz(a){ return /^notiz$/i.test(String((a && a["Tätigkeit"]) || "").trim()); }
 // Noch abzurechnen = Lohnarbeit für jemand anderen, ohne Rechnung, keine Notiz
 function fbAbzurechnen(a){ return !a.Rechnung && !fbIstEigen(a.Mandant) && !fbIstNotiz(a); }
+// Schon abgerechnet, aber ohne Rechnung in der App (z. B. Arbeiten aus der alten Excel-Liste)
+const FB_EXTERN = "außerhalb der App";
+function fbIstExtern(a){ return !!a && a.Rechnung === FB_EXTERN; }
 function fbKopie(x){ return JSON.parse(JSON.stringify(x)); }
 function fbJetztText(){ return new Date().toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"}); }
 function fbNeueId(){ return "F" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
@@ -4801,16 +4807,23 @@ function fbNeustartAnwenden(d, op){
   const neueIds = new Set(n.feldarbeiten.map(a => a.ID));
   const behalten = (op.behalten || []).map(id => d.feldarbeiten.find(a => a.ID === id)).filter(a => a && !neueIds.has(a.ID))
     .map(a => ({...fbKopie(a), Rechnung: "", "Rechnung Firma": "", "Rechnung vorher": ""}));
-  d.feldarbeiten = [...fbKopie(n.feldarbeiten), ...behalten];
+  // Mandant heißt in der App inzwischen anders (zusammengelegt, steht unter „Andere Namen“)? Dann den heutigen Namen nehmen
+  const heute = name => {
+    if (d.mandanten.some(m => m.Kurzname === name)) return name;
+    const m = d.mandanten.find(x => String(x["Andere Namen"] || "").split(",").some(y => y.trim().toLowerCase() === String(name || "").trim().toLowerCase()));
+    return m ? m.Kurzname : name;
+  };
+  const extern = new Set(op.extern || []);
+  d.feldarbeiten = [...fbKopie(n.feldarbeiten).map(a => ({...a, Mandant: heute(a.Mandant), Rechnung: extern.has(a.ID) ? FB_EXTERN : a.Rechnung || ""})), ...behalten];
   d.notizen = fbKopie(n.notizen || []);
   d.rechnungen = [];
   const ergaenze = (liste, neu, gleich) => { (neu || []).forEach(x => { const da = liste.find(y => gleich(x, y));
     if (!da) liste.push(fbKopie(x)); else Object.entries(x).forEach(([k, v]) => { if ((da[k] === undefined || da[k] === "") && v !== "") da[k] = v; }); }); };
-  ergaenze(d.mandanten, n.mandanten, (a, b) => a.Kurzname === b.Kurzname);
+  ergaenze(d.mandanten, (n.mandanten || []).filter(m => heute(m.Kurzname) === m.Kurzname), (a, b) => a.Kurzname === b.Kurzname);
   ergaenze(d.firmen, n.firmen, (a, b) => a.Firma === b.Firma);
   ergaenze(d.preise, n.preise, (a, b) => a["Tätigkeit"] === b["Tätigkeit"] && a.Einheit === b.Einheit && a.Mandant === b.Mandant);
   // Nummern: was in der neuen Liste als letzte Nummer steht (sonst leer = Start bei …-001)
-  d.firmen.forEach(f => { const nf = (n.firmen || []).find(x => x.Firma === f.Firma); f["Letzte Rechnungs-Nr."] = (nf && nf["Letzte Rechnungs-Nr."]) || ""; });
+  d.firmen.forEach(f => { const nf = (n.firmen || []).find(x => x.Firma === f.Firma); f["Letzte Rechnungs-Nr."] = (op.nummern && op.nummern[f.Firma]) || (nf && nf["Letzte Rechnungs-Nr."]) || ""; });
   if (!d.standardpreise && n.standardpreise) d.standardpreise = fbKopie(n.standardpreise);
   if (n.listen) Object.entries(n.listen).forEach(([k, v]) => { d.listen[k] = [...new Set([...(d.listen[k] || []), ...v])]; });
   d.offiziellSeit = op.zeit;
@@ -4899,6 +4912,15 @@ function fbAnwenden(d, op){
         if (alt.endsWith(text)) return;            // nicht doppelt anhängen (z. B. beim Wiederholen)
         a.Bemerkung = alt ? alt + " · " + text : text;
         a["Geändert"] = op.zeit; n++;
+      });
+      return n;
+    }
+    case "extern": {
+      // Als „schon abgerechnet (außerhalb der App)“ markieren oder wieder auf offen setzen; echte Rechnungen bleiben unberührt
+      let n = 0;
+      d.feldarbeiten.forEach(a => {
+        if (!op.ids.includes(a.ID)) return;
+        if (op.an ? fbAbzurechnen(a) : fbIstExtern(a)){ a.Rechnung = op.an ? FB_EXTERN : ""; a["Geändert"] = op.zeit; n++; }
       });
       return n;
     }
@@ -5011,7 +5033,7 @@ function fbDarfOp(op){
   switch (op.typ){
     case "neu": return darf("feldNeu");
     case "aendern": case "loeschen": return fbDarfEintrag(fbArbeiten().find(x => x.ID === op.id));
-    case "rechnung": return darf("reErstellen");
+    case "rechnung": case "extern": return darf("reErstellen");
     case "storno": case "bezahlt": case "belegFest": return darf("reAnsehen");
     case "mandant": return darf("feld") || darf("reErstellen");   // Adresse beim Rechnungschreiben ergänzen
     case "absichern": return true;
@@ -5243,7 +5265,7 @@ const FB_TAETIGKEIT_REGELN = [
   [fbW("silo\\s*(ge)?walz|silo\\s*(fest)?(ge)?fahr|silo\\s*fest"), "Silo walzen"],
   [fbW("ballen\\s*(ge)?(holt|hol|fahr|gefahren|heim|einge|abge|lad|geladen|transport)|ballen\\s*(rein|heim)"), "Ballen fahren"],
   [fbW("gülle|güll|gegüllt|güllet|gärrest|garrest|jauche|odel|odl|schleppschlauch|schlitzger"), "Gülle fahren"],
-  [fbW("mist(?![\\p{L}])|miststreu|gemistet|mist\\s*(ge)?streut|kompost"), "Mist streuen"],
+  [fbW("(?:geflügel|hühner|hähnchen|puten|rinder|pferde|schweine|fest|kuh|stall)?mist(?![\\p{L}])|miststreu|gemistet|mist\\s*(ge)?streut|kompost"), "Mist streuen"],
   [fbW("(ab|ge|g)?spritz|gesprizt|behandel|behandelt|herbizid|fungizid|insektizid|pflanzenschutz|wachstumsregler|unkraut|feldspritze|glyphosat"), "Pflanzenschutz"],
   [fbW("kalk(en|t|ung)?(?![\\p{L}])|gekalkt|aufgekalkt"), "Kalken"],
   [fbW("dünger|gedüngt|gdüngt|düngen|dünge|gestreut|streuen|streuer|kas(?![\\p{L}])|harnstoff|kunstdünger|schwefel|piamon|n\\+s|n\\s*plus\\s*s|kali(?![\\p{L}])"), "Düngen"],
@@ -5293,6 +5315,96 @@ const FB_STANDARD_MITTEL = ["KAS", "Kalk", "Harnstoff", "Salz", "N+S", "Primero"
   "Vivendi", "Ariana", "CCC", "Countdown", "Tebu", "Prothioconazol", "Vulcanus", "Trinity", "Glyphosat", "Piamon", "SSA"];
 const FB_FUELLWOERTER = /(?<![\p{L}])(äh+|ähm+|öh+m?|hm+|also|halt|quasi|sozusagen|gell|gelle|oder so|sag(en)? wir mal|weißt du)(?![\p{L}])/giu;
 const FB_KORREKTUR = /(?<![\p{L}])(nein|nee|doch nicht|ich mein(e|te)?|korrektur|korrigiere|quatsch|falsch|sorry|moment mal|moment|vielmehr|beziehungsweise|bzw\.?)(?![\p{L}])/iu;
+
+// --- Hörfehler der Spracherkennung -------------------------------------------
+// Das Handy kennt „pflügen“ oder „grubbern“ schlecht und schreibt „flügen“, „Gruppen“, „geflogen“ …
+// SICHER: Wörter, die es auf dem Feld sonst nicht gibt → immer ersetzen.
+// VIELLEICHT: echte Wörter (z. B. „fliegen“) → nur, wenn sonst keine Tätigkeit im Satz steht (mit Hinweis in der Vorschau).
+const FB_HOER_SICHER = [
+  ["flügen|flügn|flügt|flügeln|phlügen|pflügeln|plügen|pflücken|flücken|pflügn", "pflügen"],
+  ["geflügt|gflügt|geflügelt|gepflügelt|gepflückt|geflückt|geplügt|gepflügd|gepflükt", "gepflügt"],
+  ["grubben|gruppern|krubbern|krubben|grubbeln|grupper|krabbern|rubbern|gruban|grubban|grubern", "grubbern"],
+  ["gegrubbelt|gegruppert|gegrupert|gekrubbert|gekrubbelt|gegrubt|gegrubbt|gegruppt|gerubbert|gekrabbert|gegrubert", "gegrubbert"],
+  ["kreisel\\s+(?:ecke|ecken|egger|hecke)|kreiselhecke", "Kreiselegge"],
+  ["schwarden|schwaten|schwatten|schwadden|schwadn", "schwaden"],
+  ["geschwatet|geschwattet|geschwardet|geschwaded|geschwadert|geschwadelt", "geschwadet"],
+  ["hächseln|hechseln|heckseln|hexeln|häxeln|häkseln|hekseln", "häckseln"],
+  ["gehächselt|gehechselt|geheckselt|gehexelt|gehäxelt|gehäkselt|gehekselt", "gehäckselt"],
+  ["mäen|mehen|mähn|mään", "mähen"], ["gemeht|gemäet|gemät|gemähnt|gemäd|gemähd", "gemäht"],
+  ["sähn|säehn", "säen"], ["gesäät|gesähnt|gesäd|gesähd|gesehet", "gesät"],
+  ["dröschen|treschen|dräschen", "dreschen"], ["getroschen|gedröschen|gedrosche|gedräscht", "gedroschen"],
+  ["bressen|prässen", "pressen"], ["gebresst|gebrest|geprässt", "gepresst"],
+  ["dünken|tüngen|düngn", "düngen"], ["gedünkt|gedingt|getüngt|gedüngd", "gedüngt"],
+  ["gylle|gille|gülln|guelle|külle", "Gülle"],
+  ["strigeln|striegln|striegen", "striegeln"], ["gestrigelt|gestriegeld", "gestriegelt"],
+  ["mulschen|molchen|mulgen|mulken", "mulchen"], ["gemulscht|gemolcht|gemulgt|gemulkt", "gemulcht"],
+  ["greiseln|kreisseln", "kreiseln"], ["gegreiselt|gekreisselt", "gekreiselt"],
+  ["walsen|balzen", "walzen"], ["gewalst|gebalzt", "gewalzt"],
+  ["sprizen|sprützen", "spritzen"], ["gesprützt|gespritz|gesprüzt", "gespritzt"],
+  ["kalgen|kalcken", "kalken"], ["gekalgt|gekalckt", "gekalkt"],
+  ["meis|maies|mays|maiz", "Mais"], ["waizen|weitzen|waitzen", "Weizen"], ["grönland|grün\\s+land", "Grünland"],
+  ["tritikali|tritikale|triti\\s?kale|triti\\s?karle|tritticale|kritikale|triticali|tritecale|triti\\s?cali", "Triticale"],
+  ["silfie|silfi|silphi|sylphie|sylfie", "Silphie"],
+  ["hektor|hector|hecktar|hecktor|hekta|hecta|nektar|hektars", "Hektar"],
+  ["kass|kaas|k\\.?\\s?a\\.?\\s?s\\.?", "KAS"],
+];
+const FB_HOER_VIELLEICHT = [
+  ["fliegen|flüge|flug|flügel|pflegen|lügen", "pflügen"], ["geflogen|gepflegt|gelogen|geflucht", "gepflügt"],
+  ["gruppen|gruppe|gruber|krabbeln|grübeln|gruppieren|krabben|rubbeln|robben", "grubbern"],
+  ["gekrabbelt|gegrübelt|gruppiert|gerubbelt|gerobbt|gegruppiert", "gegrubbert"],
+  ["ecken|hegen", "eggen"], ["geeckt|gehegt|geheckt", "geeggt"],
+  ["schwaben|schwarten", "schwaden"], ["geschadet|geschwatzt|geschwärzt|geschwatzt", "geschwadet"],
+  ["häkeln|hexen", "häckseln"], ["gehäkelt|gehechelt|gehext", "gehäckselt"],
+  ["sehen|seen|sehn", "säen"], ["gesehen|gesehn", "gesät"],
+  ["mähne|mähnen", "mähen"], ["gemeint|gemahnt|gemäß", "gemäht"],
+  ["spitzen", "spritzen"], ["gespitzt", "gespritzt"],
+  ["fressen", "pressen"], ["gefressen", "gepresst"],
+  ["hülle|grille|brille|gilde", "Gülle"],
+  ["wälzen|walzer", "walzen"], ["gewälzt", "gewalzt"],
+  ["spiegeln", "striegeln"], ["gespiegelt", "gestriegelt"],
+  ["kreisen", "kreiseln"], ["gekreist|gereist", "gekreiselt"],
+];
+const FB_HOER_KULTUR = [["silvie|silvi|sylvie|silvia|sylvia|selfie", "Silphie"], ["meise|maisch", "Mais"], ["gärste|gerüste", "Gerste"]];
+// Alle Formen, an die ein unbekanntes langes Wort angeglichen werden darf („gegrubbelert“ → „gegrubbert“)
+const FB_HOER_FORMEN = ["pflügen", "gepflügt", "grubbern", "gegrubbert", "striegeln", "gestriegelt", "mulchen", "gemulcht", "gedüngt", "gespritzt", "spritzen",
+  "kreiseln", "gekreiselt", "schwaden", "geschwadet", "häckseln", "gehäckselt", "gepresst", "gedroschen", "dreschen", "gewalzt"];
+const fbHoerRx = new Map();
+function fbHoerErsetzen(text, regeln, schutz, gemerkt){
+  for (const [woerter, richtig] of regeln){
+    if (!fbHoerRx.has(woerter)) fbHoerRx.set(woerter, new RegExp(`(?<![\\p{L}\\d])(?:${woerter})(?![\\p{L}\\d])`, "giu"));
+    text = text.replace(fbHoerRx.get(woerter), w => {
+      if (schutz.has(fbNorm(w))) return w;      // heißt ein Mandant oder Schlag so, bleibt es stehen
+      const neu = /^\p{Lu}/u.test(w) ? richtig[0].toUpperCase() + richtig.slice(1) : richtig;
+      if (neu !== w) gemerkt.push([w, neu]);
+      return neu;
+    });
+  }
+  return text;
+}
+// Text mit Hörfehlern → {text, sicher: [[gehört, gemeint]], geraten: [[gehört, gemeint]]}
+function fbHoerfehler(text, k = fbKontext()){
+  const schutz = new Set(), sicher = [], geraten = [];
+  [...k.mandanten.flatMap(m => [m.Kurzname, m.Name, m["Andere Namen"]]), ...k.orte].forEach(n => String(n || "").split(/[\s,]+/).forEach(w => { if (w.length >= 3) schutz.add(fbNorm(w)); }));
+  let t = fbHoerErsetzen(String(text || ""), FB_HOER_SICHER, schutz, sicher);
+  const hatArbeit = x => { const r = FB_TAETIGKEIT_REGELN.find(([rx]) => rx.test(x)); return !!r && r[1] !== "Transport"; };
+  if (!hatArbeit(t)){
+    t = fbHoerErsetzen(t, FB_HOER_VIELLEICHT, schutz, geraten);
+    if (!hatArbeit(t)){
+      const formen = FB_HOER_FORMEN.map(f => [f, fbNorm(f)]);
+      t = t.replace(/\p{L}{7,}/gu, w => {
+        const n = fbNorm(w);
+        if (geraten.length || schutz.has(n) || FB_KEINE_NAMEN.has(w.toLowerCase())) return w;
+        const f = formen.find(([, fn]) => fbAbstand(n, fn) <= (fn.length >= 9 ? 2 : 1));
+        if (!f) return w;
+        geraten.push([w, f[0]]);
+        return f[0];
+      });
+    }
+  }
+  if (!FB_KULTUR_REGELN.some(([rx]) => rx.test(t))) t = fbHoerErsetzen(t, FB_HOER_KULTUR, schutz, geraten);
+  return {text: t, sicher, geraten};
+}
+const fbHoerHinweis = ([w, r]) => `„${w}“ als „${r}“ verstanden – stimmt das?`;
 
 function fbRx(text){ return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function fbWort(wort){ return new RegExp(`(?<![\\p{L}\\d])${fbRx(wort)}(?![\\p{L}\\d])`, "iu"); }
@@ -5532,7 +5644,7 @@ function fbTeilVerstehen(roh, k){
   k.aliase.forEach(al => {
     if (normText.includes(" " + al.text + " ") || (al.text.replace(/ /g, "").length >= 6 && normFest.includes(al.text.replace(/ /g, "")))) kandidaten.set(al.kurz, -1);
   });
-  k.mandanten.filter(x => !fbIstEigen(x.Kurzname) && /\s/.test(x.Kurzname)).forEach(x => { if (fbNorm(roh).includes(fbNorm(x.Kurzname))) kandidaten.set(x.Kurzname, 0); });
+  k.mandanten.filter(x => !fbIstEigen(x.Kurzname) && /\s/.test(x.Kurzname)).forEach(x => { if (normText.includes(" " + fbNorm(x.Kurzname) + " ")) kandidaten.set(x.Kurzname, -0.5); });
   woerter.forEach(w => {
     for (const [name, ziele] of k.namen){
       if (ziele.size !== 1) continue;
@@ -5599,10 +5711,12 @@ function fbVerstehen(text){
   const f = {}, hinweise = [];
   if (!sauber) return {felder: f, hinweise};
   const k = fbKontext();
+  const gehoert = fbHoerfehler(sauber, k);
+  const richtig = gehoert.text;
+  gehoert.geraten.forEach(x => hinweise.push(fbHoerHinweis(x)));
   // Selbstkorrekturen: "… 8 Hektar, nein 9 Hektar" → spätere Angaben gewinnen
-  const teile = sauber.split(new RegExp(FB_KORREKTUR.source, "giu")).filter((x, i) => i % 2 === 0 || false);
   const segmente = [];
-  let rest = sauber, mm;
+  let rest = richtig, mm;
   while ((mm = rest.match(FB_KORREKTUR))){ segmente.push(rest.slice(0, mm.index)); rest = rest.slice(mm.index + mm[0].length); }
   segmente.push(rest);
   segmente.map(s => s.trim()).filter(Boolean).forEach((seg, i) => {
@@ -5621,7 +5735,16 @@ function fbVerstehen(text){
     if (g["Mandant"]){ delete f.__mandantNeu; delete f.__mandantUnsicher; }
     Object.assign(f, g);
   });
-  void teile;
+  // Zwei Arbeiten in einem Satz („8 ha gepflügt und 5 ha gegrubbert“): die App trägt nur eine ein → sagen, nicht verschlucken
+  if (segmente.length === 1){
+    const zwei = richtig.split(/\s+(?:und|dann|danach|anschließend)\s+|[.;]\s+/iu).map(x => {
+      const n = fbEinheitenNormalisieren(fbZahlenNormalisieren(x));
+      const r = FB_TAETIGKEIT_REGELN.find(([rx]) => rx.test(n));
+      return r && /\d\s*(ha|h|m³|Ballen|Wagen|Fass)(?![\p{L}\d\/])/u.test(n) ? r[1] : "";
+    }).filter(Boolean);
+    const arten = [...new Set(zwei)];
+    if (arten.length > 1) hinweise.push(`Zwei Arbeiten genannt (${arten.join(" und ")}) – eingetragen wird nur ${f["Tätigkeit"] || arten[0]}. Die andere bitte danach einzeln eintragen`);
+  }
   let angenommen = false;
   if (!f["Mandant"]){ f["Mandant"] = "Eigen"; angenommen = true; }
   if (f.__mandantNeu){ hinweise.push(`„${f["Mandant"]}“ ist noch kein Mandant – Name richtig?`); }
@@ -5645,13 +5768,14 @@ function fbFormularLeeren(){
   form.reset();
   form.elements["Datum"].value = fbHeuteIso();
   form.querySelectorAll(".geaendert").forEach(x => x.classList.remove("geaendert"));
-  $fb("fbText").value = "";
+  $fb("fbText").value = ""; fbGehoert = null;
   fbPsFelderZeigen();
   fbHinweise = []; fbMandantAngenommen = false;
   fbRenderVorschau();
 }
 function fbTextAuswerten(){
   const {felder, hinweise, mandantAngenommen} = fbVerstehen($fb("fbText").value);
+  if (fbGehoert && fbGehoert.text === $fb("fbText").value) fbGehoert.geraten.forEach(x => { const t = fbHoerHinweis(x); if (!hinweise.includes(t)) hinweise.push(t); });
   fbHinweise = hinweise; fbMandantAngenommen = !!mandantAngenommen;
   const form = $fb("fbForm");
   form.querySelectorAll(".geaendert").forEach(x => x.classList.remove("geaendert"));
@@ -5680,6 +5804,12 @@ function fbLetzteMandanten(){
   fbArbeiten().slice().sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst || "").localeCompare(String(a.Erfasst || "")))
     .forEach(a => { if (!fbIstEigen(a.Mandant) && !namen.includes(a.Mandant) && namen.length < 6) namen.push(a.Mandant); });
   return namen;
+}
+// Die häufigsten Arbeiten der Liste (Schnellknöpfe, wenn die Tätigkeit nicht verstanden wurde)
+function fbHaeufigeArbeiten(){
+  const z = new Map();
+  fbArbeiten().forEach(a => { if (a["Tätigkeit"] && !fbIstNotiz(a)) z.set(a["Tätigkeit"], (z.get(a["Tätigkeit"]) || 0) + 1); });
+  return [...new Set([...[...z.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]), "Pflügen", "Grubbern", "Säen", "Düngen", "Gülle fahren", "Mähen"])].slice(0, 12);
 }
 // Bestätigung VOR dem Speichern: was genau eingetragen wird, als ein Satz
 function fbRenderVorschau(){
@@ -5711,6 +5841,8 @@ function fbRenderVorschau(){
     </div>
     ${fbIstEigen(e.Mandant) && fbMandantAngenommen ? `<div class="fb-vorschau-mandant">Kein Mandant genannt → <b>eigene Fläche</b>. Für jemand anderen?
       <div class="fb-schnell">${fbLetzteMandanten().map(n => `<button class="btn small" type="button" data-schnell="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""}
+    ${!e["Tätigkeit"] ? `<div class="fb-vorschau-mandant">Was wurde gemacht?
+      <div class="fb-schnell">${fbHaeufigeArbeiten().map(n => `<button class="btn small" type="button" data-arbeit="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""}
     ${warnungen.length ? `<div class="fb-vorschau-warn">${warnungen.map(w => `⚠ ${esc(w)}`).join("<br>")}</div>` : ""}
     <div class="fb-form-knoepfe"><button class="btn primary" type="button" id="fbVorschauOk">✓ So speichern</button>
       <button class="btn ghost" type="button" id="fbVorschauAendern">Felder ändern ↓</button></div>`;
@@ -5719,6 +5851,11 @@ function fbRenderVorschau(){
     inp.value = b.dataset.schnell; inp.classList.add("geaendert");
     fbMandantAngenommen = false;
     fbRenderVorschau();
+  }));
+  box.querySelectorAll("button[data-arbeit]").forEach(b => b.addEventListener("click", () => {
+    const inp = $fb("fbForm").elements["Tätigkeit"];
+    inp.value = b.dataset.arbeit; inp.classList.add("geaendert");
+    fbPsFelderZeigen(); fbRenderVorschau();
   }));
   $fb("fbVorschauOk").addEventListener("click", () => $fb("fbForm").requestSubmit());
   $fb("fbVorschauAendern").addEventListener("click", () => { $fb("fbForm").scrollIntoView({behavior: "smooth", block: "start"}); });
@@ -5732,7 +5869,7 @@ async function fbSpeichern(e){
   const eintrag = {ID: fbNeueId(), ...fbFormularWerte()};
   ["Menge", "Stunden"].forEach(n => { if (eintrag[n]) eintrag[n] = String(fbZahl(eintrag[n]) ?? eintrag[n]); });
   const text = $fb("fbText").value.trim();
-  if (text) eintrag["Original (alt)"] = "Spracheingabe: " + text;
+  if (text) eintrag["Original (alt)"] = "Spracheingabe: " + (fbGehoert && fbGehoert.text === text ? fbGehoert.roh : text);
   eintrag["Erfasst"] = fbJetztText();
   if (hsZugang && hsZugang.konto && hsZugang.nutzer) eintrag["Erfasst von"] = hsZugang.nutzer.name;
 
@@ -5766,6 +5903,30 @@ async function fbSpeichern(e){
 //  - ohne Netz klappt die Browser-Erkennung meist nicht → Hinweis auf das
 //    Mikrofon der Tastatur (geht auf dem Gerät, auch im Funkloch)
 const FbSprache = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Das Handy liefert bis zu 5 Lesarten je Satzstück → die nehmen, die am besten zum Hof passt
+function fbLesartPunkte(text, k){
+  const t = fbEinheitenNormalisieren(fbZahlenNormalisieren(text));
+  const r = FB_TAETIGKEIT_REGELN.find(([rx]) => rx.test(t));
+  return (r ? r[1] === "Transport" ? 1 : 3 : 0) + (FB_KULTUR_REGELN.some(([rx]) => rx.test(t)) ? 1 : 0)
+    + (/\d\s*(ha|m³|Ballen|Wagen|Fass|Stück|t|Ztr|dt|kg|l|h|min)(?![\p{L}\d])/u.test(t) ? 1 : 0)
+    + (text.split(/[^\p{L}]+/u).some(w => w.length >= 3 && k.namen.has(fbNorm(w))) ? 2 : 0);
+}
+function fbSprachText(results, k = fbKontext()){
+  const glatt = x => x.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim(), teile = [];
+  for (const r of results){
+    let best = "", punkte = -1;
+    for (let i = 0; i < Math.max(1, r.length || 0); i++){
+      const t = ((r[i] && r[i].transcript) || "").trim(), p = t ? fbLesartPunkte(t, k) : -1;
+      if (p > punkte){ best = t; punkte = p; }
+    }
+    if (!best) continue;
+    // Android meldet manchmal „heute“, „heute bei“, „heute bei Nagel“ als einzelne Stücke → nur das längste behalten
+    const vor = teile.length ? glatt(teile[teile.length - 1]) : "", neu = glatt(best);
+    if (vor && (neu === vor || neu.startsWith(vor + " "))) teile[teile.length - 1] = best; else teile.push(best);
+  }
+  return teile.join(" ").replace(/\s+/g, " ").trim();
+}
+let fbGehoert = null;   // {roh, text, geraten} der letzten Aufnahme
 let fbErkenner = null, fbErkennerTimer = null, fbErkennerMax = null, fbHatErgebnis = false;
 function fbMikroAnzeige(an){
   const knopf = $fb("fbMikro");
@@ -5795,20 +5956,21 @@ function fbMikroKlick(){
     $fb("fbSprachHinweis").innerHTML = "📵 Kein Netz – die Spracherkennung im Browser braucht Internet. " + FB_TASTATUR_HINWEIS + " Gespeichert wird trotzdem, übertragen wird später.";
     return;
   }
-  const vorher = $fb("fbText").value.trim();
-  const erk = new FbSprache();
+  const vorher = $fb("fbText").value.trim(), vorherRoh = (fbGehoert && fbGehoert.text === vorher && fbGehoert.roh) || vorher;
+  const erk = new FbSprache(), kontext = fbKontext();
   fbErkenner = erk; fbHatErgebnis = false;
   erk.lang = "de-DE";
   erk.interimResults = true;
   erk.continuous = true;
-  erk.maxAlternatives = 1;
+  erk.maxAlternatives = 5;
   erk.onresult = ev => {
     if (fbErkenner !== erk) return;
     fbHatErgebnis = true;
     clearTimeout(fbErkennerTimer);
-    let text = "";
-    for (const r of ev.results) text += r[0].transcript + " ";
-    $fb("fbText").value = (vorher ? vorher + " " : "") + text.replace(/\s+/g, " ").trim();
+    const roh = fbSprachText(ev.results, kontext);
+    const h = fbHoerfehler((vorher ? vorher + " " : "") + roh, kontext);
+    $fb("fbText").value = h.text;
+    fbGehoert = {roh: ((vorherRoh ? vorherRoh + " " : "") + roh).trim(), text: h.text, geraten: h.geraten};
     fbTextAuswerten();
     // nach 4 Sekunden Stille automatisch fertig
     fbErkennerTimer = setTimeout(() => { if (fbErkenner === erk) fbMikroStopp(); }, 4000);
@@ -5879,6 +6041,7 @@ function fbEintragHtml(a){
   const bem = [notiz ? "" : a.Bemerkung, extra].filter(Boolean).join(" · ");
   const arbeit = notiz ? `📝 ${esc(a.Bemerkung || "(leere Notiz)")}` : `<b>${esc(a["Tätigkeit"] || "?")}${a.Kultur ? " " + esc(a.Kultur) : ""}</b>`;
   const re = a.__wartet ? `<span title="wartet auf Übertragung">⏳</span>`
+    : fbIstExtern(a) ? `<span class="fb-badge ok" title="Abgerechnet, aber nicht mit dieser App">✓ abgerechnet</span>`
     : a.Rechnung ? `<button type="button" class="fb-badge ok fb-re-link" data-re="${esc(a.Rechnung)}" data-firma="${esc(a["Rechnung Firma"] || "")}" title="Rechnung ansehen${a["Rechnung vorher"] ? " · vorher schon: " + esc(a["Rechnung vorher"]) : ""}">✓ ${esc(a.Rechnung)}${a["Rechnung vorher"] ? " (2×)" : ""}</button>`
     : fbAbzurechnen(a) ? `<span class="fb-badge offen">offen</span>` : "";
   const cls = ["fb-e", notiz ? "notiz" : "", a.__wartet ? "wartet" : a["Prüfen"] ? "pruefen" : "",
@@ -6029,6 +6192,8 @@ function fbRenderAuswahlLeiste(){
   leiste.innerHTML = ids.length
     ? `<span><b>${ids.length}</b> ${ids.length === 1 ? "Arbeit" : "Arbeiten"} ausgewählt · ${namen.map(n => `${esc(fbIstEigen(n) ? "eigen" : n)}${namen.length > 1 ? " " + zaehl[n] : ""}`).join(", ")}${(() => { const s = ids.map(id => fbArbeiten().find(a => a.ID === id)).filter(a => a.Rechnung); return s.length ? `<br><span class="fb-schon">⚠ ${s.length === 1 ? "1 davon ist" : s.length + " davon sind"} schon abgerechnet (${esc([...new Set(s.map(a => a.Rechnung))].join(", "))})</span>` : ""; })()}</span>
        <span class="fb-liste-knoepfe"><button class="btn nur-feld" type="button" id="fbAuswahlNotiz">📝 Notiz hinzufügen</button>
+       ${ids.some(id => fbAbzurechnen(fbArbeiten().find(a => a.ID === id))) ? `<button class="btn nur-re-erstellen" type="button" data-extern="1" title="Ohne Rechnung in der App, z. B. schon früher abgerechnet">✓ Schon abgerechnet</button>` : ""}
+       ${ids.some(id => fbIstExtern(fbArbeiten().find(a => a.ID === id))) ? `<button class="btn nur-re-erstellen" type="button" data-extern="">↩ Wieder offen</button>` : ""}
        <button class="btn primary nur-re-erstellen" type="button" id="fbAuswahlUebernehmen">🧾 Rechnung erstellen</button>
        <button class="btn ghost" type="button" data-auswahl-ende>✕ Beenden</button></span>`
     : `<span>Arbeiten antippen – dann <b>Notiz hinzufügen</b> oder <b>Rechnung erstellen</b>. Schon abgerechnete sind mit ✓ und Rechnungsnummer markiert.</span>
@@ -6036,6 +6201,13 @@ function fbRenderAuswahlLeiste(){
   leiste.querySelector("[data-auswahl-ende]").addEventListener("click", () => $fb("fbAuswahlKnopf").click());
   if (!ids.length){ $fb("fbNotizNeu").addEventListener("click", () => fbNotizDialog()); return; }
   $fb("fbAuswahlNotiz").addEventListener("click", () => fbNotizZuDialog(ids));
+  leiste.querySelectorAll("[data-extern]").forEach(b => b.addEventListener("click", () => {
+    const an = !!b.dataset.extern, n = ids.filter(id => { const a = fbArbeiten().find(x => x.ID === id); return an ? fbAbzurechnen(a) : fbIstExtern(a); }).length;
+    if (!confirm(an ? `${n} ${n === 1 ? "Arbeit" : "Arbeiten"} als „schon abgerechnet“ markieren?\n\nEs wird keine Rechnung erstellt. Sie stehen dann nicht mehr unter „Noch abzurechnen“.`
+                    : `${n} ${n === 1 ? "Arbeit" : "Arbeiten"} wieder auf „offen“ setzen?`)) return;
+    fbAuswahl = null;
+    fbAendern({typ: "extern", ids, an});
+  }));
   $fb("fbAuswahlUebernehmen").addEventListener("click", () => {
     const fremd = namen.filter(n => !fbIstEigen(n));
     const weiter = mandant => {
@@ -6094,7 +6266,7 @@ function fbBearbeitenRoh(id){
     <div class="dlg-head" style="padding:0 0 10px;position:static"><div class="row1"><h2 id="fbDialogTitel">Eintrag bearbeiten</h2>
       <button class="dlg-close" type="button" aria-label="Schließen">✕</button></div>
       ${a["Prüfen"] ? `<div class="bs-status warn" style="margin-top:8px">⚠ ${esc(a["Prüfen"])}</div>` : ""}
-      ${a.Rechnung ? `<div class="bs-status" style="margin-top:8px">Schon abgerechnet in Rechnung ${esc(a.Rechnung)} – Änderungen ändern die Rechnung nicht.</div>` : ""}</div>
+      ${a.Rechnung ? `<div class="bs-status" style="margin-top:8px">${fbIstExtern(a) ? "Schon abgerechnet (außerhalb der App). Doch noch offen? In der Liste „Auswählen“ antippen, dann „Wieder offen“." : `Schon abgerechnet in Rechnung ${esc(a.Rechnung)} – Änderungen ändern die Rechnung nicht.`}</div>` : ""}</div>
     <form id="fbDialogForm" class="fb-form">
       ${FB_FELDER.map(n => `<label class="${["Ort / Schlag", "Mittel / Dünger", "Bemerkung"].includes(n) ? "breit" : ""}">${n}
         <input name="${n}" ${n === "Datum" ? 'type="date"' : ""} value="${esc(n === "Datum" ? String(a.Datum || "").slice(0, 10) : (a[n] ?? ""))}"
@@ -6202,24 +6374,32 @@ function fbRenderTestphase(){
     return;
   }
   const n = fbNeustartDaten;
+  const gruen = n.feldarbeiten.filter(a => a.Markierung === "grün" && fbAbzurechnen(a));
   box.innerHTML = `<div class="bs-status warn fb-testphase"><b>Testphase beenden – bitte prüfen:</b>
-    <ul><li>Neue Liste: <b>${n.feldarbeiten.length}</b> Feldarbeiten</li>
+    <ul><li>Neue Liste: <b>${n.feldarbeiten.filter(a => !fbIstNotiz(a)).length}</b> Feldarbeiten${n.feldarbeiten.some(fbIstNotiz) ? ` und <b>${n.feldarbeiten.filter(fbIstNotiz).length}</b> Notizen` : ""}</li>
     <li><b>${re}</b> Probe-Rechnungen werden gelöscht, Rechnungsnummern starten neu${(n.firmen || []).filter(f => f["Letzte Rechnungs-Nr."]).map(f => ` (${esc(f.Firma)}: nach ${esc(f["Letzte Rechnungs-Nr."])})`).join("")}</li>
     <li>Bisherige Feldarbeiten der Testphase werden durch die neue Liste ersetzt</li></ul>
-    ${appEintraege.length ? `<label class="fb-neustart-check"><input type="checkbox" id="fbNeustartBehalten" ${n.__ohneApp ? "" : "checked"}> Die <b>${appEintraege.length}</b> in der App eingetragenen Einträge behalten (Arbeiten und Notizen, z. B. vom Handy erfasst)</label>` : ""}
+    ${appEintraege.length ? `<label class="fb-neustart-check"><input type="checkbox" id="fbNeustartBehalten" ${n.__ohneApp ? "" : "checked"}><span>Die <b>${appEintraege.length}</b> in der App eingetragenen Einträge behalten (Arbeiten und Notizen, z. B. vom Handy erfasst)</span></label>` : ""}
+    ${gruen.length ? `<label class="fb-neustart-check"><input type="checkbox" id="fbNeustartGruen" ${n.__gruen ? "checked" : ""}><span>Die <b>${gruen.length}</b> Lohnarbeiten, die in der Excel-Liste <b>grün</b> sind, gelten als <b>schon abgerechnet</b>. Ohne Haken stehen sie unter „Noch abzurechnen“.</span></label>` : ""}
+    <div class="fb-neustart-nummern"><span>Letzte Rechnungsnummer, die ihr <b>dieses Jahr schon vergeben</b> habt (z. B. in Excel oder Google). Die App zählt danach weiter. Leer = Start bei ${new Date().getFullYear()}-001.</span>
+      ${((fbDaten && fbDaten.firmen) || []).map(f => `<label>${esc(f.Firma)}<input type="text" data-neustart-nr="${esc(f.Firma)}" placeholder="z. B. ${new Date().getFullYear()}-014" value="${esc((n.__nummern || {})[f.Firma] || "")}" autocomplete="off"></label>`).join("")}</div>
     <div class="bs-actions"><button class="btn primary small" type="button" id="fbNeustartLos">Jetzt umstellen</button><button class="btn small ghost" type="button" id="fbNeustartAbbruch">Abbrechen</button></div>
     <div id="fbNeustartMeldung" class="bs-erkannt"></div></div>`;
   if ($fb("fbNeustartBehalten")) $fb("fbNeustartBehalten").addEventListener("change", e => { n.__ohneApp = !e.target.checked; });
+  if ($fb("fbNeustartGruen")) $fb("fbNeustartGruen").addEventListener("change", e => { n.__gruen = e.target.checked; });
+  box.querySelectorAll("[data-neustart-nr]").forEach(i => i.addEventListener("input", () => { (n.__nummern = n.__nummern || {})[i.dataset.neustartNr] = i.value.trim(); }));
   $fb("fbNeustartAbbruch").addEventListener("click", () => { fbNeustartDaten = null; fbRenderTestphase(); });
   $fb("fbNeustartLos").addEventListener("click", async () => {
+    const falsch = Object.values(n.__nummern || {}).find(x => x && !/^\d{4}-\d{1,5}$/.test(x));
+    if (falsch){ $fb("fbNeustartMeldung").textContent = `Rechnungsnummer „${falsch}“ bitte so schreiben: ${new Date().getFullYear()}-014`; return; }
     if (!confirm("Testphase jetzt beenden? Ab dann sind alle Rechnungen echt.\n\n(Der alte Stand bleibt im Hof-Speicher als ältere Version erhalten.)")) return;
     const behalten = $fb("fbNeustartBehalten") && $fb("fbNeustartBehalten").checked ? appEintraege.map(a => a.ID) : [];
     $fb("fbNeustartMeldung").textContent = "Stelle um …";
     try {
-      const {art, __ohneApp, ...daten} = n;
-      const erg = await fbSofort({typ: "neustart", daten, behalten});
+      const {art, __ohneApp, __gruen, __nummern, ...daten} = n;
+      const erg = await fbSofort({typ: "neustart", daten, behalten, nummern: __nummern || {}, extern: __gruen ? gruen.map(a => a.ID) : []});
       fbNeustartDaten = null; fbRe.positionen = {};
-      alert(`✓ Umgestellt: ${erg.arbeiten} Feldarbeiten${erg.behalten ? ` (davon ${erg.behalten} aus der App behalten)` : ""}. Ab jetzt sind Rechnungen echt.`);
+      alert(`✓ Umgestellt: ${erg.arbeiten} Einträge${erg.behalten ? ` (davon ${erg.behalten} aus der App behalten)` : ""}. Ab jetzt sind Rechnungen echt.`);
     } catch(err) { const el = $fb("fbNeustartMeldung"); if (el) el.textContent = "Nicht umgestellt: " + err.message; }
   });
 }
@@ -7873,6 +8053,12 @@ $fb("fbLeeren").addEventListener("click", fbFormularLeeren);
 let fbTextTimer = null;
 $fb("fbText").addEventListener("input", () => { clearTimeout(fbTextTimer); fbTextTimer = setTimeout(fbTextAuswerten, 300); });
 $fb("fbMikro").addEventListener("click", fbMikroKlick);
+["Tätigkeit", "Kultur"].forEach(n => $fb("fbForm").elements[n].addEventListener("change", e => {
+  const w = e.target.value.trim();
+  if (!w || [...$fb(n === "Kultur" ? "fbListeKulturen" : "fbListeTaetigkeiten").options].some(o => o.value === w)) return;
+  const t = fbHoerfehler(w).text, r = (n === "Kultur" ? FB_KULTUR_REGELN : FB_TAETIGKEIT_REGELN).find(([rx]) => rx.test(t));
+  if (r && !/\s/.test(w)){ e.target.value = r[1]; fbPsFelderZeigen(); fbRenderVorschau(); }
+}));
 $fb("fbNeuLaden").addEventListener("click", () => fbSync());
 ["fbSuche", "fbFilterJahr", "fbFilterMandant", "fbFilterTaetigkeit"].forEach(id => $fb(id).addEventListener("input", fbRenderListe));
 $fb("fbChips").addEventListener("click", e => {

@@ -8,18 +8,24 @@ class CDP:
         key = base64.b64encode(os.urandom(16)).decode()
         self.s.send(f"GET /{pfad} HTTP/1.1\r\nHost: {host_port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode())
         antwort = b""
-        while b"\r\n\r\n" not in antwort: antwort += self.s.recv(1)
+        while b"\r\n\r\n" not in antwort:
+            teil = self.s.recv(1)
+            if not teil: raise ConnectionError("Testbrowser hat die Verbindung beendet")
+            antwort += teil
         self.n = 0
     def _senden(self, text):
         data = text.encode(); kopf = bytearray([0x81]); maske = os.urandom(4); l = len(data)
         if l < 126: kopf.append(0x80 | l)
         elif l < 65536: kopf.append(0x80 | 126); kopf += struct.pack(">H", l)
         else: kopf.append(0x80 | 127); kopf += struct.pack(">Q", l)
-        self.s.send(bytes(kopf) + maske + bytes(b ^ maske[i % 4] for i, b in enumerate(data)))
+        self.s.sendall(bytes(kopf) + maske + bytes(b ^ maske[i % 4] for i, b in enumerate(data)))
     def _lesen(self):
         def genau(n):
             b = b""
-            while len(b) < n: b += self.s.recv(n - len(b))
+            while len(b) < n:
+                teil = self.s.recv(n - len(b))
+                if not teil: raise ConnectionError("Testbrowser hat die Verbindung beendet")   # sonst ewige Schleife
+                b += teil
             return b
         h = genau(2); l = h[1] & 0x7f
         if l == 126: l = struct.unpack(">H", genau(2))[0]
