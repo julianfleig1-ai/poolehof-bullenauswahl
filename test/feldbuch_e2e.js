@@ -613,6 +613,14 @@
       typeof SCE_FAERSE === "undefined" && !/leichter Kalbung/.test(document.getElementById("tankKarte").innerText), JSON.stringify(jungHo.map(t => [t.key.slice(-2), t.bulle, t.bulle2, t.bulleHinweis])));
     pruef("Fleischrasse: keine Bullenempfehlung (selbst wählen)", ein.tiere.filter(t => t.rec === "bb").every(t => !t.bulle && /selbst wählen/.test(t.bulleHinweis)));
     pruef("Herdenliste zeigt Bulle + „sonst …“", /Halbbruder[\s\S]*sonst/.test(bulleVon("0812345677")), bulleVon("0812345677"));
+    {
+      const zl = [...document.querySelectorAll("#tankListe tbody tr")].map(z => ({name: z.querySelector(".tank-name").textContent, n: parseInt(z.cells[1].textContent, 10) || 0}));
+      const t2 = einteilen().tiere; bullenEmpfehlungen(t2);
+      pruef("Tank: „Empfohlen“ steht direkt neben dem Namen und stimmt mit der Herdenliste überein", /Empfohlen/.test(document.querySelector("#tankListe thead").rows[0].cells[1].textContent) && zl.length === tank().length &&
+        zl.every(z => z.n === t2.filter(t => t.bulle === z.name).length) && zl.reduce((x, z) => x + z.n, 0) === t2.filter(t => t.bulle).length, JSON.stringify(zl));
+      pruef("Tank: am häufigsten empfohlener Bulle steht oben", zl.every((z, i) => !i || zl[i - 1].n >= z.n), JSON.stringify(zl));
+      pruef("Tank eingeklappt: Zahl steht hinter jedem Namen", document.getElementById("tankKurz").textContent.startsWith(`${zl[0].name} ${zl[0].n}×`), document.getElementById("tankKurz").textContent);
+    }
     pruef("Tank-Liste: wie oft 1. Wahl", /Halbbruder[\s\S]*\d+×/.test(document.getElementById("tankListe").textContent) && tankZaehlung.get("Halbbruder") >= 1, JSON.stringify([...tankZaehlung]));
     // Bullennamen antippen → Passung Kuh × Bulle (14.12.)
     {
