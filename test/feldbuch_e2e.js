@@ -1006,6 +1006,23 @@
       pruef("Liste: Stornorechnung ohne Bezahlt/Storno-Knöpfe", (() => { const z = [...document.querySelectorAll("#fbReListe tr")].find(t => /Stornorechnung/.test(t.innerText)); return z && !z.querySelector("[data-storno]") && !z.querySelector("[data-bezahlt]"); })());
       // Testphase beenden mit neuer Liste
       const appIds = fbArbeiten().filter(a => /^F/.test(a.ID)).map(a => a.ID);
+      {
+        const X = await ladeSheetJS(), kopf = ["Datum", "Mandant", "Tätigkeit", "Kultur", "Menge", "Einheit", "Stunden", "Bemerkung", "Markierung", "ID"];
+        const excel = (zeilen, mand, name = "Liste für die App.xlsx") => { const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(zeilen), "Feldarbeiten"); if (mand) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(mand), "Mandanten"); return new File([X.write(wb, {type: "array", bookType: "xlsx"})], name); };
+        const waehle = async f => { const dt = new DataTransfer(); dt.items.add(f); const i = $fb("fbNeustartDatei"); i.files = dt.files; i.dispatchEvent(new Event("change")); for (let n = 0; n < 40 && $fb("fbNeustartMeldung") && /Lese/.test($fb("fbNeustartMeldung").textContent); n++) await warte(100); await warte(100); };
+        fbRenderTestphase();
+        pruef("Einspielen: Excel-Dateien sind auswählbar", /\.xlsx/.test($fb("fbNeustartDatei").accept));
+        await waehle(excel([["Datum", "Mandant", "Kultur", "Tätigkeit", "Menge/Hektar"], ["1.4.2026", "Muster", "", "pflügen", "3 ha"]], null, "Original.xlsx"));
+        pruef("Excel ohne die App-Spalten: Meldung sagt, welche Datei richtig ist", !fbNeustartDaten && /mit „für die App“ im Namen/.test($fb("fbNeustartMeldung").textContent), $fb("fbNeustartMeldung") && $fb("fbNeustartMeldung").textContent);
+        await waehle(excel([kopf, [new Date(2026, 3, 1), "Muster", "Säen", "Mais", 5, "ha", "", "", "", "L1"], ["31.02.2026", "Muster", "Säen", "", 5, "ha", "", "", "", "L2"]]));
+        pruef("Excel mit falschem Datum: Zeile wird genannt, nichts übernommen", !fbNeustartDaten && /Zeile 3/.test($fb("fbNeustartMeldung").textContent));
+        await waehle(new File(["kein json"], "foto.json"));
+        pruef("Falsche Datei: verständliche Meldung", /Bitte eine Excel-Datei/.test($fb("fbNeustartMeldung").textContent));
+        await waehle(excel([kopf, [new Date(2026, 3, 1), "Muster", "Säen", "Mais", 5.25, "ha", "", "", "grün", "L1"], ["2.4.2026", "Exceltest", "Mähen", "", "", "", "3,5", "Text", "", "L1"], ["", "", "", "", "", "", "", "", "", ""]], [["Kurzname", "Name", "Straße", "PLZ Ort"], ["Muster", "Muster GbR", "Weg 1", "12345 Ort"]]));
+        const n = fbNeustartDaten, [a1, a2] = n ? n.feldarbeiten : [{}, {}];
+        pruef("Excel-Liste gelesen: Datum, Zahlen, Farbe, leere Zeile weg, doppelte ID ersetzt, Mandanten ergänzt", n && n.feldarbeiten.length === 2 && a1.Datum === "2026-04-01" && a1.Menge === "5.25" && a1.Markierung === "grün" && a2.Datum === "2026-04-02" && a2.Stunden === "3.5" && a1.ID === "L1" && a2.ID !== "L1" &&
+          n.mandanten.map(m => m.Kurzname).join() === "Muster,Exceltest" && n.mandanten[0]["Straße"] === "Weg 1" && !!$fb("fbNeustartLos"), JSON.stringify(n));
+      }
       fbNeustartDaten = {art: "poolehof-feldbuch-startdaten", feldarbeiten: [{ID: "N26-001", Datum: "2026-04-01", Mandant: "Muster", "Tätigkeit": "Säen", Kultur: "Mais", Menge: "5", Einheit: "ha", Rechnung: "", "Prüfen": ""},
           {ID: "N26-002", Datum: "2026-04-02", Mandant: "Altname", "Tätigkeit": "Mähen", Stunden: "3", Rechnung: "", Markierung: "grün"},
           {ID: "N26-003", Datum: "2026-04-03", Mandant: "Eigen", "Tätigkeit": "Notiz", Bemerkung: "Randnotiz", Rechnung: ""}],

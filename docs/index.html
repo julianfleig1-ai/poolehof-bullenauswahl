@@ -6489,6 +6489,43 @@ function fbRenderRechnung(){
   fbRenderRePositionen();
   fbRenderReListe();
 }
+// Feldarbeiten-Liste aus einer Excel: Blatt „Feldarbeiten“ mit den Spaltennamen der App, dazu
+// (wenn vorhanden) Blatt „Mandanten“. Unklare Zeilen werden gemeldet, nicht stillschweigend weggelassen.
+async function fbListeAusExcel(datei){
+  const XLSX = await ladeSheetJS();
+  let wb; try { wb = XLSX.read(await datei.arrayBuffer(), {type: "array", cellDates: true}); } catch(e) { throw new Error("Die Excel-Datei lässt sich nicht lesen"); }
+  const iso = v => {
+    if (v instanceof Date) return isNaN(v) ? "" : new Date(Math.round(v.getTime() / 86400000) * 86400000).toISOString().slice(0, 10);
+    const t = String(v).trim(), m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/), i = m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
+    return /^\d{4}-\d{2}-\d{2}$/.test(i) && !isNaN(new Date(i)) && new Date(i).toISOString().slice(0, 10) === i ? i : "";
+  };
+  const text = v => v instanceof Date ? iso(v) : String(v ?? "").trim();
+  const zeilen = name => {
+    const blatt = wb.SheetNames.find(n => n.trim().toLowerCase() === name);
+    const roh = blatt ? XLSX.utils.sheet_to_json(wb.Sheets[blatt], {header: 1, raw: true, defval: "", blankrows: true}) : [];
+    const kopf = (roh[0] || []).map(text);
+    return {kopf, zeilen: roh.slice(1).map((r, i) => ({nr: i + 2, roh: r, feld: n => kopf.includes(n) ? r[kopf.indexOf(n)] : ""})).filter(z => z.roh.some(c => text(c) !== ""))};
+  };
+  const f = zeilen("feldarbeiten"), brauchen = ["Datum", "Mandant", "Tätigkeit", "Menge", "Einheit", "Bemerkung"], fehlt = brauchen.filter(n => !f.kopf.includes(n));
+  if (fehlt.length) throw new Error("Das ist die Original-Liste oder eine andere Excel. Bitte die Excel mit „für die App“ im Namen auswählen (OneDrive → Dokumente → Poolehof)");
+  const zahlText = v => { const n = typeof v === "number" ? v : fbZahl(text(v)); return n === null ? text(v) : String(Math.round(n * 1e6) / 1e6); };
+  const fehler = [], ids = new Set();
+  const feldarbeiten = f.zeilen.map((z, i) => {
+    const a = {}, id = text(z.feld("ID"));
+    a.ID = id && !ids.has(id) ? id : `X-${String(i + 1).padStart(4, "0")}`; ids.add(a.ID);
+    a.Datum = iso(z.feld("Datum"));
+    ["Mandant", "Tätigkeit", "Kultur", "Ort / Schlag", "Einheit", "Mittel / Dünger", "Bemerkung", "Rechnung", "Prüfen", "Markierung", "Original (alt)"].forEach(n => a[n] = text(z.feld(n)));
+    ["Menge", "Stunden"].forEach(n => a[n] = zahlText(z.feld(n)));
+    a.Erfasst = text(z.feld("Erfasst")) || "Import " + datei.name;
+    if (!a.Datum || !a["Tätigkeit"]) fehler.push(z.nr);
+    return a;
+  });
+  if (fehler.length) throw new Error(`In der Excel fehlt Datum oder Tätigkeit in Zeile ${fehler.slice(0, 8).join(", ")}${fehler.length > 8 ? " …" : ""}`);
+  const mandanten = zeilen("mandanten").zeilen.map(z => Object.fromEntries(["Kurzname", "Name", "Andere Namen", "Straße", "PLZ Ort", "Notiz"].map(n => [n, text(z.feld(n))]))).filter(m => m.Kurzname);
+  // Mandanten, die nur bei den Arbeiten stehen, gehören auch in die Stammdaten
+  feldarbeiten.forEach(a => { if (!fbIstEigen(a.Mandant) && !mandanten.some(m => m.Kurzname === a.Mandant)) mandanten.push({Kurzname: a.Mandant, Name: "", "Andere Namen": "", "Straße": "", "PLZ Ort": "", Notiz: ""}); });
+  return {art: "poolehof-feldbuch-startdaten", v: 1, __ohneApp: true, feldarbeiten, mandanten, firmen: [], preise: [], notizen: []};
+}
 // Hinweis „Testphase“ + Umstellen auf die neue Feldarbeiten-Liste
 let fbNeustartDaten = null;
 function fbRenderTestphase(){
@@ -6499,15 +6536,18 @@ function fbRenderTestphase(){
   if (!fbNeustartDaten){
     box.innerHTML = `<div class="bs-status warn fb-testphase"><b>🧪 Testphase</b> – Rechnungen sind gerade Proberechnungen und tragen „TEST – nicht gültig“ (auch in der E-Rechnung).
       Sobald die neue Feldarbeiten-Liste eingespielt ist, werden alle ${re} Probe-Rechnungen gelöscht und die Nummern starten neu. Adressen, E-Mails und Preise bleiben.
-      <div class="bs-actions"><label class="btn small">📥 Neue Feldarbeiten-Liste einspielen …<input type="file" accept=".json,application/json" id="fbNeustartDatei" hidden></label></div>
+      <div class="bs-actions"><label class="btn small">📥 Neue Feldarbeiten-Liste einspielen …<input type="file" accept=".xlsx,.xls,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" id="fbNeustartDatei" hidden></label></div>
       <div id="fbNeustartMeldung" class="bs-erkannt"></div></div>`;
     $fb("fbNeustartDatei").addEventListener("change", async e => {
       const datei = e.target.files[0]; if (!datei) return;
+      $fb("fbNeustartMeldung").textContent = "Lese die Liste …";
       try {
-        const inhalt = JSON.parse(await datei.text());
+        const inhalt = /\.xlsx?$/i.test(datei.name) ? await fbListeAusExcel(datei)
+          : await datei.text().then(t => { try { return JSON.parse(t); } catch(x) { throw new Error("Bitte eine Excel-Datei (.xlsx) auswählen"); } });
+        e.target.value = "";
         if (inhalt.art !== "poolehof-feldbuch-startdaten" || !Array.isArray(inhalt.feldarbeiten) || !inhalt.feldarbeiten.length) throw new Error("Das ist keine Feldarbeiten-Liste für die App");
         fbNeustartDaten = inhalt; fbRenderTestphase();
-      } catch(err) { $fb("fbNeustartMeldung").textContent = "Nicht übernommen: " + err.message; }
+      } catch(err) { e.target.value = ""; const m = $fb("fbNeustartMeldung"); if (m) m.textContent = "Nicht übernommen: " + err.message; }
     });
     return;
   }
