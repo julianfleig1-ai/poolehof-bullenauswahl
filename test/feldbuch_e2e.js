@@ -709,6 +709,20 @@
     pruef("Ausgleichende Paarung: schwache DPR → Fruchtbarkeits-Bulle, gute DPR → Milch-Bulle",
       paarungsWert(kuhA, bY, st0) > paarungsWert(kuhA, bX, st0) && paarungsWert(kuhB, bX, st0) > paarungsWert(kuhB, bY, st0),
       [paarungsWert(kuhA, bX, st0), paarungsWert(kuhA, bY, st0), paarungsWert(kuhB, bX, st0), paarungsWert(kuhB, bY, st0)].map(x => x.toFixed(2)).join());
+    // Schwächen: leicht unter der Schwelle 1,5-fach, deutlich darunter doppelt; Schwelle selbst setzbar
+    {
+      const kD = KUH_KRITERIEN.find(k => k.id === "dpr"), kS = KUH_KRITERIEN.find(k => k.id === "scs"), alt = bsSettings.schwelle, f = (k, v) => schwaeche(k, v, st0[k.id]).faktor;
+      bsSettings.schwelle = {};
+      pruef("Schwäche ohne eigene Schwelle: Schnitt 1-fach, leicht darunter 1,5, deutlich darunter 2 (SCS umgedreht)",
+        [f(kD, 0), f(kD, 0.3), f(kD, -0.5), f(kD, -0.6), f(kS, 2.8), f(kS, 3.0), f(kS, 3.01)].join() === "1,1,1.5,2,1,1.5,2", [f(kD, 0), f(kD, 0.3), f(kD, -0.5), f(kD, -0.6), f(kS, 2.8), f(kS, 3.0), f(kS, 3.01)].join());
+      const nurD = d => paarungsWert({werte: {ptam: null, scs: null, dpr: d, ptat: null}}, {werte: {dpr: d}}, st0);
+      pruef("Schwäche: Punkte stimmen (−0,4 → −0,6; −1 → −2; +1 → +1)", [nurD(-0.4), nurD(-1), nurD(1)].map(x => x.toFixed(2)).join() === "-0.60,-2.00,1.00", [nurD(-0.4), nurD(-1), nurD(1)].join());
+      bsSettings.schwelle = {dpr: -1};
+      pruef("Eigene Schwelle tiefer: bis dahin zählt es einfach, danach nur das Fehlende extra", nurD(-1).toFixed(2) === "-1.00" && nurD(-1.4).toFixed(2) === "-1.60" && nurD(-2).toFixed(2) === "-3.00", [nurD(-1), nurD(-1.4), nurD(-2)].join());
+      bsSettings.schwelle = {dpr: 2};
+      pruef("Eigene Schwelle höher als der Schnitt: ein besseres Kalb bekommt nie weniger Punkte", [-2, -1, 0, 1, 1.4, 1.6, 2, 3].map(nurD).every((x, i, a) => !i || x > a[i - 1]) && nurD(1) < 1);
+      bsSettings.schwelle = alt;
+    }
     pruef("Namen vergleichbar (Lionel-ET = LIONEL P)", bullKern("Lionel-ET") === bullKern("LIONEL P") && bullKern("Lionel") === "LIONEL");
     // Werte ändern: Name antippen → Formular
     document.querySelector('#tankListe [data-tank-bearb="h-SCHWER"]').click();
@@ -759,7 +773,17 @@
     ein = einteilen();
     pruef("KO-Grenze leeren: Tier mit PTAT unter 0 bekommt jetzt Holstein", bsSettings.ko.ptat === null && ein.map.get("0812345689").rec === "ho" && ein.st.ko === 0, JSON.stringify(bsSettings.ko));
     ko.value = "0"; ko.dispatchEvent(new Event("change"));
+    const sw = id => document.querySelector(`#schwelleListe [data-schwelle="${id}"]`), setzeSw = (id, v) => { sw(id).value = v; sw(id).dispatchEvent(new Event("change", {bubbles: true})); };
+    pruef("Schwächen-Menü: ein Feld je Index-Merkmal, leer = Herdenschnitt", document.querySelectorAll("#schwelleListe [data-schwelle]").length === aktiveKriterien().length && sw("dpr").value === "" && /^Ø /.test(sw("dpr").placeholder), sw("dpr") && sw("dpr").placeholder);
+    setzeSw("ptam", "1.200"); setzeSw("dpr", "−0,5");
+    pruef("Schwelle eintragen: 1.200 und −0,5 richtig gelesen, gilt erst nur hier", bsSettings.schwelle.ptam === 1200 && bsSettings.schwelle.dpr === -0.5 && !("dpr" in ladeBsSettings().schwelle) && bsAbweichend(), JSON.stringify(bsSettings.schwelle));
+    pruef("Schwelle: darunter steht, ab wann 1,5-fach und doppelt gilt", /unter -0,5: 1,5-fach · unter -[\d,]+: doppelt/.test(document.querySelector('[data-schwelle-text="dpr"]').innerText.replace(/−/g, "-")), document.querySelector('[data-schwelle-text="dpr"]').innerText);
+    setzeSw("scs", "29");
+    pruef("Schwelle: unmögliche Zahl wird abgelehnt", !("scs" in bsSettings.schwelle) && sw("scs").value === "" && /passt nicht/.test(document.getElementById("schwelleMeldung").innerText));
+    setzeSw("ptam", "");
+    pruef("Schwelle leeren = wieder Herdenschnitt", !("ptam" in bsSettings.schwelle) && /Schwäche: DPR < -0,5/.test(document.getElementById("gewichtKurz").textContent), document.getElementById("gewichtKurz").textContent);
     document.querySelector("#bsLokal [data-standard-speichern]").click();
+    pruef("Schwelle als Standard gespeichert (für alle Geräte)", ladeBsSettings().schwelle.dpr === -0.5 && herde.einstellungen.schwelle.dpr === -0.5);
     pruef("Kuhliste „Als Standard speichern“: im Browser gespeichert", ladeBsSettings().gewichte.ptam === 50 && ladeBsSettings().quoteMelkend === 30 && ladeBsSettings().quoteGesamt === 50 && !bsAbweichend());
     recUmstellen("0812345679");   // Umstellung muss auch auf dem anderen Gerät ankommen
     await warte(1800);   // Sicherung im Hof-Speicher läuft kurz verzögert

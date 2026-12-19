@@ -444,6 +444,15 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .hl-ko{display:block;font-size:11.5px;color:var(--warn);margin-top:2px}
 .bs-table td.hl-ko-zelle{color:var(--warn);font-weight:600}
 @media print{.hl-einst,.hl-filter,.bs-steps,.bs-table th .pfeil,.scroll-oben{display:none}.hl-scroll{max-height:none;overflow:visible}}
+.bs-schwaechen{grid-column:1/-1;border-top:1px solid var(--border);padding-top:14px}
+.bs-schwelle-zeile{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border)}
+.bs-settings-grid .bs-schwelle-zeile label{display:block;font-weight:400;font-size:13px}
+.bs-schwelle-zeile label b{font-weight:600}
+.bs-schwelle-feld{color:var(--ink-dim);font-size:12px;white-space:nowrap}
+.bs-schwelle-feld input{width:96px;margin-left:5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;text-align:right}
+.bs-schwelle-zeile small{grid-column:1/-1;color:var(--ink-dim);font-size:12px}
+.paar-faktor{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--warn);color:var(--warn)}
+.paar-faktor.voll{background:var(--warn);color:var(--bg, #fff)}
 .bs-gew-zeile b{font-weight:600}
 .bs-gew-zeile .sp{font-size:11.5px;color:var(--ink-dim)}
 .bs-gew-zeile .sp.fehlt{color:var(--warn)}
@@ -1466,7 +1475,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
           <summary data-immer><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
           <div id="tankListe"></div>
         </details>
-        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen der Kuh zählen dabei doppelt – der Bulle soll ausgleichen, was ihr fehlt. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen des Kalbs zählen dabei 1,5-fach oder doppelt – der Bulle soll ausgleichen, was der Kuh fehlt (Schwellen unten bei „Kriterien &amp; Gewichtung“). Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
       </section>
     </div>
 
@@ -1502,6 +1511,12 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
                 <span class="bs-standard-knoepfe"><button class="btn ghost small" type="button" data-standard-speichern title="Diese Einstellungen gelten dann auf allen Geräten">💾 Als Standard speichern</button>
                 <button class="btn ghost small" type="button" data-standard-laden title="Die gespeicherten Standardwerte des Hofs wieder laden">↺ Standard laden</button></span>
               </div>
+            </div>
+            <div class="bs-schwaechen">
+              <div class="bs-gew-titel">Bullenempfehlung: ab wann ist etwas eine Schwäche?</div>
+              <p class="bs-help" style="margin:2px 0 8px">Gemeint ist der erwartete Wert des <b>Kalbs</b> (Mittel aus Kuh und Bulle). Liegt er leicht unter der Schwelle, zählt das Fehlende <b>1,5-fach</b>, deutlich darunter <b>doppelt</b>. Feld leer = Herdenschnitt (Ø).</p>
+              <div id="schwelleListe" class="bs-gew-liste"></div>
+              <p class="bs-help" id="schwelleMeldung" role="status"></p>
             </div>
           </div>
         </details>
@@ -2825,7 +2840,7 @@ function bsSettingsBereinigen(g){
   g = g || {};
   const aktuell = g.v === BS_VERSION;   // ältere Fassung (deutsche Zuchtwerte) → neue Standardwerte
   const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
-               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, stand: aktuell ? (g.stand || null) : null,
+               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, schwelle: {}, stand: aktuell ? (g.stand || null) : null,
                tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : [],   // Bullen im Tank bleiben immer
                selbst: selbstBereinigen(g.selbst),                                              // selbst umgestellte Tiere auch
                melkendExtra: false, bullensuche: bullensucheBereinigen(g.bullensuche)};
@@ -2838,6 +2853,8 @@ function bsSettingsBereinigen(g){
     const w = parseFloat(g.gewichte && g.gewichte[k.id]);
     if (!isNaN(w)) neu.gewichte[k.id] = Math.max(0, Math.min(100, w));
     if (g.ko && k.id in g.ko){ const v = parseFloat(g.ko[k.id]); neu.ko[k.id] = isNaN(v) ? null : v; }
+    const s = g.schwelle && g.schwelle[k.id];
+    if (typeof s === "number" && tankPlausibel(k.id, s)) neu.schwelle[k.id] = s;   // ohne Eintrag = Herdenschnitt
   });
   return neu;
 }
@@ -2865,7 +2882,7 @@ function ladeBsSettings(){
 const BS_LOKAL_KEY = "poolehof-zucht-eigene-aenderungen-v1";
 function bsStandardTeil(x){
   return JSON.parse(JSON.stringify({quoteMelkend: x.quoteMelkend, quoteGesamt: x.quoteGesamt, melkendExtra: x.melkendExtra,
-    gewichte: x.gewichte, ko: x.ko, bullensuche: x.bullensuche}));
+    gewichte: x.gewichte, ko: x.ko, schwelle: Object.fromEntries(KUH_KRITERIEN.filter(k => x.schwelle && k.id in x.schwelle).map(k => [k.id, x.schwelle[k.id]])), bullensuche: x.bullensuche}));
 }
 let bsStandard = bsStandardTeil(bsSettings);
 // Was alle Geräte bekommen: Tank/selbst von hier, Einstellungen = Hof-Standard
@@ -3661,16 +3678,23 @@ function verwandt(t, b){
   return "";
 }
 // Wie gut wird das Kalb? Erwarteter Zuchtwert = Mittel aus Kuh und Bulle, relativ zur Herde,
-// gewichtet wie der Index. Liegt das Kalb in einem Merkmal unter dem Herdenschnitt, zählt das
-// doppelt – so gewinnt der Bulle, der ausgleicht, was der Kuh fehlt.
+// gewichtet wie der Index. Schwäche = das Kalb liegt in einem Merkmal unter der Schwelle (selbst
+// gesetzt, sonst Herdenschnitt; bei SCS darüber). Was unter der Schwelle fehlt, zählt 1,5-fach
+// (leicht darunter) oder doppelt – so gewinnt der Bulle, der ausgleicht, was der Kuh fehlt.
+const SCHWAECHE_LEICHT = 0.5;   // „leicht“ = bis zu einer halben Streuung der Herde unter der Schwelle
+function schwelleVon(k, s){ const v = bsSettings.schwelle && bsSettings.schwelle[k.id]; return typeof v === "number" ? v : s.mw; }
+function schwaeche(k, kalb, s){
+  const fehlt = (schwelleVon(k, s) - kalb) / s.sd * (k.niedrigBesser ? -1 : 1);   // in Streuungen, > 0 = unter der Schwelle
+  return {fehlt: Math.max(0, fehlt), faktor: fehlt <= 1e-9 ? 1 : fehlt <= SCHWAECHE_LEICHT + 1e-9 ? 1.5 : 2};
+}
 function paarungsWert(t, b, stat){
   let summe = 0, gewicht = 0;
   for (const k of aktiveKriterien()){
     const bw = b.werte[k.id], s = stat && stat[k.id];
     if (bw === undefined || bw === null || !s) continue;
     const kw = t.werte[k.id] ?? s.mw;
-    let z = ((kw + bw) / 2 - s.mw) / s.sd * (k.niedrigBesser ? -1 : 1);
-    if (z < 0) z *= 2;
+    const kalb = (kw + bw) / 2, sw = schwaeche(k, kalb, s);
+    const z = (kalb - s.mw) / s.sd * (k.niedrigBesser ? -1 : 1) - (sw.faktor - 1) * sw.fehlt;
     const g = bsSettings.gewichte[k.id];
     summe += g * z; gewicht += g;
   }
@@ -3707,7 +3731,7 @@ function paarung(t, b, stat){
     if (bw === undefined || bw === null){ zeilen.push({k, g, art: "na"}); continue; }
     const fehlt = t.werte[k.id] === null || t.werte[k.id] === undefined, kw = fehlt ? s.mw : t.werte[k.id];
     const z = v => (v - s.mw) / s.sd * (k.niedrigBesser ? -1 : 1);
-    const kalb = (kw + bw) / 2, r = {k, g, fehlt, kuh: kw, bulle: bw, kalb, herde: s.mw, zKuh: z(kw), zBulle: z(bw), zKalb: z(kalb)};
+    const kalb = (kw + bw) / 2, r = {k, g, fehlt, kuh: kw, bulle: bw, kalb, herde: s.mw, zKuh: z(kw), zBulle: z(bw), zKalb: z(kalb), faktor: schwaeche(k, kalb, s).faktor};
     const kGut = r.zKalb > -1e-9, bGut = r.zBulle > -1e-9;
     r.art = kGut && bGut ? "ok" : kGut || bGut ? "mittel" : "fail";
     summe += g * r.zKalb; gewicht += g;
@@ -3726,7 +3750,7 @@ function paarKnoepfe(t){
 // Werte im Dialog kürzer runden (Kalb/Herde sind gerechnete Mittelwerte)
 function paarWert(k, v){ return wertText(k, /^(ptam|nm|tpi|hhp|ptaf|ptap)$/.test(k.id) ? Math.round(v) : Math.round(v * 100) / 100); }
 function paarZeile(r){
-  const {k} = r, kopf = `<div class="t">${esc(k.label)}<span class="gew">${esc(k.kurz)} · ${r.g} % im Index</span></div>`;
+  const {k} = r, kopf = `<div class="t">${esc(k.label)}<span class="gew">${esc(k.kurz)} · ${r.g} % im Index</span>${r.faktor > 1 ? `<span class="paar-faktor${r.faktor === 2 ? " voll" : ""}">${r.faktor === 2 ? "zählt doppelt" : "zählt 1,5-fach"}</span>` : ""}</div>`;
   if (r.art === "na") return `<div class="crit-check na"><div class="mark">?</div><div class="body">${kopf}<div class="d">Für diesen Bullen ist kein Wert eingetragen.</div></div></div>`;
   const ort = z => 50 + Math.max(-4, Math.min(4, z)) * 12.5;        // 50 % = Herdenschnitt, rechts = besser
   const satz = r.art === "ok" ? (r.zKuh < 0 ? "Der Bulle gleicht die Schwäche der Kuh aus." : "Kuh und Bulle sind hier beide gut.")
@@ -3787,7 +3811,7 @@ function oeffnePaarung(key, bulleId){
       ${sperre ? "" : `<p class="paar-info">${luecke ? "Verwandtschaft nicht ganz prüfbar – bei Kuh oder Bulle fehlt ein Vorfahre." : "Nicht nah verwandt (Vater und Muttervater geprüft)."}</p>`}
       ${alle.length > 1 ? `<div class="dlg-section-title">Alle Bullen im Tank für diese Kuh</div><div class="paar-wahl" role="group" aria-label="Bullen im Tank">${alle.map(x => `<button type="button" data-paar-wechsel="${esc(x.id)}" class="${t.wahl.includes(x) ? "" : "gesperrt"}" aria-pressed="${x === b}">${esc(x.name)}<small>${platzText(x)}</small></button>`).join("")}</div>` : ""}
     </div>
-    <p class="dlg-hint">Kalb = Mittel aus Kuh und Bulle. Das ist der Erwartungswert, das einzelne Kalb kann abweichen. Index 100 = Herdenschnitt.</p>`;
+    <p class="dlg-hint">Kalb = Mittel aus Kuh und Bulle. Das ist der Erwartungswert, das einzelne Kalb kann abweichen. Index 100 = Herdenschnitt. Für die Reihenfolge der Bullen zählen Schwächen 1,5-fach oder doppelt – im Kalb-Index steckt das nicht drin.</p>`;
   dlg.querySelector(".dlg-close").addEventListener("click", () => dlg.close());
   dlg.querySelectorAll("[data-paar-wechsel]").forEach(k => k.addEventListener("click", () => {
     oeffnePaarung(key, k.dataset.paarWechsel);
@@ -3953,17 +3977,63 @@ function renderGewichte(){
   renderGewichtSumme();
 }
 
+// Schwellen für Schwächen: ein Feld je Merkmal, das im Index zählt. Darunter steht gleich, ab wann was gilt.
+function schwelleLesen(k, text){
+  let t = String(text).trim().replace(/[−–]/g, "-").replace(/\s/g, "");
+  if (!t) return null;
+  if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(t) && /^(ptam|nm|tpi|hhp)$/.test(k.id)) t = t.replace(/\./g, "");   // 1.200 = tausendzweihundert
+  t = t.replace(",", ".");
+  return /^[+-]?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function schwelleText(k, s){
+  const wort = k.niedrigBesser ? "über" : "unter";
+  if (!s) return `leicht ${wort} der Schwelle: 1,5-fach · deutlich ${wort}: doppelt`;
+  const g = schwelleVon(k, s), tief = g - (k.niedrigBesser ? -1 : 1) * SCHWAECHE_LEICHT * s.sd;
+  return `${wort} <b>${paarWert(k, g)}</b>: 1,5-fach · ${wort} <b>${paarWert(k, tief)}</b>: doppelt`;
+}
+function renderSchwellen(){
+  const liste = document.getElementById("schwelleListe"), stat = herde ? einteilen().tiere.stat : null;
+  const krit = KUH_KRITERIEN.filter(k => (bsSettings.gewichte[k.id] || 0) > 0 && (!herde || hatSpalte(k.id)));
+  liste.innerHTML = krit.map(k => {
+    const s = stat && stat[k.id], v = bsSettings.schwelle[k.id];
+    return `<div class="bs-schwelle-zeile">
+      <label for="schwelle-${k.id}"><b>${esc(k.kurz)}</b> ${esc(k.label)}</label>
+      <span class="bs-schwelle-feld">${k.niedrigBesser ? "über" : "unter"} <input type="text" id="schwelle-${k.id}" data-schwelle="${k.id}" autocomplete="off" value="${typeof v === "number" ? String(v).replace(".", ",") : ""}" placeholder="${s ? "Ø " + paarWert(k, s.mw) : "Ø Herde"}"></span>
+      <small data-schwelle-text="${k.id}">${schwelleText(k, s)}</small>
+    </div>`;
+  }).join("") || `<p class="bs-help">Kein Merkmal zählt im Index.</p>`;
+  liste.querySelectorAll("[data-schwelle]").forEach(inp => inp.addEventListener("change", () => {
+    const k = KUH_KRITERIEN.find(x => x.id === inp.dataset.schwelle), v = schwelleLesen(k, inp.value), alt = bsSettings.schwelle[k.id];
+    const meldung = document.getElementById("schwelleMeldung");
+    if (v !== null && !tankPlausibel(k.id, v)){
+      meldung.innerHTML = `<span class="warn">${esc(k.kurz)}: „${esc(inp.value)}“ passt nicht – bitte eine Zahl${TANK_PLAUSIBEL[k.id] ? ` zwischen ${TANK_PLAUSIBEL[k.id].map(x => x.toLocaleString("de-DE")).join(" und ")}` : ""}.</span>`;
+      inp.value = typeof alt === "number" ? String(alt).replace(".", ",") : "";
+      return;
+    }
+    meldung.textContent = "";
+    if (v === null) delete bsSettings.schwelle[k.id]; else bsSettings.schwelle[k.id] = v;
+    inp.value = v === null ? "" : String(v).replace(".", ",");
+    liste.querySelector(`[data-schwelle-text="${k.id}"]`).innerHTML = schwelleText(k, stat && stat[k.id]);
+    bsLokalAendern(); gewichtKurzText(); werteAus();
+  }));
+}
+
 function renderGewichtSumme(){
+  renderSchwellen();
   const summe = KUH_KRITERIEN.reduce((a, k) => a + (bsSettings.gewichte[k.id] || 0), 0);
   const ohneSpalte = herde ? KUH_KRITERIEN.filter(k => !hatSpalte(k.id) && bsSettings.gewichte[k.id] > 0) : [];
   document.getElementById("gewichtSumme").innerHTML =
     (summe === 100 ? `Summe: 100 %` : `<span class="warn">Summe: ${summe} %</span> – wird anteilig auf 100 % umgerechnet`) +
     (ohneSpalte.length ? `<br>${ohneSpalte.map(k => k.kurz).join(", ")} ${ohneSpalte.length > 1 ? "fehlen" : "fehlt"} in der Liste – der Anteil verteilt sich auf die anderen.` : "");
+  gewichtKurzText();
+}
+function gewichtKurzText(){
   const kurz = KUH_KRITERIEN.filter(k => bsSettings.gewichte[k.id] > 0).sort((a, b) => bsSettings.gewichte[b.id] - bsSettings.gewichte[a.id]);
   const ko = KUH_KRITERIEN.filter(k => koGrenze(k) !== null);
   document.getElementById("gewichtKurz").textContent =
     `Holstein: ${bsSettings.melkendExtra ? `melkend ${bsSettings.quoteMelkend} % · ` : ""}gesamt ${bsSettings.quoteGesamt} % · ${kurz.map(k => `${k.kurz} ${bsSettings.gewichte[k.id]} %`).join(" · ")}` +
-    (ko.length ? ` · KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? ">" : "<"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}` : "");
+    (ko.length ? ` · KO: ${ko.map(k => `${k.kurz} ${k.niedrigBesser ? ">" : "<"} ${koGrenze(k).toLocaleString("de-DE")}`).join(", ")}` : "") +
+    (kurz.some(k => k.id in bsSettings.schwelle) ? ` · Schwäche: ${kurz.filter(k => k.id in bsSettings.schwelle).map(k => `${k.kurz} ${k.niedrigBesser ? ">" : "<"} ${bsSettings.schwelle[k.id].toLocaleString("de-DE")}`).join(", ")}` : "");
 }
 
 // --- Ereignisse --------------------------------------------------------
