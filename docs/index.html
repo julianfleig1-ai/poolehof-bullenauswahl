@@ -448,6 +448,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-schwelle-zeile{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border)}
 .bs-settings-grid .bs-schwelle-zeile label{display:block;font-weight:400;font-size:13px}
 .bs-schwelle-zeile label b{font-weight:600}
+.bs-schwelle-schnitt{display:block;font-size:12px;color:var(--ink-dim);margin-top:1px}
 .bs-schwelle-feld{color:var(--ink-dim);font-size:12px;white-space:nowrap}
 .bs-schwelle-feld input{width:96px;margin-left:5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;text-align:right}
 .bs-schwelle-zeile small{grid-column:1/-1;color:var(--ink-dim);font-size:12px}
@@ -3997,8 +3998,8 @@ function renderSchwellen(){
   liste.innerHTML = krit.map(k => {
     const s = stat && stat[k.id], v = bsSettings.schwelle[k.id];
     return `<div class="bs-schwelle-zeile">
-      <label for="schwelle-${k.id}"><b>${esc(k.kurz)}</b> ${esc(k.label)}</label>
-      <span class="bs-schwelle-feld">${k.niedrigBesser ? "über" : "unter"} <input type="text" id="schwelle-${k.id}" data-schwelle="${k.id}" autocomplete="off" value="${typeof v === "number" ? String(v).replace(".", ",") : ""}" placeholder="${s ? "Ø " + paarWert(k, s.mw) : "Ø Herde"}"></span>
+      <label for="schwelle-${k.id}"><b>${esc(k.kurz)}</b> ${esc(k.label)}${s ? `<span class="bs-schwelle-schnitt">Herde Ø <b>${paarWert(k, s.mw)}</b></span>` : ""}</label>
+      <span class="bs-schwelle-feld">${k.niedrigBesser ? "über" : "unter"} <input type="text" id="schwelle-${k.id}" data-schwelle="${k.id}" autocomplete="off" value="${typeof v === "number" ? String(v).replace(".", ",") : ""}" placeholder="Ø Herde"></span>
       <small data-schwelle-text="${k.id}">${schwelleText(k, s)}</small>
     </div>`;
   }).join("") || `<p class="bs-help">Kein Merkmal zählt im Index.</p>`;

@@ -774,10 +774,13 @@
     pruef("KO-Grenze leeren: Tier mit PTAT unter 0 bekommt jetzt Holstein", bsSettings.ko.ptat === null && ein.map.get("0812345689").rec === "ho" && ein.st.ko === 0, JSON.stringify(bsSettings.ko));
     ko.value = "0"; ko.dispatchEvent(new Event("change"));
     const sw = id => document.querySelector(`#schwelleListe [data-schwelle="${id}"]`), setzeSw = (id, v) => { sw(id).value = v; sw(id).dispatchEvent(new Event("change", {bubbles: true})); };
-    pruef("Schwächen-Menü: ein Feld je Index-Merkmal, leer = Herdenschnitt", document.querySelectorAll("#schwelleListe [data-schwelle]").length === aktiveKriterien().length && sw("dpr").value === "" && /^Ø /.test(sw("dpr").placeholder), sw("dpr") && sw("dpr").placeholder);
+    pruef("Schwächen-Menü: ein Feld je Index-Merkmal, leer = Herdenschnitt", document.querySelectorAll("#schwelleListe [data-schwelle]").length === aktiveKriterien().length && sw("dpr").value === "" && sw("dpr").placeholder === "Ø Herde", sw("dpr") && sw("dpr").placeholder);
+    const schnitt = id => (sw(id).closest(".bs-schwelle-zeile").querySelector(".bs-schwelle-schnitt") || {}).innerText || "", mwD = einteilen().tiere.stat.dpr.mw;
+    pruef("Schwächen-Menü: Herdenschnitt steht bei jedem Merkmal", aktiveKriterien().every(k => /^Herde Ø [+-]?[\d.,]+$/.test(schnitt(k.id))) && schnitt("dpr") === "Herde Ø " + paarWert(KUH_KRITERIEN.find(k => k.id === "dpr"), mwD), aktiveKriterien().map(k => schnitt(k.id)).join(" | "));
     setzeSw("ptam", "1.200"); setzeSw("dpr", "−0,5");
     pruef("Schwelle eintragen: 1.200 und −0,5 richtig gelesen, gilt erst nur hier", bsSettings.schwelle.ptam === 1200 && bsSettings.schwelle.dpr === -0.5 && !("dpr" in ladeBsSettings().schwelle) && bsAbweichend(), JSON.stringify(bsSettings.schwelle));
     pruef("Schwelle: darunter steht, ab wann 1,5-fach und doppelt gilt", /unter -0,5: 1,5-fach · unter -[\d,]+: doppelt/.test(document.querySelector('[data-schwelle-text="dpr"]').innerText.replace(/−/g, "-")), document.querySelector('[data-schwelle-text="dpr"]').innerText);
+    pruef("Herdenschnitt bleibt sichtbar, wenn eine eigene Schwelle drinsteht", /^Herde Ø /.test(schnitt("dpr")) && sw("dpr").value === "-0,5");
     setzeSw("scs", "29");
     pruef("Schwelle: unmögliche Zahl wird abgelehnt", !("scs" in bsSettings.schwelle) && sw("scs").value === "" && /passt nicht/.test(document.getElementById("schwelleMeldung").innerText));
     setzeSw("ptam", "");
