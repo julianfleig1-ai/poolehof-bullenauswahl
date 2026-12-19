@@ -31,6 +31,8 @@ pruef("Bullendaten erreichbar", c.js("fetch('data/status.json',{cache:'no-store'
 pruef("Bullen geladen", c.js("fetch('data/wws_bulls.json',{cache:'no-store'}).then(r => r.json()).then(d => (Array.isArray(d) ? d : (d.bulls || d.bullen || [])).length)") or 0)
 pruef("Keine GitHub-Schlüsseldatei mehr öffentlich (Hof-Passwort abgeschafft)", c.js("fetch('github-zugang.json',{cache:'no-store'}).then(r => r.status)") == 404)
 pruef("Konten-Dienst erreichbar und eingerichtet", c.js("fetch('https://poolehof-konten.poolehof.workers.dev/status',{cache:'no-store'}).then(r => r.json()).then(d => d.ok && d.eingerichtet)") is True)
+pruef("Alte App-Version bekommt „Bitte App neu starten“", c.js("fetch('https://poolehof-konten.poolehof.workers.dev/ich',{cache:'no-store'}).then(async r => r.status === 426 && /neu starten/.test((await r.json()).message))") is True)
+pruef("Diese App-Version wird angenommen (nicht gesperrt)", c.js("kontoAbruf('/ich', {token: 'gibtesnicht'}).then(r => r.status === 401 && !document.getElementById('neustartHinweis'))") is True)
 pruef("Keine Anleitungen öffentlich im App-Code", c.js("fetch('anleitungen/daten.json',{cache:'no-store'}).then(r => r.status)") == 404)
 pruef("Anleitungen-Fach nicht öffentlich", c.js("fetch('https://raw.githubusercontent.com/julianfleig1-ai/poolehof-anleitungen/main/daten.json',{cache:'no-store'}).then(r => r.status).catch(() => 0)") in (404, 0))
 c.js("location.hash = '#anleitungen'"); time.sleep(3)
