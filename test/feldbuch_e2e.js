@@ -775,6 +775,12 @@
     ko.value = "0"; ko.dispatchEvent(new Event("change"));
     const sw = id => document.querySelector(`#schwelleListe [data-schwelle="${id}"]`), setzeSw = (id, v) => { sw(id).value = v; sw(id).dispatchEvent(new Event("change", {bubbles: true})); };
     pruef("Schwächen-Menü: ein Feld je Index-Merkmal, leer = Herdenschnitt", document.querySelectorAll("#schwelleListe [data-schwelle]").length === aktiveKriterien().length && sw("dpr").value === "" && sw("dpr").placeholder === "Ø Herde", sw("dpr") && sw("dpr").placeholder);
+    pruef("„Als Standard speichern“ + „Standard laden“ stehen ganz unten, nach den Schwächen", ["speichern", "laden"].every(x => { const b = document.querySelectorAll(`#bsEinstellungen [data-standard-${x}]`); return b.length === 1 && !!(document.querySelector(".bs-schwaechen").compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING); }));
+    {
+      const fuss = document.querySelector(".bs-standard-fuss"), lok = document.getElementById("bsLokal"), war = lok.hidden, an = () => getComputedStyle(fuss).display !== "none";
+      lok.hidden = true; const ohne = an(); lok.hidden = false; const mit = an(); lok.hidden = war;
+      pruef("Standard-Knöpfe nie doppelt: ohne Änderung unten im Menü, mit Änderung nur im Hinweis", ohne && !mit);
+    }
     const schnitt = id => (sw(id).closest(".bs-schwelle-zeile").querySelector(".bs-schwelle-schnitt") || {}).innerText || "", mwD = einteilen().tiere.stat.dpr.mw;
     pruef("Schwächen-Menü: Herdenschnitt steht bei jedem Merkmal", aktiveKriterien().every(k => /^Herde Ø [+-]?[\d.,]+$/.test(schnitt(k.id))) && schnitt("dpr") === "Herde Ø " + paarWert(KUH_KRITERIEN.find(k => k.id === "dpr"), mwD), aktiveKriterien().map(k => schnitt(k.id)).join(" | "));
     setzeSw("ptam", "1.200"); setzeSw("dpr", "−0,5");

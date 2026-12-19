@@ -444,6 +444,8 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .hl-ko{display:block;font-size:11.5px;color:var(--warn);margin-top:2px}
 .bs-table td.hl-ko-zelle{color:var(--warn);font-weight:600}
 @media print{.hl-einst,.hl-filter,.bs-steps,.bs-table th .pfeil,.scroll-oben{display:none}.hl-scroll{max-height:none;overflow:visible}}
+.bs-standard-fuss{grid-column:1/-1}
+.hl-einst:has(+ #bsLokal:not([hidden])) .bs-standard-fuss{display:none}   /* dieselben Knöpfe stehen dann im Hinweis direkt darunter */
 .bs-schwaechen{grid-column:1/-1;border-top:1px solid var(--border);padding-top:14px}
 .bs-schwelle-zeile{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border)}
 .bs-settings-grid .bs-schwelle-zeile label{display:block;font-weight:400;font-size:13px}
@@ -1509,8 +1511,6 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
               <div id="gewichtListe" class="bs-gew-liste"></div>
               <div class="bs-gew-fuss">
                 <span id="gewichtSumme"></span>
-                <span class="bs-standard-knoepfe"><button class="btn ghost small" type="button" data-standard-speichern title="Diese Einstellungen gelten dann auf allen Geräten">💾 Als Standard speichern</button>
-                <button class="btn ghost small" type="button" data-standard-laden title="Die gespeicherten Standardwerte des Hofs wieder laden">↺ Standard laden</button></span>
               </div>
             </div>
             <div class="bs-schwaechen">
@@ -1519,6 +1519,8 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
               <div id="schwelleListe" class="bs-gew-liste"></div>
               <p class="bs-help" id="schwelleMeldung" role="status"></p>
             </div>
+            <div class="bs-standard-fuss"><span class="bs-standard-knoepfe"><button class="btn ghost small" type="button" data-standard-speichern title="Diese Einstellungen gelten dann auf allen Geräten">💾 Als Standard speichern</button>
+                <button class="btn ghost small" type="button" data-standard-laden title="Die gespeicherten Standardwerte des Hofs wieder laden">↺ Standard laden</button></span></div>
           </div>
         </details>
       </div>
