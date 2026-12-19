@@ -643,6 +643,8 @@
     hand({name: "Halbbruder", ptam: "4000", scs: "2,5", dpr: "3", ptat: "3", sce: "1,0", vater: "Vater9", mv: ""});
     window.alert = alertTank;
     pruef("Von Hand eingetragen, Komma-Zahlen richtig", imTank("Schwer") && imTank("Schwer").werte.scs === 2.6 && imTank("Schwer").sce === 3 && imTank("Schwer").firma === "von Hand" && tank().length === 4, JSON.stringify(tank().map(b => b.name)));
+    pruef("Obergrenze: Grundeinstellung 50 % pro Bulle", bsSettings.obergrenze === 50 && document.getElementById("obergrenze").value === "50");
+    bsSettings.obergrenze = 100; werteAus();   // erst die reine Rangfolge prüfen, die Obergrenze kommt weiter unten
     ein = einteilen(); bullenEmpfehlungen(ein.tiere);
     const tier = k => ein.map.get(k);
     pruef("Nie der Vater der Kuh (Kuh 78 ← Vater8)", verwandt(tier("0812345678"), imTank("Vater8 P")) === "Vater der Kuh" && verwandt(tier("0812345677"), imTank("Vater8 P")) === "" &&
@@ -709,6 +711,36 @@
     pruef("Ausgleichende Paarung: schwache DPR → Fruchtbarkeits-Bulle, gute DPR → Milch-Bulle",
       paarungsWert(kuhA, bY, st0) > paarungsWert(kuhA, bX, st0) && paarungsWert(kuhB, bX, st0) > paarungsWert(kuhB, bY, st0),
       [paarungsWert(kuhA, bX, st0), paarungsWert(kuhA, bY, st0), paarungsWert(kuhB, bX, st0), paarungsWert(kuhB, bY, st0)].map(x => x.toFixed(2)).join());
+    // Obergrenze pro Bulle: Verteilung gegen alle Möglichkeiten nachgerechnet
+    {
+      const B = ["A", "B", "C"].map(id => ({id, name: id}));
+      let zufall = 7; const r = () => (zufall = (zufall * 16807) % 2147483647) / 2147483647;
+      let schlecht = 0, zuViel = 0;
+      for (let lauf = 0; lauf < 60; lauf++){
+        const kuehe = Array.from({length: 7}, () => { const l = B.filter(() => r() > 0.2).map(b => ({b, w: r() + (b.id === "A" ? 0.5 : 0)})); return (l.length ? l : [{b: B[0], w: 1}]).sort((x, y) => y.w - x.w); });
+        const max = 3, p = bullenVerteilen(kuehe, max), summe = pl => pl.reduce((a, x, i) => a + kuehe[i][x].w, 0);
+        const ok = pl => { const z = {}; pl.forEach((x, i) => { const id = kuehe[i][x].b.id; z[id] = (z[id] || 0) + 1; }); return Object.values(z).every(n => n <= max); };
+        let best = null; const alle = (i, pl) => { if (i === kuehe.length){ if (ok(pl) && (best === null || summe(pl) > best)) best = summe(pl); return; } kuehe[i].forEach((_, x) => alle(i + 1, [...pl, x])); };
+        alle(0, []);
+        if (best !== null){ if (!ok(p)) zuViel++; else if (summe(p) < best - 1e-9) schlecht++; }
+      }
+      pruef("Obergrenze: 60 Zufallsfälle – nie zu viele Kühe pro Bulle und immer die beste Verteilung", !zuViel && !schlecht, zuViel + " / " + schlecht);
+      const altG = bsSettings.obergrenze;
+      const zaehle = g => { bsSettings.obergrenze = g; const t = einteilen().tiere; bullenEmpfehlungen(t); const z = {}; t.filter(x => x.bulle).forEach(x => z[x.bulle] = (z[x.bulle] || 0) + 1); return {t, z, n: t.filter(x => x.bulle).length, max: Math.max(...Object.values(z))}; };
+      const frei = zaehle(100), halb = zaehle(50);
+      pruef("Obergrenze 50 %: kein Bulle hat mehr als die Hälfte, keine Kuh ohne Bulle, keiner verwandt", halb.n === frei.n && halb.max <= Math.ceil(halb.n / 2) && frei.max > halb.max && halb.t.filter(x => x.bulle).every(x => !verwandt(x, x.wahl[0])), JSON.stringify([frei.z, halb.z]));
+      const um = halb.t.find(x => x.voll);
+      pruef("Umverteilte Kuh: Hinweis, welcher Bulle voll ist; der ist dann die Alternative", um && /ist voll/.test(um.bulleHinweis) && um.wahl.includes(um.voll) && um.wahl[0] !== um.voll && frei.t.every(x => !x.voll));
+      werteAus(); oeffnePaarung(um.key, um.wahl[0].id);
+      pruef("Passung erklärt die Obergrenze", /hat aber schon genug Kühe \(Obergrenze 50 % pro Bulle\)/.test(document.getElementById("bullDialog").innerText));
+      document.getElementById("bullDialog").close();
+      const og = document.getElementById("obergrenze"), setze = v => { og.value = v; og.dispatchEvent(new Event("change", {bubbles: true})); };
+      setze("10"); const t10 = document.getElementById("obergrenzeText").textContent;
+      pruef("Obergrenze zu klein für die Bullen: gleichmäßig verteilt, mit Erklärung", bsSettings.obergrenze === 10 && /gleichmäßig verteilt/.test(t10), t10);
+      setze("abc"); pruef("Obergrenze: Unsinn wird verworfen", bsSettings.obergrenze === 10 && og.value === "10");
+      setze(""); pruef("Obergrenze leer = keine Grenze, gilt erst nur hier", bsSettings.obergrenze === 100 && /Keine Grenze/.test(document.getElementById("obergrenzeText").textContent) && ladeBsSettings().obergrenze === 50 && bsAbweichend());
+      bsSettings.obergrenze = altG; werteAus();
+    }
     // Schwächen: leicht unter der Schwelle 1,5-fach, deutlich darunter doppelt; Schwelle selbst setzbar
     {
       const kD = KUH_KRITERIEN.find(k => k.id === "dpr"), kS = KUH_KRITERIEN.find(k => k.id === "scs"), alt = bsSettings.schwelle, f = (k, v) => schwaeche(k, v, st0[k.id]).faktor;

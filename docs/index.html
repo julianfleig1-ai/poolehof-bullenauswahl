@@ -452,6 +452,8 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .bs-schwelle-zeile label b{font-weight:600}
 .bs-schwelle-schnitt{display:block;font-size:12px;color:var(--ink-dim);margin-top:1px}
 .bs-schwelle-feld{color:var(--ink-dim);font-size:12px;white-space:nowrap}
+#obergrenze{width:72px}
+.bs-schwelle-zeile .warn{color:var(--warn)}
 .bs-schwelle-feld input{width:96px;margin-left:5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;text-align:right}
 .bs-schwelle-zeile small{grid-column:1/-1;color:var(--ink-dim);font-size:12px}
 .paar-faktor{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--warn);color:var(--warn)}
@@ -1478,7 +1480,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
           <summary data-immer><span class="btn small tank-auf">🧪 Im Tank: <b id="tankAnzahl">0</b> Bullen <span class="pfeil">▾</span></span><span class="tank-kurz" id="tankKurz"></span></summary>
           <div id="tankListe"></div>
         </details>
-        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen des Kalbs zählen dabei 1,5-fach oder doppelt – der Bulle soll ausgleichen, was der Kuh fehlt (Schwellen unten bei „Kriterien &amp; Gewichtung“). Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
+        <p class="bs-note"><b>So wird empfohlen:</b> Für jede Holstein-Kuh der Bulle aus dem Tank, mit dem das Kalb im Index (gleiche Gewichtung wie unten) am besten wird. Schwächen des Kalbs zählen dabei 1,5-fach oder doppelt – der Bulle soll ausgleichen, was der Kuh fehlt (Schwellen unten bei „Kriterien &amp; Gewichtung“). Dort steht auch die <b>Obergrenze pro Bulle</b>: Ist einer voll, bekommen die Kühe den nächstbesten, bei denen es am wenigsten ausmacht. Nie der Vater oder Muttervater der Kuh und kein Bulle mit demselben Vater (Inzucht). <b>Holstein oder Fleischrasse in der Herdenliste antippen</b> stellt ein Tier um (z. B. weil sie einen Fehler hat) – die Quote bleibt, ein anderes Tier rückt nach. <b>Bullennamen antippen</b> – dann siehst du, wo er zu dieser Kuh passt und wo nicht.</p>
       </section>
     </div>
 
@@ -1514,6 +1516,12 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
               </div>
             </div>
             <div class="bs-schwaechen">
+              <div class="bs-gew-titel">Bullenempfehlung: höchstens wie viele Kühe pro Bulle?</div>
+              <div class="bs-schwelle-zeile" style="margin-bottom:14px">
+                <label for="obergrenze"><b>Obergrenze</b><span class="bs-schwelle-schnitt">gegen zu viele Halbgeschwister</span></label>
+                <span class="bs-schwelle-feld">höchstens <input type="text" id="obergrenze" inputmode="numeric" autocomplete="off" placeholder="keine"> %</span>
+                <small id="obergrenzeText"></small>
+              </div>
               <div class="bs-gew-titel">Bullenempfehlung: ab wann ist etwas eine Schwäche?</div>
               <p class="bs-help" style="margin:2px 0 8px">Gemeint ist der erwartete Wert des <b>Kalbs</b> (Mittel aus Kuh und Bulle). Liegt er leicht unter der Schwelle, zählt das Fehlende <b>1,5-fach</b>, deutlich darunter <b>doppelt</b>. Feld leer = Herdenschnitt (Ø).</p>
               <div id="schwelleListe" class="bs-gew-liste"></div>
@@ -2812,6 +2820,7 @@ const INFO_SPALTEN = [
 const STANDARD_GEWICHTE = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.standard]));
 const STANDARD_KO = Object.fromEntries(KUH_KRITERIEN.map(k => [k.id, k.ko]));
 const STANDARD_QUOTEN = {melkend: 25, gesamt: 40};
+const STANDARD_OBERGRENZE = 50;     // höchstens so viel % der Holstein-Kühe pro Bulle (100 = keine Grenze)
 
 // Bullen im Tank (Details weiter unten bei „Bullen im Tank + Bullenempfehlung“)
 const TANK_PFLICHT = ["ptam", "scs", "dpr", "ptat"];          // ohne diese kann ein Holstein-Bulle nicht bewertet werden
@@ -2843,7 +2852,7 @@ function bsSettingsBereinigen(g){
   g = g || {};
   const aktuell = g.v === BS_VERSION;   // ältere Fassung (deutsche Zuchtwerte) → neue Standardwerte
   const neu = {v: BS_VERSION, quoteMelkend: STANDARD_QUOTEN.melkend, quoteGesamt: STANDARD_QUOTEN.gesamt,
-               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, schwelle: {}, stand: aktuell ? (g.stand || null) : null,
+               gewichte: {...STANDARD_GEWICHTE}, ko: {...STANDARD_KO}, schwelle: {}, obergrenze: STANDARD_OBERGRENZE, stand: aktuell ? (g.stand || null) : null,
                tank: Array.isArray(g.tank) ? g.tank.map(tankBereinigen).filter(Boolean) : [],   // Bullen im Tank bleiben immer
                selbst: selbstBereinigen(g.selbst),                                              // selbst umgestellte Tiere auch
                melkendExtra: false, bullensuche: bullensucheBereinigen(g.bullensuche)};
@@ -2852,6 +2861,7 @@ function bsSettingsBereinigen(g){
   const anteil = (v, std) => { const n = parseInt(v, 10); return isNaN(n) ? std : Math.min(100, Math.max(0, n)); };
   neu.quoteMelkend = anteil(g.quoteMelkend, neu.quoteMelkend);
   neu.quoteGesamt = anteil(g.quoteGesamt, neu.quoteGesamt);
+  neu.obergrenze = Math.max(1, anteil(g.obergrenze, STANDARD_OBERGRENZE));
   KUH_KRITERIEN.forEach(k => {
     const w = parseFloat(g.gewichte && g.gewichte[k.id]);
     if (!isNaN(w)) neu.gewichte[k.id] = Math.max(0, Math.min(100, w));
@@ -2884,7 +2894,7 @@ function ladeBsSettings(){
 // sind keine Einstellung, sondern Daten – die gelten weiter sofort für alle.
 const BS_LOKAL_KEY = "poolehof-zucht-eigene-aenderungen-v1";
 function bsStandardTeil(x){
-  return JSON.parse(JSON.stringify({quoteMelkend: x.quoteMelkend, quoteGesamt: x.quoteGesamt, melkendExtra: x.melkendExtra,
+  return JSON.parse(JSON.stringify({quoteMelkend: x.quoteMelkend, quoteGesamt: x.quoteGesamt, melkendExtra: x.melkendExtra, obergrenze: x.obergrenze,
     gewichte: x.gewichte, ko: x.ko, schwelle: Object.fromEntries(KUH_KRITERIEN.filter(k => x.schwelle && k.id in x.schwelle).map(k => [k.id, x.schwelle[k.id]])), bullensuche: x.bullensuche}));
 }
 let bsStandard = bsStandardTeil(bsSettings);
@@ -3703,21 +3713,60 @@ function paarungsWert(t, b, stat){
   }
   return gewicht ? summe / gewicht : null;
 }
-// Für jedes Tier: t.bulle (1. Wahl), t.bulle2 (2. Wahl), t.bulleHinweis, t.wahl (Bullen der Reihe nach), t.passung (zur 1. Wahl)
+// Obergrenze: Kein Bulle bekommt mehr als x % der Holstein-Kühe, sonst gibt es später zu viele
+// Halbgeschwister. Reichen die Bullen dafür nicht (2 Bullen, 30 %), wird gleichmäßig verteilt.
+function obergrenzeAnzahl(kuehe, bullen){ return bullen ? Math.ceil(kuehe * Math.max(bsSettings.obergrenze / 100, 1 / bullen) - 1e-9) : 0; }
+// liste: je Kuh [{b, w}, …] (beste zuerst). Ergebnis: je Kuh der Platz des zugeteilten Bullen in ihrer Liste.
+// Alle starten bei ihrer 1. Wahl; jede Kuh zu viel wird auf dem billigsten Weg umverteilt, auch über
+// Dritte (Kuh 1: A → B, Kuh 2: B → C). So bleibt die Summe der Passungen so hoch wie möglich.
+function bullenVerteilen(liste, max){
+  const platz = liste.map(() => 0), namen = [...new Set(liste.flatMap(l => l.map(x => x.b.id)))], n = namen.length;
+  const nr = new Map(namen.map((id, i) => [id, i])), kann = liste.map(l => l.map(x => nr.get(x.b.id)));
+  const wert = x => x.w ?? -1e6, zahl = Array(n).fill(0);
+  kann.forEach(k => zahl[k[0]]++);
+  for (let runde = 0; runde < liste.length; runde++){
+    if (!zahl.some(z => z > max)) break;
+    // billigster Wechsel von Bulle a zu Bulle c
+    const weg = Array.from({length: n}, () => Array(n).fill(null));
+    liste.forEach((l, kuh) => {
+      const a = kann[kuh][platz[kuh]], w0 = wert(l[platz[kuh]]);
+      l.forEach((x, p) => { const c = kann[kuh][p], kosten = w0 - wert(x); if (c !== a && (!weg[a][c] || kosten < weg[a][c].kosten)) weg[a][c] = {kosten, kuh, p}; });
+    });
+    const dist = zahl.map(z => z > max ? 0 : Infinity), von = Array(n).fill(-1);
+    for (let i = 0; i < n; i++) for (let a = 0; a < n; a++) for (let c = 0; c < n; c++)
+      if (weg[a][c] && dist[a] + weg[a][c].kosten < dist[c] - 1e-9){ dist[c] = dist[a] + weg[a][c].kosten; von[c] = a; }
+    let ziel = -1;
+    for (let c = 0; c < n; c++) if (zahl[c] < max && dist[c] < Infinity && (ziel < 0 || dist[c] < dist[ziel])) ziel = c;
+    if (ziel < 0) break;                             // Rest ist mit allen anderen verwandt – bleibt, wo er ist
+    zahl[ziel]++;
+    let c = ziel, schritte = 0;
+    while (von[c] >= 0 && schritte++ <= n){ const a = von[c]; platz[weg[a][c].kuh] = weg[a][c].p; c = a; }
+    zahl[c]--;
+  }
+  return platz;
+}
+// Für jedes Tier: t.bulle (1. Wahl), t.bulle2 (2. Wahl), t.bulleHinweis, t.wahl (Bullen der Reihe nach), t.passung (zur 1. Wahl),
+// t.voll = eigentlich bester Bulle, wenn der wegen der Obergrenze schon genug Kühe hat
 function bullenEmpfehlungen(tiere){
-  const ho = tank().filter(tankKomplett);
+  const ho = tank().filter(tankKomplett), kuehe = [];
   for (const t of tiere){
-    t.bulle = null; t.bulle2 = null; t.bulleHinweis = ""; t.wahl = null; t.passung = null;
+    t.bulle = null; t.bulle2 = null; t.bulleHinweis = ""; t.wahl = null; t.passung = null; t.voll = null;
     if (t.rec !== "ho"){ t.bulleHinweis = "selbst wählen"; continue; }
     if (!ho.length){ t.bulleHinweis = "kein Holstein-Bulle im Tank"; continue; }
-    let kand = ho.filter(b => !verwandt(t, b));
+    const kand = ho.filter(b => !verwandt(t, b));
     if (!kand.length){ t.bulleHinweis = "alle Tank-Bullen verwandt"; continue; }
-    const bewertet = kand.map(b => ({b, w: paarungsWert(t, b, tiere.stat)})).sort((x, y) => (y.w ?? -1e9) - (x.w ?? -1e9));
-    t.bulle = bewertet[0].b.name;
-    t.bulle2 = bewertet[1] ? bewertet[1].b.name : null;
-    t.wahl = bewertet.map(x => x.b);                 // Reihenfolge: 1. Wahl, 2. Wahl, …
-    t.passung = paarung(t, t.wahl[0], tiere.stat);
+    kuehe.push({t, l: kand.map(b => ({b, w: paarungsWert(t, b, tiere.stat)})).sort((x, y) => (y.w ?? -1e9) - (x.w ?? -1e9))});
   }
+  const max = obergrenzeAnzahl(kuehe.length, ho.length), platz = bullenVerteilen(kuehe.map(k => k.l), max);
+  kuehe.forEach(({t, l}, i) => {
+    const p = platz[i], wahl = [l[p].b, ...l.filter((x, j) => j !== p).map(x => x.b)];
+    t.bulle = wahl[0].name;
+    t.bulle2 = wahl[1] ? wahl[1].name : null;
+    t.wahl = wahl;                                   // Reihenfolge: 1. Wahl, 2. Wahl, …
+    if (p > 0){ t.voll = l[0].b; t.bulleHinweis = `${l[0].b.name} ist voll (Obergrenze)`; }
+    t.passung = paarung(t, wahl[0], tiere.stat);
+  });
+  tiere.obergrenze = {kuehe: kuehe.length, bullen: ho.length, max};
 }
 
 // --- Passung Kuh × Bulle: wo passt er, wo nicht? -------------------------
@@ -3807,6 +3856,7 @@ function oeffnePaarung(key, bulleId){
     </div>
     <div class="dlg-body">
       ${sperre ? `<p class="paar-info warn"><b>Nicht für diese Kuh:</b> ${esc(sperre)} – zu nah verwandt (Inzucht).</p>` : ""}
+      ${t.voll ? `<p class="paar-info"><b>${esc(t.voll.name)}</b> würde besser passen, hat aber schon genug Kühe (Obergrenze ${bsSettings.obergrenze} % pro Bulle).</p>` : ""}
       ${andere ? `<button type="button" class="paar-alt" data-paar-wechsel="${esc(andere.id)}"><span><em>${platz === 0 ? "Alternative" : "Empfohlen"}</em><b>${esc(andere.name)}</b>${platzText(andere)} · Kalb-Index ${q.index ?? "–"} statt ${p.index ?? "–"}<br>${paarVergleich(q, p)}</span><i aria-hidden="true">›</i></button>`
         : `<p class="paar-info">Keine Alternative: kein zweiter passender Bulle im Tank.</p>`}
       <div class="paar-legende"><span><i class="paar-punkt kuh"></i>Kuh</span><span><i class="paar-punkt bulle"></i>Bulle</span><span><i class="paar-punkt kalb"></i>Kalb (erwartet)</span><span>Strich = Herdenschnitt, rechts = besser</span></div>
@@ -3853,7 +3903,7 @@ function werteAus(){
     const {tiere} = einteilen(); bullenEmpfehlungen(tiere);
     tiere.forEach(t => { if (t.bulle) tankZaehlung.set(t.bulle, (tankZaehlung.get(t.bulle) || 0) + 1); });
   }
-  renderTank();
+  renderTank(); renderObergrenze();
 }
 
 // Suche in der Bullensuche (alle Kataloge)
@@ -3994,6 +4044,21 @@ function schwelleText(k, s){
   const g = schwelleVon(k, s), tief = g - (k.niedrigBesser ? -1 : 1) * SCHWAECHE_LEICHT * s.sd;
   return `${wort} <b>${paarWert(k, g)}</b>: 1,5-fach · ${wort} <b>${paarWert(k, tief)}</b>: doppelt`;
 }
+function renderObergrenze(){
+  const inp = document.getElementById("obergrenze"), g = bsSettings.obergrenze, text = document.getElementById("obergrenzeText");
+  inp.value = g >= 100 ? "" : g;
+  if (g >= 100){ text.textContent = "Keine Grenze – jede Kuh bekommt den besten Bullen."; return; }
+  let o = null;
+  if (herde){ const {tiere} = einteilen(); bullenEmpfehlungen(tiere); o = tiere.obergrenze; }
+  text.innerHTML = !o || !o.kuehe ? "Ist ein Bulle voll, bekommen die übrigen Kühe den nächstbesten. Leer = keine Grenze."
+    : o.bullen < 2 ? `<span class="warn">Nur 1 Bulle im Tank – die Obergrenze wirkt erst ab 2 Bullen.</span>`
+    : `${o.kuehe} Holstein-Kühe, ${o.bullen} Bullen: höchstens <b>${o.max}</b> Kühe pro Bulle.` + (o.bullen * g < 100 ? ` <span class="warn">${g} % geht mit ${o.bullen} Bullen nicht, deshalb gleichmäßig verteilt.</span>` : " Leer = keine Grenze.");
+}
+document.getElementById("obergrenze").addEventListener("change", e => {
+  const t = e.target.value.replace(/[%\s]/g, ""), n = t === "" ? 100 : /^\d+$/.test(t) ? Number(t) : NaN;
+  if (n >= 1 && n <= 100) bsSettings.obergrenze = n;   // alles andere: alter Wert bleibt stehen
+  bsLokalAendern(); renderObergrenze(); werteAus();
+});
 function renderSchwellen(){
   const liste = document.getElementById("schwelleListe"), stat = herde ? einteilen().tiere.stat : null;
   const krit = KUH_KRITERIEN.filter(k => (bsSettings.gewichte[k.id] || 0) > 0 && (!herde || hatSpalte(k.id)));
@@ -4022,7 +4087,7 @@ function renderSchwellen(){
 }
 
 function renderGewichtSumme(){
-  renderSchwellen();
+  renderSchwellen(); renderObergrenze();
   const summe = KUH_KRITERIEN.reduce((a, k) => a + (bsSettings.gewichte[k.id] || 0), 0);
   const ohneSpalte = herde ? KUH_KRITERIEN.filter(k => !hatSpalte(k.id) && bsSettings.gewichte[k.id] > 0) : [];
   document.getElementById("gewichtSumme").innerHTML =
