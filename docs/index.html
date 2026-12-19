@@ -401,6 +401,8 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .hl-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);color:var(--ink);font-size:14px;line-height:1.45;box-shadow:0 10px 36px rgba(0,0,0,.35)}
 @media (max-width:900px){.hl-meldung{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media print{.hl-meldung{display:none}}
+.update-leiste{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.update-leiste span{flex:1 1 100%}
 .rec.grenz{background:var(--gold-soft);color:var(--gold)}
 .rec.nf{background:var(--chip);color:var(--ink-dim)}
 .bs-note{font-size:12.5px;color:var(--ink-dim);padding:12px 18px 10px;margin:0}
@@ -1330,6 +1332,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
     <section class="panel einst-karte"><h2>App</h2>
       <div class="einst-zeile"><button class="btn" type="button" id="einstAktualisieren">↻ App aktualisieren</button><span class="bs-help">holt sofort die neueste Version (falls am Handy noch die alte angezeigt wird)</span></div>
       <div class="einst-zeile nur-technik"><button class="btn" type="button" id="einstSicherung">⬇ Feldbuch-Sicherung herunterladen</button></div>
+      <div id="einstVersion" class="bs-help"></div>
       <div id="einstInfo" class="bs-help"></div>
     </section>
   </div>
@@ -8288,6 +8291,88 @@ fbSync();
 hofAbloesen();                 // altes Hof-Passwort auf diesem Gerät? → Einträge retten, abmelden
 kontoAuffrischen();            // persönlicher Zugang: Rechte frisch holen (abgeschaltet → abmelden)
 hofRechnungSchluesselHolen();  // Hof-Passwort: Rechnungs-Schlüssel holen (falls eingerichtet)
+
+// --- Auto-Update beim Öffnen ------------------------------------------------------------
+// Beim Veröffentlichen schreibt werkzeuge/stand_schreiben.py den Stand hier hinein und in version.json.
+// Geprüft wird nur beim Öffnen und beim Zurückkommen nach mindestens 5 Minuten Pause (am Handy bleibt
+// die App sonst tagelang mit der alten Version offen). Neue Bullendaten werden still nachgeladen.
+// Neue App-Version: nur von selbst neu laden, wenn niemand etwas macht – sonst fragt eine Leiste.
+const APP_STAND = {app: "entwicklung", zeit: ""};   // diese Zeile ersetzt stand_schreiben.py
+const UPDATE_PAUSE = 5 * 60000;
+let updateBenutzt = false, updateVerstecktSeit = 0;
+const updateEingaben = new Set();                    // Felder, in die seit dem Öffnen etwas geschrieben wurde
+["pointerdown", "keydown"].forEach(art => document.addEventListener(art, () => { updateBenutzt = true; }, true));
+["input", "change"].forEach(art => document.addEventListener(art, e => {
+  if (!e.isTrusted && art === "change") return;
+  updateBenutzt = true;
+  if (e.target && e.target.matches && e.target.matches("input, textarea, select") && e.target.type !== "search") updateEingaben.add(e.target);
+}, true));
+// Würde ein Neuladen gerade etwas Angefangenes wegwerfen?
+function updateStoert(){
+  const f = $fb("fbForm").elements;
+  return !!(document.querySelector("dialog[open]") || !$fb("rechnungDruck").hidden || fbErkenner || fbNeustartDaten || state.editingCriteria || fbFrei.positionen.some(p => p && (p.text || p.preis))
+    || document.querySelector("#anlInhalt form, #anlInhalt textarea") || !document.getElementById("tankForm").hidden
+    || $fb("fbText").value.trim() || ["Tätigkeit", "Menge", "Stunden", "Bemerkung"].some(n => f[n] && String(f[n].value).trim())
+    || [...updateEingaben].some(el => el.isConnected && !el.closest("#bsEinstellungen") && (el.type === "checkbox" || el.type === "radio" || el.type === "file" || el.tagName === "SELECT" ? false : String(el.value).trim())));
+}
+function updateLeiste(){
+  if (document.getElementById("updateLeiste")) return;
+  const el = document.createElement("div");
+  el.id = "updateLeiste"; el.className = "hl-meldung update-leiste"; el.setAttribute("role", "status");
+  el.innerHTML = `<span><b>Neue Version da.</b> Erst fertig eintragen, dann laden.</span><button class="btn primary small" type="button" data-immer data-update-jetzt>Jetzt laden</button><button class="btn ghost small" type="button" data-immer data-update-spaeter>Später</button>`;
+  document.body.appendChild(el);
+  el.querySelector("[data-update-spaeter]").addEventListener("click", () => el.remove());
+  el.querySelector("[data-update-jetzt]").addEventListener("click", () => {
+    if (updateStoert() && !confirm("Du hast noch etwas Angefangenes offen. Das geht beim Laden verloren. Trotzdem laden?")) return;
+    updateLaden();
+  });
+}
+async function updateLaden(){
+  if (fbOps.length) try { await Promise.race([fbSync(), new Promise(r => setTimeout(r, 8000))]); } catch(e) {}   // Wartendes bleibt sonst auf dem Gerät
+  try { sessionStorage.setItem("poolehof-aktualisiert", "1"); } catch(e) {}
+  location.reload();
+}
+async function updateHolen(pfad, zeit, art){
+  const abbruch = new AbortController(), t = setTimeout(() => abbruch.abort(), zeit);
+  try { const r = await fetch(pfad, {cache: "no-store", signal: abbruch.signal}); if (!r.ok) throw new Error(String(r.status)); return await r[art](); }
+  finally { clearTimeout(t); }
+}
+let updateLaeuft = false;
+async function updatePruefen(){
+  if (APP_STAND.app === "entwicklung" || updateLaeuft || navigator.onLine === false) return "aus";
+  updateLaeuft = true; updateBenutzt = false;
+  try {
+    const neu = await updateHolen("version.json?t=" + Date.now(), 8000, "json");
+    if (!neu || !neu.app || !neu.zeit) return "unklar";
+    if (neu.app === APP_STAND.app || neu.zeit <= APP_STAND.zeit){
+      // App ist aktuell – sind die Bullendaten neuer als die angezeigten?
+      if (neu.daten && state.status && state.status.lauf && neu.daten > state.status.lauf && !state.editingCriteria && !document.querySelector("dialog[open]")){ await loadData(); return "daten"; }
+      return "aktuell";
+    }
+    // Erst nachsehen, ob die neue Seite wirklich schon überall liegt – sonst lädt man nur die alte nochmal
+    // (genau die Adresse, die beim Neuladen kommt; der Offline-Helfer merkt sich die Seite dabei gleich)
+    const seite = await updateHolen(location.pathname + location.search, 30000, "text");
+    if (!seite.includes(`const APP_STAND = {app: "${neu.app}"`)) return "noch nicht da";
+    let schon = ""; try { schon = sessionStorage.getItem("poolehof-update-versucht") || ""; sessionStorage.setItem("poolehof-update-versucht", neu.app); } catch(e) {}
+    if (updateBenutzt || updateStoert() || schon === neu.app){ updateLeiste(); return "gefragt"; }   // schon === neu.app: nie im Kreis laden
+    await updateLaden(); return "geladen";
+  } catch(e) { return "kein Netz"; }
+  finally { updateLaeuft = false; }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden"){ updateVerstecktSeit = Date.now(); return; }
+  if (updateVerstecktSeit && Date.now() - updateVerstecktSeit >= UPDATE_PAUSE) updatePruefen();
+  updateVerstecktSeit = 0;
+});
+window.addEventListener("pageshow", e => { if (e.persisted) updatePruefen(); });
+window.addEventListener("load", () => {
+  updatePruefen();
+  let frisch = ""; try { frisch = sessionStorage.getItem("poolehof-aktualisiert"); sessionStorage.removeItem("poolehof-aktualisiert"); } catch(e) {}
+  if (!frisch) return;
+  const el = document.createElement("div"); el.className = "hl-meldung"; el.setAttribute("role", "status"); el.textContent = "✓ App aktualisiert"; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+});
+document.getElementById("einstVersion").textContent = APP_STAND.zeit ? "Version vom " + new Date(APP_STAND.zeit).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) + " Uhr. Neue Versionen lädt die App beim Öffnen von selbst." : "";
 
 // Offline-Helfer: App startet auch ohne Netz (siehe sw.js)
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

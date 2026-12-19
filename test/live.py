@@ -37,6 +37,8 @@ c.js("location.hash = '#anleitungen'"); time.sleep(3)
 pruef("Ohne Anmeldung: Anleitungen nur mit Hinweis", "nur für Mitarbeiter" in str(c.js("document.getElementById('anlInhalt').innerText")))
 pruef("Speicher-Art GitHub", c.js("HS_MODUS") == "github")
 pruef("Offline-Helfer aktiv", c.js("navigator.serviceWorker.getRegistration().then(r => !!r)") is True)
+pruef("Auto-Update: Stand eingetragen und gleich wie version.json", c.js("fetch('version.json?t=' + Date.now(),{cache:'no-store'}).then(r => r.json()).then(v => v.app === APP_STAND.app && v.app !== 'entwicklung' && !!v.zeit)") is True, c.js("JSON.stringify(APP_STAND)"))
+pruef("Auto-Update: Prüfung sagt aktuell", c.js("updatePruefen()") == "aktuell")
 fehl = [e for e in erg if not e[1]]
 for n, ok, info in erg:
     if not ok: print("  ✗", n, "→", info)

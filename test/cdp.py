@@ -46,7 +46,7 @@ c = CDP(seite["webSocketDebuggerUrl"])
 befehl = sys.argv[2]
 if befehl == "laden":
     c.rufe("Page.navigate", url=sys.argv[3]); time.sleep(4)
-    print(c.js("navigator.serviceWorker.ready.then(async r => JSON.stringify({aktiv: !!r.active, steuert: !!navigator.serviceWorker.controller, caches: await caches.keys(), eintraege: (await (await caches.open('poolehof-v1')).keys()).length}))"))
+    print(c.js("navigator.serviceWorker.ready.then(async r => JSON.stringify({aktiv: !!r.active, steuert: !!navigator.serviceWorker.controller, caches: await caches.keys(), eintraege: (await (await caches.open('poolehof-v2')).keys()).length}))"))
 elif befehl == "neu":
     c.rufe("Page.reload", ignoreCache=False); time.sleep(5)
     print(c.js("JSON.stringify({titel: document.title, feldbuch: typeof fbSichtBerechnen, bullen: document.querySelectorAll('#tabBullen tbody tr').length, steuert: !!navigator.serviceWorker.controller, logo: (document.querySelector('.brand img, img[src*=logo]')||{}).complete})"))
