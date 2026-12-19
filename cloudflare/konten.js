@@ -22,7 +22,8 @@
 // Verwaltung (Admin) bekommt sie ausgeliefert.
 //
 // Umgebung: DB (D1), GEHEIM (Secret, 32 Byte base64), DATEN_REPO, ANL_REPO,
-// GITHUB_API (Standard https://api.github.com), ORIGINS (Komma-Liste).
+// GITHUB_API (Standard https://api.github.com), ORIGINS (Komma-Liste),
+// MIN_APP (Zahl): ältere App-Versionen bekommen keine Daten mehr, sondern „Bitte App neu starten“.
 // Kein Geheimnis steht in diesem Code.
 // ======================================================================
 
@@ -38,6 +39,9 @@ export const ROLLEN_STANDARD = [
 const STUFEN = {feld: ["ansehen", "eintragen", "aendern"], zucht: ["ansehen", "aendern"], anl: ["ansehen", "aendern"]};
 const SPERRE_VERSUCHE = 10, SPERRE_MINUTEN = 15;          // je Name
 const IP_VERSUCHE = 30, IP_MINUTEN = 60;                   // je Internet-Adresse (gegen Durchprobieren vieler Namen)
+// 426 ist wichtig: 401 würde alte Apps abmelden (nicht gesendete Einträge wären weg), 404 hieße „Speicher leer“.
+// „message“ zeigen alte Versionen als Meldung im Feldbuch und bei der Kuhliste an, „fehler“ beim Anmelden.
+const NEUSTART_TEXT = "Bitte App neu starten: einmal ganz schließen und wieder öffnen, es gibt eine neue Version";
 const SITZUNG_TAGE = 180;                                  // so lange ungenutzt → Gerät muss sich neu anmelden
 
 const SCHEMA = [
@@ -104,7 +108,7 @@ function corsKopf(req, env){
   const h = {"Vary": "Origin"};
   if (erlaubt.includes(herkunft)){
     h["Access-Control-Allow-Origin"] = herkunft;
-    h["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept, X-GitHub-Api-Version";
+    h["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept, X-GitHub-Api-Version, X-App-Stufe";
     h["Access-Control-Allow-Methods"] = "GET, PUT, POST, OPTIONS";
     h["Access-Control-Max-Age"] = "86400";
   }
@@ -334,6 +338,8 @@ export default {
         const n = await env.DB.prepare("SELECT COUNT(*) AS z FROM nutzer").first();
         return json(cors, 200, {ok: true, dienst: "poolehof-konten", eingerichtet: Number(n && n.z) > 0});
       }
+      if (p !== "/abmelden" && !(Number(req.headers.get("X-App-Stufe") || 0) >= Number(env.MIN_APP || 0)))   // so fallen auch unsinnige Angaben (NaN) durch
+        return json(cors, 426, {appVeraltet: true, fehler: NEUSTART_TEXT, message: NEUSTART_TEXT});
       // Erste Einrichtung: nur solange es noch niemanden gibt. Nachweis = gültiger GitHub-Schlüssel des Hofs
       if (p === "/einrichten" && req.method === "POST"){
         const d = await koerper(req);

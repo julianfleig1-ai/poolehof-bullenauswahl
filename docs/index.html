@@ -401,6 +401,9 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .hl-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);color:var(--ink);font-size:14px;line-height:1.45;box-shadow:0 10px 36px rgba(0,0,0,.35)}
 @media (max-width:900px){.hl-meldung{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media print{.hl-meldung{display:none}}
+#neustartHinweis{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6)}
+#neustartHinweis>div{max-width:380px;width:100%;padding:24px;border-radius:16px;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;gap:12px;text-align:center}
+#neustartHinweis h2,#neustartHinweis p{margin:0}
 .update-leiste{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .update-leiste span{flex:1 1 100%}
 .rec.grenz{background:var(--gold-soft);color:var(--gold)}
@@ -969,7 +972,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
 }
 /* Persönliche Zugänge: was eine Rolle nicht darf, wird ausgeblendet */
 body:not(.darf-zucht) .nur-zucht, body:not(.darf-feld) .nur-feld, body:not(.darf-feldneu) .nur-feldneu,
-body:not(.darf-re-erstellen) .nur-re-erstellen, body:not(.darf-re-ansehen) .nur-re-ansehen, body:not(.darf-rechnung) .nur-rechnung,
+body:not(.darf-re-erstellen) .nur-re-erstellen, body:not(.darf-re-ansehen) .nur-re-ansehen, body:not(.darf-rechnung) .nur-rechnung, body:not(.darf-feld-alles) .nur-feld-alles,
 body:not(.darf-auswahl) .nur-auswahl, body:not(.darf-technik) .nur-technik, body:not(.darf-zucht) .tank-aktion{display:none !important}
 body:not(.darf-zucht) #bsEinstellungen .bs-settings-grid{pointer-events:none;opacity:.6}
 body:not(.darf-zucht) .rec-wahl{cursor:default}
@@ -1097,10 +1100,10 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
 
     <nav class="tabs fb-tabs" role="tablist" aria-label="Feldbuch">
       <button class="tab nur-feldneu" role="tab" data-fbtab="eintragen" id="fbTabEintragen"><span class="tab-icon">🎤</span><span><b>Eintragen</b><small>per Sprache oder Text</small></span></button>
-      <button class="tab" role="tab" data-fbtab="liste" id="fbTabListe"><span class="tab-icon">📋</span><span><b>Liste</b><small>alle Feldarbeiten</small></span></button>
+      <button class="tab" role="tab" data-fbtab="liste" id="fbTabListe"><span class="tab-icon">📋</span><span><b>Liste</b><small id="fbTabListeText">alle Feldarbeiten</small></span></button>
       <button class="tab nur-rechnung" role="tab" data-fbtab="rechnung" id="fbTabRechnung"><span class="tab-icon">🧾</span><span><b>Rechnung</b><small>per Klick erstellen</small></span></button>
       <button class="tab" role="tab" data-fbtab="auswertung" id="fbTabAuswertung"><span class="tab-icon">📊</span><span><b>Auswertung</b><small>z. B. ha Mais gesät</small></span></button>
-      <button class="tab" role="tab" data-fbtab="doku" id="fbTabDoku"><span class="tab-icon">📋</span><span><b>Doku</b><small>Pflanzenschutz, Düngung</small></span></button>
+      <button class="tab nur-feld-alles" role="tab" data-fbtab="doku" id="fbTabDoku"><span class="tab-icon">📋</span><span><b>Doku</b><small>Pflanzenschutz, Düngung</small></span></button>
       <button class="tab nur-feld" role="tab" data-fbtab="stamm" id="fbTabStamm"><span class="tab-icon">🏠</span><span><b>Stammdaten</b><small>Firmen, Mandanten, Sicherung</small></span></button>
     </nav>
 
@@ -2370,7 +2373,7 @@ function anlBildUrl(pfad){
     if (!antwort){
       if (!anlAngemeldet()) throw new Error("nicht angemeldet");
       const r = await fetch(ghBasis(hsZugang.gh) + `/repos/${ANL_REPO}/contents/bilder/${pfad.split("/").map(encodeURIComponent).join("/")}`,
-        {headers: {Authorization: "Bearer " + hsZugang.gh, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28"}, cache: "no-store"});
+        {headers: {Authorization: "Bearer " + hsZugang.gh, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28", ...ghStufe(hsZugang.gh)}, cache: "no-store"});
       if (!r.ok) throw new Error("Foto " + r.status);
       const blob = await r.blob();
       antwort = new Response(blob, {headers: {"Content-Type": blob.type || "image/jpeg"}});
@@ -4256,14 +4259,32 @@ function geraetName(){
   const u = navigator.userAgent;
   return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows-PC" : "Gerät";
 }
+// Stufe dieser App-Version. Der Konten-Dienst gibt Versionen unter seiner MIN_APP keine Daten mehr.
+// Nur erhöhen, wenn alte Versionen wirklich nicht mehr laufen dürfen: erst App veröffentlichen, dann MIN_APP anheben.
+const APP_STUFE = "2";
+function appVeraltet(status){
+  if (status !== 426 || document.getElementById("neustartHinweis")) return;
+  const el = document.createElement("div");
+  el.id = "neustartHinweis"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-labelledby", "neustartTitel");
+  const angefangen = typeof updateStoert === "function" && updateStoert();
+  el.innerHTML = `<div><h2 id="neustartTitel">Bitte App neu starten</h2><p>Es gibt eine neue Version. Gespeicherte Einträge bleiben erhalten.</p>
+    <button class="btn primary" type="button" data-immer data-neustart>🔄 Jetzt neu starten</button>
+    ${angefangen ? `<button class="btn ghost" type="button" data-immer data-neustart-zu>Erst fertig eintragen</button>` : ""}
+    <small>Kommt die Meldung wieder? App ganz schließen und neu öffnen.</small></div>`;
+  document.body.appendChild(el);
+  el.querySelector("[data-neustart]").addEventListener("click", () => updateLaden());
+  if (angefangen) el.querySelector("[data-neustart-zu]").addEventListener("click", () => el.remove());
+  el.querySelector("[data-neustart]").focus();
+}
 async function kontoAbruf(pfad, {methode = "GET", daten, token} = {}){
   const abbruch = new AbortController();
   const timer = setTimeout(() => abbruch.abort(), 30000);
   try {
     const r = await fetch(KONTO_API + pfad, {method: methode, cache: "no-store", signal: abbruch.signal,
-      headers: {...(token ? {Authorization: "Bearer " + token} : {}), ...(daten !== undefined ? {"Content-Type": "application/json"} : {})},
+      headers: {"X-App-Stufe": APP_STUFE, ...(token ? {Authorization: "Bearer " + token} : {}), ...(daten !== undefined ? {"Content-Type": "application/json"} : {})},
       body: daten !== undefined ? JSON.stringify(daten) : undefined});
     let j = null; try { j = await r.json(); } catch(e) {}
+    appVeraltet(r.status);
     return {status: r.status, j};
   } catch(e) {
     throw new Error(e.name === "AbortError" ? "keine Verbindung (Zeitüberschreitung)" : "keine Verbindung");
@@ -4288,6 +4309,7 @@ function darf(was){
     case "reErstellen": return !!r.reErstellen;
     case "reAnsehen": return !!r.reAnsehen;
     case "rechnung": return !!(r.reErstellen || r.reAnsehen);
+    case "feldAlles": return r.feld === "aendern" || !!r.reErstellen || !!r.reAnsehen;   // ganze Liste sehen; sonst nur die eigenen Einträge
     case "auswahl": return r.feld === "aendern" || !!r.reErstellen;
     case "technik": return !!r.technik;
     case "verwalten": return !!rechteEcht().verwalten && !ansichtAls;
@@ -4320,11 +4342,12 @@ function rechteAnwenden(){
   const b = document.body;
   if (!b) return;
   let an = false; try { an = !!hsZugang; } catch(e) {}
-  [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
+  [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-feld-alles", "feldAlles"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
    ["darf-re-ansehen", "reAnsehen"], ["darf-rechnung", "rechnung"], ["darf-auswahl", "auswahl"], ["darf-technik", "technik"]]
     .forEach(([k, w]) => b.classList.toggle(k, !an || darf(w)));
   ["zucht", "anl", "feld"].forEach(w => b.classList.toggle("recht-" + w + "-aus", an && !darf(w)));
   b.classList.toggle("konto-modus", an && !!hsZugang.konto);
+  document.getElementById("fbTabListeText").textContent = !an || darf("feldAlles") ? "alle Feldarbeiten" : "deine Einträge";
   const ban = document.getElementById("ansichtBanner");
   if (ban){
     ban.hidden = !(an && ansichtAls && rechteEcht().verwalten);
@@ -4418,15 +4441,17 @@ const GH_ABLAUF_KEY = "poolehof-github-ablauf";
 function hsTextB64(t){ return b64aus(new TextEncoder().encode(t)); }
 function hsB64Text(b){ return new TextDecoder().decode(b64ein(String(b || "").replace(/\s/g, ""))); }
 function ghBasis(token){ return hsZugang && hsZugang.konto && token === hsZugang.gh ? KONTO_API + "/gh" : HS_GITHUB_API; }
+function ghStufe(token){ return ghBasis(token) === HS_GITHUB_API ? {} : {"X-App-Stufe": APP_STUFE}; }   // nur an den Konten-Dienst, GitHub lehnt fremde Kopfzeilen ab
 async function ghAbruf(pfad, token, opt = {}){
   const abbruch = new AbortController();
   const timer = setTimeout(() => abbruch.abort(), 30000);
   try {
     const r = await fetch(ghBasis(token) + pfad, {...opt, cache: "no-store", signal: abbruch.signal,
-      headers: {Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opt.headers || {})}});
+      headers: {Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...ghStufe(token), ...(opt.headers || {})}});
     const ablauf = r.headers.get("github-authentication-token-expiration");
     if (ablauf) try { localStorage.setItem(GH_ABLAUF_KEY, ablauf); } catch(e) {}
     let j = null; try { j = await r.json(); } catch(e) {}
+    appVeraltet(r.status);
     return {status: r.status, j};
   } catch(e) {
     throw new Error(e.name === "AbortError" ? "keine Verbindung (Zeitüberschreitung)" : "keine Verbindung");
@@ -5167,7 +5192,16 @@ async function hofRechnungSchluesselHolen(){
   if (neu) await fbRechnungenNeuOeffnen();
 }
 // Darf dieses Gerät diese Änderung? (Hof-Passwort: alles)
-function fbEigenerEintrag(a){ return !!(a && hsZugang && hsZugang.konto && a["Erfasst von"] && hsZugang.nutzer && a["Erfasst von"] === hsZugang.nutzer.name); }
+// Wer hat es eingetragen? Zählt zuerst die feste Nummer des Zugangs (überlebt Umbenennen), bei älteren Einträgen der Name
+function fbEigenerEintrag(a){
+  const n = hsZugang && hsZugang.konto && hsZugang.nutzer;
+  if (!a || !n) return false;
+  return a["Erfasst von ID"] ? a["Erfasst von ID"] === n.id : !!a["Erfasst von"] && a["Erfasst von"] === n.name;
+}
+function fbErfasser(){ const n = hsZugang && hsZugang.konto && hsZugang.nutzer; return n ? {"Erfasst von": n.name, "Erfasst von ID": n.id} : {}; }
+// Was diese Rolle in Liste, Auswertung und Zahlen sieht: ab Feldmanager alles, darunter nur die eigenen Einträge.
+// Wer etwas Neues anzeigt, nimmt fbSichtbar(), nicht fbArbeiten().
+function fbSichtbar(){ return darf("feldAlles") ? fbArbeiten() : fbArbeiten().filter(fbEigenerEintrag); }
 function fbDarfEintrag(a){ return darf("feld") || (darf("feldNeu") && fbEigenerEintrag(a)); }
 function fbDarfOp(op){
   if (!hsZugang || (!hsZugang.konto && !ansichtAls)) return true;
@@ -5181,7 +5215,7 @@ function fbDarfOp(op){
     default: return darf("feld");
   }
 }
-function fbTabErlaubt(t){ return t === "eintragen" ? darf("feldNeu") : t === "rechnung" ? darf("rechnung") : t === "stamm" ? darf("feld") : true; }
+function fbTabErlaubt(t){ return t === "eintragen" ? darf("feldNeu") : t === "rechnung" ? darf("rechnung") : t === "stamm" ? darf("feld") : t === "doku" ? darf("feldAlles") : true; }
 function fbNachRechten(){
   if (!fbTabErlaubt(fbTab)) fbZeigeTab(fbTabErlaubt("eintragen") ? "eintragen" : "liste");
   else fbRenderAlles();
@@ -6012,7 +6046,7 @@ async function fbSpeichern(e){
   const text = $fb("fbText").value.trim();
   if (text) eintrag["Original (alt)"] = "Spracheingabe: " + (fbGehoert && fbGehoert.text === text ? fbGehoert.roh : text);
   eintrag["Erfasst"] = fbJetztText();
-  if (hsZugang && hsZugang.konto && hsZugang.nutzer) eintrag["Erfasst von"] = hsZugang.nutzer.name;
+  Object.assign(eintrag, fbErfasser());
 
   const d = new Date(eintrag.Datum + "T12:00");
   const kurz = `${FB_TAG_KURZ[d.getDay()] || ""} ${fbDatumAnzeige(eintrag.Datum)} · ${eintrag["Tätigkeit"]}${eintrag.Kultur ? " " + eintrag.Kultur : ""}${eintrag.Menge ? " · " + eintrag.Menge + " " + (eintrag.Einheit || "") : ""}${eintrag.Stunden ? " · " + eintrag.Stunden + " Std." : ""}${fbIstEigen(eintrag.Mandant) ? "" : " · für " + eintrag.Mandant}`;
@@ -6152,7 +6186,7 @@ function fbRenderAuswahl(){
 
 // --- Liste -------------------------------------------------------------
 function fbJahre(){
-  const jahre = new Set(fbArbeiten().map(a => String(a.Datum || "").slice(0, 4)).filter(j => /^\d{4}$/.test(j)));
+  const jahre = new Set(fbSichtbar().map(a => String(a.Datum || "").slice(0, 4)).filter(j => /^\d{4}$/.test(j)));
   jahre.add(String(new Date().getFullYear()));
   return [...jahre].sort().reverse();
 }
@@ -6206,14 +6240,14 @@ function fbRenderListe(){
     const sel = $fb(id), alt = sel.value;
     sel.innerHTML = `<option value="">${leer}</option>` + [...new Set(werte.filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")).map(w => `<option ${w === alt ? "selected" : ""}>${esc(w)}</option>`).join("");
   };
-  fuelle("fbFilterMandant", fbArbeiten().map(a => a.Mandant), "alle Mandanten");
-  fuelle("fbFilterTaetigkeit", fbArbeiten().map(a => a["Tätigkeit"]), "alle Tätigkeiten");
+  fuelle("fbFilterMandant", fbSichtbar().map(a => a.Mandant), "alle Mandanten");
+  fuelle("fbFilterTaetigkeit", fbSichtbar().map(a => a["Tätigkeit"]), "alle Tätigkeiten");
 
   const q = $fb("fbSuche").value.trim().toLowerCase();
   const jahr = jahrSel.value, mand = $fb("fbFilterMandant").value, taet = $fb("fbFilterTaetigkeit").value;
-  const wartend = fbArbeiten().filter(a => a.__wartet);
+  const wartend = fbSichtbar().filter(a => a.__wartet);
   // erst Suche/Jahr/Mandant/Tätigkeit, dann zählen, dann der gewählte Knopf
-  const basis = fbArbeiten().filter(a => {
+  const basis = fbSichtbar().filter(a => {
     if (jahr && !String(a.Datum || "").startsWith(jahr)) return false;
     if (mand && a.Mandant !== mand) return false;
     if (taet && a["Tätigkeit"] !== taet) return false;
@@ -6228,7 +6262,7 @@ function fbRenderListe(){
     return `<button type="button" class="fb-chip" data-filter="${f[0]}" aria-pressed="${f[0] === filter[0]}">${f[1]}<small>${n}</small></button>`;
   }).join("");
   const offenN = basis.filter(fbAbzurechnen).length;
-  $fb("fbListeInfo").textContent = `${zeilen.length} ${zeilen.length === 1 ? "Eintrag" : "Einträge"}${jahr ? " in " + jahr : ""}${filter[0] === "alle" && offenN ? ` · ${offenN} noch abzurechnen` : ""}${wartend.length ? ` · ${wartend.length} warten noch auf Übertragung` : ""}`;
+  $fb("fbListeInfo").textContent = `${darf("feldAlles") ? "" : "Nur deine Einträge · "}${zeilen.length} ${zeilen.length === 1 ? "Eintrag" : "Einträge"}${jahr ? " in " + jahr : ""}${filter[0] === "alle" && offenN ? ` · ${offenN} noch abzurechnen` : ""}${wartend.length ? ` · ${wartend.length} warten noch auf Übertragung` : ""}`;
 
   // nach Monaten gruppieren
   let html = "", monat = null, gruppe = [];
@@ -6246,10 +6280,10 @@ function fbRenderListe(){
     gruppe.push(a);
   });
   flush();
-  $fb("fbListeBody").innerHTML = html ? `<table class="fb-tab"><colgroup><col class="w-datum"><col class="w-mandant"><col><col class="w-menge"><col class="w-std"><col class="w-mittel"><col class="w-re"></colgroup><thead><tr><th>Datum</th><th>Mandant</th><th>Arbeit · Schlag</th><th class="num">Menge</th><th class="num">Std.</th><th>Mittel / Dünger</th><th>Rechnung</th></tr></thead><tbody>${html}</tbody></table>` : `<div class="fb-leer">${basis.length ? "Hier gibt es nichts mit dieser Auswahl." : "Keine Einträge – Filter oben ändern oder etwas eintragen."}</div>`;
+  $fb("fbListeBody").innerHTML = html ? `<table class="fb-tab"><colgroup><col class="w-datum"><col class="w-mandant"><col><col class="w-menge"><col class="w-std"><col class="w-mittel"><col class="w-re"></colgroup><thead><tr><th>Datum</th><th>Mandant</th><th>Arbeit · Schlag</th><th class="num">Menge</th><th class="num">Std.</th><th>Mittel / Dünger</th><th>Rechnung</th></tr></thead><tbody>${html}</tbody></table>` : `<div class="fb-leer">${basis.length ? "Hier gibt es nichts mit dieser Auswahl." : darf("feldAlles") ? "Keine Einträge – Filter oben ändern oder etwas eintragen." : "Noch keine eigenen Einträge. Hier stehen nur die Arbeiten, die du selbst eingetragen hast."}</div>`;
 
   // Notizen aus der alten Liste: übernehmen oder verwerfen
-  const alt = (fbDaten && fbDaten.notizen) || [];
+  const alles = darf("feldAlles"), alt = (alles && fbDaten && fbDaten.notizen) || [];
   $fb("fbAltNotizen").innerHTML = alt.length && (filter[0] === "notiz" || filter[0] === "alle") ? `<div class="fb-alt-notizen">
       <h3>📝 Notizen aus der alten Liste (${alt.length})</h3>
       <p class="bs-help">Diese Notizen ließen sich keiner Arbeit zuordnen. „Übernehmen“ macht daraus eine Notiz in der Liste (Datum wählen), „Verwerfen“ löscht sie.</p>
@@ -6288,7 +6322,7 @@ function fbNotizDialog(vorgabe = {}, altNotiz = null){
     const eintrag = {ID: fbNeueId()};
     FB_FELDER.forEach(n => { eintrag[n] = ""; });
     Object.assign(eintrag, {Datum: f.Datum.value, Mandant: f.Mandant.value.trim(), "Tätigkeit": "Notiz", "Ort / Schlag": f["Ort / Schlag"].value.trim(),
-      Bemerkung: f.Bemerkung.value.trim(), Rechnung: "", "Prüfen": "", "Erfasst": fbJetztText()});
+      Bemerkung: f.Bemerkung.value.trim(), Rechnung: "", "Prüfen": "", "Erfasst": fbJetztText(), ...fbErfasser()});
     if (altNotiz) eintrag["Original (alt)"] = "Notiz aus der alten Liste";
     d.close();
     fbAendern(altNotiz ? {typ: "altNotiz", notiz: altNotiz, eintrag} : {typ: "neu", eintrag});
@@ -6391,7 +6425,7 @@ function fbNotizZuDialog(ids){
 
 function fbBearbeiten(id){
   fbBearbeitenRoh(id);
-  const a = fbArbeiten().find(x => String(x.ID) === String(id));
+  const a = fbSichtbar().find(x => String(x.ID) === String(id));
   if (!a || fbDarfEintrag(a)) return;
   const d = $fb("fbDialog");
   d.querySelectorAll("input, select, textarea").forEach(x => { x.disabled = true; });
@@ -6400,7 +6434,7 @@ function fbBearbeiten(id){
   const m = $fb("fbDialogMeldung"); if (m) m.textContent = "Nur ansehen – ändern darf, wer den Eintrag erfasst hat oder Feldarbeiten ändern darf.";
 }
 function fbBearbeitenRoh(id){
-  const a = fbArbeiten().find(x => String(x.ID) === String(id));
+  const a = fbSichtbar().find(x => String(x.ID) === String(id));
   if (!a) return;
   const d = $fb("fbDialog");
   d.innerHTML = `<div class="fb-card">
@@ -7193,7 +7227,7 @@ function fbRenderAuswertung(){
   const jSel = $fb("fbAwJahr"), jAlt = jSel.value || String(new Date().getFullYear());
   jSel.innerHTML = fbJahre().map(j => `<option ${j === jAlt ? "selected" : ""}>${j}</option>`).join("");
   const jahr = jSel.value, wer = $fb("fbAwWer").value;
-  const arbeiten = fbArbeiten().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstNotiz(a))
+  const arbeiten = fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstNotiz(a))
     .filter(a => wer === "alle" || (wer === "eigen" ? fbIstEigen(a.Mandant) : !fbIstEigen(a.Mandant)));
   const summe = (filter, einheit) => arbeiten.filter(filter).filter(a => a.Einheit === einheit).reduce((s, a) => s + (fbZahl(a.Menge) || 0), 0);
   const gruppen = {};
@@ -7205,7 +7239,7 @@ function fbRenderAuswertung(){
     if (a.Einheit === "ha") g.ha += m; else if (a.Einheit === "m³") g.m3 += m; else if (a.Einheit === "Ballen") g.ballen += m; else if (a.Einheit === "t") g.t += m;
   });
   const fremd = {};
-  fbArbeiten().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstEigen(a.Mandant) && !fbIstNotiz(a)).forEach(a => {
+  fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstEigen(a.Mandant) && !fbIstNotiz(a)).forEach(a => {
     const f = fremd[a.Mandant] || (fremd[a.Mandant] = {n: 0, ha: 0, h: 0, offen: 0});
     f.n++; f.h += fbZahl(a.Stunden) || 0; if (a.Einheit === "ha") f.ha += fbZahl(a.Menge) || 0; if (!a.Rechnung) f.offen++;
   });
@@ -7567,6 +7601,7 @@ function teamVollRender(box){
     <details class="team-rechte-box" id="teamRechteBox" ${teamRechteOffen ? "open" : ""}>
     <summary><h3 class="fb-zwischen">Rechte der Rollen</h3><span class="btn small team-auf">✏️ Rechte bearbeiten</span><span class="btn small team-zu">▲ Einklappen</span><div class="team-kurz">${d.rollen.map(r => `<span><b>${esc(r.name)}</b> ${TEAM_SPALTEN.map(([k]) => `${{feld: "Feld", zucht: "Zucht", anl: "Anleitungen"}[k]} ${TEAM_STUFE[r.rechte[k]]}`).join(" · ")}${r.rechte.reErstellen ? " · Re. erstellen" : ""}${r.rechte.reAnsehen ? " · Re. ansehen" : ""}${r.rechte.technik ? " · Technik" : ""}</span>`).join("")}</div></summary>
     <p class="bs-help"><b>ansehen</b> = nur lesen · <b>eintragen</b> = neue Feldarbeiten eintragen und die eigenen korrigieren · <b>ändern</b> = alles bearbeiten.
+      Die <b>ganze Feldarbeiten-Liste</b> sieht nur, wer Feldarbeiten ändern darf oder Rechnungen macht. Alle anderen sehen nur ihre eigenen Einträge.
       Alte Rechnungen sind nur mit „Rechnungen ansehen“ lesbar. <b>Technik</b> = Hof-Speicher, Sicherungen, neue Feldarbeiten-Liste einspielen.</p>
     <div class="table-scroll"><table class="bs-table team-rechte"><thead><tr><th>Rolle</th>${TEAM_SPALTEN.map(x => `<th>${x[1]}</th>`).join("")}${TEAM_HAKEN.map(x => `<th>${x[1]}</th>`).join("")}<th></th></tr></thead>
       <tbody id="teamRechteBody">${d.rollen.map(teamRolleZeile).join("")}</tbody></table></div>
@@ -8198,7 +8233,7 @@ function fbRenderStartKarte(){
   el.classList.remove("bald");
   const offen = fbArbeiten().filter(fbAbzurechnen).length;
   el.querySelector("small").textContent = fbDaten
-    ? `${fbArbeiten().length} Feldarbeiten · ${offen} Lohnarbeiten offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
+    ? !darf("feldAlles") ? `${fbSichtbar().length} eigene ${fbSichtbar().length === 1 ? "Eintrag" : "Einträge"}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}` : `${fbArbeiten().length} Feldarbeiten · ${offen} Lohnarbeiten offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
     : "Eintragen per Sprache, Rechnungen per Klick";
 }
 // Wird gerade in diesem Reiter getippt oder gibt es ungespeicherte Eingaben in einer

@@ -1394,8 +1394,44 @@
     const nein = await fbAendern({typ: "loeschen", id: fremd.ID});
     pruef("Erntehelfer: fremden Eintrag löschen abgelehnt", nein === false && fbArbeiten().some(a => a.ID === fremd.ID) && window.__alerts.length === 1);
     fbBearbeiten(fremd.ID);
-    pruef("Fremder Eintrag öffnet nur zum Ansehen", /ansehen/.test(document.getElementById("fbDialogTitel").textContent) && document.querySelector("#fbDialog input").disabled);
-    $fb("fbDialog").close();
+    pruef("Erntehelfer: fremder Eintrag öffnet gar nicht", !$fb("fbDialog").open);
+    // Liste: Erntehelfer sieht nur die eigenen Einträge – nirgends die der anderen
+    {
+      const liste = () => [...$fb("fbListeBody").querySelectorAll("[data-id]")].map(x => x.dataset.id);
+      const alleJahre = () => { $fb("fbFilterJahr").value = ""; $fb("fbSuche").value = ""; fbListeFilter = "alle"; fbRenderListe(); };
+      navigiere("feld-liste"); await warte(200); alleJahre();
+      pruef("Erntehelfer: Liste zeigt nur den eigenen Eintrag", liste().join() === "ERNA-1" && fbArbeiten().length > 5, liste().slice(0, 6).join());
+      pruef("Erntehelfer: Zähler, Mandanten und Tätigkeiten im Filter nur aus eigenen", /^Nur deine Einträge · 1 Eintrag/.test($fb("fbListeInfo").textContent) && $fb("fbChips").querySelector("small").textContent === "1"
+        && $fb("fbFilterMandant").options.length === 2 && $fb("fbFilterTaetigkeit").options.length === 2 && !$fb("fbAltNotizen").children.length, $fb("fbListeInfo").textContent);
+      $fb("fbSuche").value = fremd["Tätigkeit"] === "Mähen" ? fremd.ID : fremd["Tätigkeit"]; fbRenderListe();
+      pruef("Erntehelfer: Suche findet keine fremden", !liste().length);
+      alleJahre();
+      pruef("Erntehelfer: Doku-Reiter weg, auch nicht über die Adresse", weg($fb("fbTabDoku")) && (fbZeigeTab("doku"), fbTab !== "doku"), fbTab);
+      fbZeigeTab("auswertung"); $fb("fbAwWer").value = "alle"; fbRenderAuswertung();
+      const aw = $fb("fbAwInhalt").innerText;
+      pruef("Erntehelfer: Auswertung nur mit eigenen Arbeiten", /Mähen/.test(aw) && !fbArbeiten().some(a => a["Tätigkeit"] && a["Tätigkeit"] !== "Mähen" && !fbIstNotiz(a) && new RegExp("^" + a["Tätigkeit"] + "\\b", "m").test(aw.replace(/Mais gesät|z\. B\..*/g, ""))), aw.slice(0, 300));
+      fbRenderStartKarte();
+      pruef("Erntehelfer: Startseite nennt nur eigene", /^1 eigene/.test(document.querySelector('.home-card[href="#feld"] small').textContent), document.querySelector('.home-card[href="#feld"] small').textContent);
+      // über das Formular eingetragen: gehört fest zum Zugang, auch wenn der Name später geändert wird
+      fbZeigeTab("eintragen"); fbFormularLeeren(); const f = $fb("fbForm").elements;
+      f["Datum"].value = fbHeuteIso(); f["Mandant"].value = "Eigen"; f["Tätigkeit"].value = "Schwadern"; f["Menge"].value = "3"; f["Einheit"].value = "ha";
+      $fb("fbForm").requestSubmit(); await bis(() => fbArbeiten().some(a => a["Tätigkeit"] === "Schwadern" && a["Erfasst von"] === "Erna Test") && !fbOps.length);
+      const neu = fbArbeiten().find(a => a["Tätigkeit"] === "Schwadern" && a["Erfasst von"] === "Erna Test");
+      pruef("Eintrag trägt Name und feste Nummer des Zugangs", neu && neu["Erfasst von ID"] === hsZugang.nutzer.id, JSON.stringify(neu));
+      const name = hsZugang.nutzer.name; hsZugang.nutzer.name = "Erna Neuname";
+      pruef("Umbenannt: eigener Eintrag bleibt sichtbar und änderbar", fbSichtbar().some(a => a.ID === neu.ID) && fbDarfEintrag(neu));
+      hsZugang.nutzer.name = name;
+      pruef("Gleicher Name, anderer Zugang: zählt nicht als eigener", !fbEigenerEintrag({...neu, "Erfasst von ID": "jemand-anders"}));
+      fbZeigeTab("liste"); alleJahre();
+      pruef("Neuer eigener Eintrag steht in der Liste", liste().includes(neu.ID) && liste().length === 2, liste().join());
+      // Rolle, die nur ansehen darf: auch nicht die ganze Liste
+      const echt = hsZugang.rechte; hsZugang.rechte = {...echt, feld: "ansehen"};
+      pruef("Nur „ansehen“: keine fremden Einträge", fbSichtbar().length === 2 && !darf("feldAlles"));
+      hsZugang.rechte = {...echt, reErstellen: true}; rechteAnwenden();
+      pruef("Wer Rechnungen macht, sieht alle; fremde Einträge nur zum Ansehen", fbSichtbar().length === fbArbeiten().length && (fbBearbeiten(fremd.ID), /ansehen/.test(document.getElementById("fbDialogTitel").textContent) && document.querySelector("#fbDialog input").disabled));
+      $fb("fbDialog").close(); hsZugang.rechte = echt; rechteAnwenden();
+      await fbAendern({typ: "loeschen", id: neu.ID});
+    }
     fehler = ""; try { await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "x", menge: 1, preis: 1}]}); } catch(e) { fehler = e.message; }
     pruef("Erntehelfer: Rechnung erstellen abgelehnt", /darf deine Rolle nicht/.test(fehler), fehler);
     const g = await ghAnfrage({aktion: "speichern", fach: "herde", daten: {x: 1}});
@@ -1405,8 +1441,27 @@
     if (herde){ const k = [...einteilen().map.keys()][0]; recUmstellen(k); }
     pruef("Erntehelfer: Holstein/Fleischrasse umstellen abgelehnt", JSON.stringify(bsSettings.selbst || {}) === selbstVorher && (!herde || window.__alerts.length === 1));
     const ernaToken = hsZugang.gh;
+    // Konten-Dienst verlangt eine neuere App → großer Hinweis, niemand wird abgemeldet, nichts geht verloren
+    {
+      await fetch("http://127.0.0.1:8782/__min/99");
+      await fbAendern({typ: "neu", eintrag: {ID: "ALT-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Mähen", ...fbErfasser()}});
+      const h = document.getElementById("neustartHinweis");
+      pruef("Zu alte App: „Bitte App neu starten“ erscheint", h && /Bitte App neu starten/.test(h.innerText) && !!h.querySelector("[data-neustart]") && document.querySelectorAll("#neustartHinweis").length === 1);
+      pruef("Zu alte App: weiter angemeldet, Eintrag wartet auf dem Gerät", !!hsZugang && hsZugang.gh === ernaToken && fbOps.some(o => o.eintrag && o.eintrag.ID === "ALT-1") && /ALT-1/.test(localStorage.getItem(FB_OPS_KEY) || ""));
+      if (h) h.remove();
+      $fb("fbText").value = "angefangen"; appVeraltet(426);
+      pruef("Mit angefangenem Text: „Erst fertig eintragen“ möglich", !!document.querySelector("[data-neustart-zu]"));
+      document.querySelector("[data-neustart-zu]").click(); pruef("Hinweis lässt sich dann schließen", !document.getElementById("neustartHinweis") && $fb("fbText").value === "angefangen");
+      $fb("fbText").value = "";
+      await fetch("http://127.0.0.1:8782/__min/2"); clearTimeout(fbSync.nochmal);
+      await fbSync();
+      pruef("Nach dem Update: wartender Eintrag wird übertragen", !fbOps.length && fbArbeiten().some(a => a.ID === "ALT-1" && !a.__wartet) && !document.getElementById("neustartHinweis"), fbStatus.text);
+      await fbAendern({typ: "loeschen", id: "ALT-1"});
+    }
     // 5) Feldmanager: Rechnung erstellen, aber alte nicht sehen
     await anmelden("Felix Feld", "Rose-Turm-Kohl-55");
+    fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; $fb("fbSuche").value = ""; fbListeFilter = "alle"; fbRenderListe();
+    pruef("Feldmanager: sieht die ganze Liste mit allen Einträgen", $fb("fbListeBody").querySelectorAll("[data-id]").length === fbArbeiten().length && fbArbeiten().length > 5 && !weg($fb("fbTabDoku")) && !/Nur deine/.test($fb("fbListeInfo").textContent), $fb("fbListeInfo").textContent);
     const erg = await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "Kalb Testverkauf", menge: 1, preis: 300, mwst: 7}]});
     pruef("Feldmanager: Rechnung erstellt (für PDF vollständig da)", erg && erg.nr && erg.brutto === 321, JSON.stringify(erg).slice(0, 200));
     pruef("Feldmanager: neue Rechnung danach verschlossen, nichts lesbar auf dem Gerät",

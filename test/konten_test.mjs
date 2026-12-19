@@ -11,7 +11,7 @@ const pruefe = (name, bed, info) => { alle++; if (bed) ok++; console.log(`${bed 
 const hex = () => crypto.randomBytes(32).toString("hex");
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 async function rufe(pfad, {methode = "GET", daten, token, kopf = {}} = {}){
-  const h = {Origin: HER, ...kopf};
+  const h = {Origin: HER, "X-App-Stufe": "2", ...kopf};
   if (token) h.Authorization = "Bearer " + token;
   if (daten !== undefined) h["Content-Type"] = "application/json";
   const r = await worker.fetch(new Request("https://konten.test" + pfad, {method: methode, headers: h, body: daten === undefined ? undefined : JSON.stringify(daten)}), env);
@@ -43,6 +43,24 @@ r = await rufe("/anmelden", {methode: "POST", daten: {name: "  julian   test ", 
 pruefe("Anmelden (Groß/klein, Leerzeichen egal)", r.status === 200 && r.j.nutzer.name === "Julian Test", r);
 r = await rufe("/anmelden", {methode: "POST", daten: {name: "Julian Test", auth: hex()}});
 pruefe("Falsches Passwort → 401", r.status === 401 && /falsch/.test(r.j.fehler), r);
+
+// Alte App-Versionen bekommen nichts mehr, nur „Bitte App neu starten“ – werden aber NICHT abgemeldet
+for (const [was, stufe] of [["ohne Angabe", ""], ["Stufe 1", "1"], ["Unsinn", "abc"]]){
+  for (const pfad of ["/ich", "/gh/repos/test/daten/contents/feldbuch.json", "/verwaltung"]){
+    r = await rufe(pfad, {token: admin, kopf: {"X-App-Stufe": stufe}});
+    pruefe(`Alte App (${was}) ${pfad}: 426, keine Daten`, r.status === 426 && /Bitte App neu starten/.test(r.j.message) && r.j.fehler === r.j.message && !r.j.aes && !r.j.content, r);
+  }
+}
+r = await rufe("/anmelden", {methode: "POST", daten: {name: "Julian Test", auth: adminAuth}, kopf: {"X-App-Stufe": ""}});
+pruefe("Alte App: Anmelden bringt die Meldung", r.status === 426 && /neu starten/.test(r.j.fehler) && !r.j.token, r);
+r = await rufe("/status", {kopf: {"X-App-Stufe": ""}});
+pruefe("Alte App: /status geht weiter", r.status === 200);
+r = await rufe("/ich", {token: admin});
+pruefe("Danach mit neuer App: noch angemeldet", r.status === 200 && r.j.ok, r);
+r = await worker.fetch(new Request("https://konten.test/ich", {method: "OPTIONS", headers: {Origin: HER}}), env);
+pruefe("CORS erlaubt X-App-Stufe", /X-App-Stufe/.test(r.headers.get("access-control-allow-headers")));
+r = await worker.fetch(new Request("https://konten.test/ich", {headers: {Origin: HER, Authorization: "Bearer " + admin}}), {...env, MIN_APP: undefined});
+pruefe("Ohne MIN_APP bleibt alles wie bisher", r.status === 200);
 
 // Mitarbeiter anlegen
 const ernaAuth = hex(), fmAuth = hex(), blAuth = hex();
