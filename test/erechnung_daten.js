@@ -36,5 +36,29 @@
   const st = await fbSofort({typ: "storno", nr: "2026-001", firma: "Testhof Muster GbR", datum: "2026-10-27"});
   const beleg = fbBelegAusSpeicher(fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === st.nr && x.Firma === st.firma));
   xmls.push({name: "4-stornorechnung", fehlt: fbERechnungFehlt(beleg.firma, beleg.mandant, beleg.positionen), xml: fbXRechnungXml(beleg), brutto: -beleg.brutto});
+  // Lieferant (erfunden) für Gutschriften: wir kaufen bei ihm ein
+  await fbAendern({typ: "mandant", mandant: {Kurzname: "Huber", Name: "Hans Huber", "Andere Namen": "", "Straße": "Feldweg 9", "PLZ Ort": "22222 Anderort", "E-Mail": "huber@example.com", Telefon: "+49 7000 999", Steuernummer: "99999/11111", Notiz: ""}});
+  // Gutschrift (Belegart 389): Lieferant pauschalierender Landwirt, 7,8 %
+  {
+    const r = await fbSofort({typ: "rechnung", art: "gutschrift", lieferant: {steuer: "99999/11111", iban: "DE89 3704 0044 0532 0130 00"}, firma: "Testhof Muster GbR", mandant: "Huber", datum: "2026-10-28", quelle: "frei",
+      positionen: [{id: "frei-0", frei: true, datum: "2026-09-15", text: "Silomais ab Feld", menge: 4.2, einheit: "ha", preis: 1450, mwst: 7.8},
+                   {id: "frei-1", frei: true, datum: "2026-09-15", text: "Häckseln", menge: 4.2, einheit: "ha", preis: 180, mwst: 7.8}]});
+    xmls.push({name: "6-gutschrift-389", fehlt: fbEGutschriftFehlt(r.firma, r.mandant), xml: fbXRechnungXml(r), brutto: r.brutto, nr: r.nr});
+  }
+  // Gutschrift mit USt-IdNr. und 19 % – danach storniert (Storno-Gutschrift 381)
+  {
+    const r = await fbSofort({typ: "rechnung", art: "gutschrift", lieferant: {steuer: "DE 987 654 321", iban: "DE02120300000000202051"}, firma: "Testhof Muster GbR", mandant: "Huber", datum: "2026-10-29", quelle: "frei",
+      positionen: [{id: "frei-0", frei: true, datum: "2026-10-01", text: "Lohnarbeit Grubbern", menge: 6, einheit: "ha", preis: 40, mwst: 19}]});
+    xmls.push({name: "7-gutschrift-ust-id", fehlt: fbEGutschriftFehlt(r.firma, r.mandant), xml: fbXRechnungXml(r), brutto: r.brutto, nr: r.nr});
+    const st2 = await fbSofort({typ: "storno", nr: r.nr, firma: "Testhof Muster GbR", datum: "2026-10-30"});
+    const b2 = fbBelegAusSpeicher(fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === st2.nr && x.Firma === st2.firma));
+    xmls.push({name: "8-storno-gutschrift", fehlt: fbEGutschriftFehlt(b2.firma, b2.mandant), xml: fbXRechnungXml(b2), brutto: -b2.brutto, nr: st2.nr});
+  }
+  // Rechnungskorrektur (381) zu einer Rechnung: ein Teil zurück
+  {
+    const r = await fbSofort({typ: "rechnung", art: "korrektur", bezug: "2026-002", firma: "Pauschal Hof", mandant: "Nagel", datum: "2026-10-30", quelle: "frei",
+      positionen: [{id: "frei-0", frei: true, datum: "2026-06-01", text: "Mähen Grünland – 0,5 h zu viel berechnet", menge: 0.5, einheit: "h", preis: 70, mwst: 7.8}]});
+    xmls.push({name: "9-rechnungskorrektur-381", fehlt: fbERechnungFehlt(r.firma, r.mandant, r.positionen), xml: fbXRechnungXml(r), brutto: -r.brutto, nr: r.nr});
+  }
   return xmls;
 })()

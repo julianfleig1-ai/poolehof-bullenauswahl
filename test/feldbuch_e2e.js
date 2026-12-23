@@ -1249,6 +1249,69 @@
       pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Gutschrift und Rechnungskorrektur", async () => {
+    const echtConfirm = window.confirm; window.confirm = () => true;
+    try {
+      geheZu("feld-rechnung"); fbZeigeTab("rechnung"); await warte(200);
+      fbReModusSetzen("frei");
+      // Lieferant (erfunden) ohne Telefon/Steuernummer
+      await fbAendern({typ: "mandant", mandant: {Kurzname: "Lieferant Test", Name: "Lisa Lieferant", "Straße": "Mühlweg 3", "PLZ Ort": "33333 Mühldorf", "E-Mail": "lisa@example.com"}});
+      const art = $fb("fbFrArt"); art.value = "gutschrift"; art.dispatchEvent(new Event("change")); await warte(150);
+      pruef("Gutschrift: Feld heißt „Lieferant“, Hinweis auf Vereinbarung", $fb("fbFrKundeText").textContent === "Lieferant" && /vorher vereinbart/.test($fb("fbFrArtInfo").innerText) && /Gutschrift als PDF/.test($fb("fbFrErstellen").textContent));
+      const k = $fb("fbFrKunde"); k.value = "Lieferant Test"; k.dispatchEvent(new Event("change")); await warte(150);
+      pruef("Gutschrift: Adresse „Gutschrift an“", /Gutschrift an:/.test($fb("fbFrAdresse").innerText));
+      const r0 = $fb("fbFrPositionen").querySelector('tr[data-i="0"]');
+      [["text", "Silomais ab Feld"], ["menge", "2"], ["einheit", "ha"], ["preis", "1400"], ["mwst", "7,8"]].forEach(([kk, v]) => { const inp = r0.querySelector(`[data-k="${kk}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
+      pruef("Gutschrift: Nummer aus eigener Folge (GS-)", /Gutschrift Nr\. GS-\d{4}-001/.test($fb("fbFrInfo").textContent), $fb("fbFrInfo").textContent);
+      const n0 = fbDaten.rechnungen.length;
+      $fb("fbFrErstellen").click(); await warte(400);
+      pruef("Gutschrift ohne Steuernummer des Lieferanten: nichts erstellt", fbDaten.rechnungen.length === n0 && /Steuernummer oder USt-IdNr\. des Lieferanten/.test($fb("fbReMeldung").innerText), $fb("fbReMeldung").innerText);
+      $fb("fbFrGsSteuer").value = "11111/22222";
+      $fb("fbFrErstellenE").click(); await warte(400);
+      pruef("E-Gutschrift ohne Telefon/IBAN: genaue Liste, nichts erstellt", fbDaten.rechnungen.length === n0 && /Telefon/.test($fb("fbReMeldung").innerText) && /IBAN/.test($fb("fbReMeldung").innerText), $fb("fbReMeldung").innerText);
+      $fb("fbFrErstellen").click();
+      for (let i = 0; i < 40 && fbDaten.rechnungen.length === n0; i++) await warte(200);
+      const g = fbDaten.rechnungen[fbDaten.rechnungen.length - 1];
+      pruef("Gutschrift (PDF) erstellt", g && g.Art === "Gutschrift" && /^GS-/.test(g["Rechnungs-Nr."]) && g["Mandant-Daten"].Steuernummer === "11111/22222" && Math.abs(g.Brutto - 3018.4) < 0.001, JSON.stringify(g && {a: g.Art, nr: g["Rechnungs-Nr."], b: g.Brutto}));
+      const blatt = $fb("rechnungDruck").innerText;
+      pruef("Gutschrift-Blatt: Titel, Gutschriftsverfahren, Steuernummer Lieferant, § 24", /Gutschrift/.test(blatt) && /Gutschriftsverfahren/.test(blatt) && /Ihre Steuernummer\s*11111\/22222/.test(blatt) && /§ 24 UStG/.test(blatt) && !/Bitte überweisen Sie/.test(blatt), blatt.slice(0, 600));
+      pruef("Steuernummer in den Stammdaten des Lieferanten gemerkt", (await (async () => { for (let i = 0; i < 20; i++){ if ((fbDaten.mandanten.find(m => m.Kurzname === "Lieferant Test") || {}).Steuernummer) break; await warte(150); } return (fbDaten.mandanten.find(m => m.Kurzname === "Lieferant Test") || {}).Steuernummer; })()) === "11111/22222");
+      pruef("Gutschrift zählt die Rechnungsnummern nicht hoch", fbNaechsteNr(g.Firma, g.Datum) === fbNaechsteNrVon(fbDaten.firmen.find(f => f.Firma === g.Firma), g.Datum, fbDaten.rechnungen.filter(x => x !== g)));
+      $fb("reZu").click(); await warte(200);
+      const zeile = [...document.querySelectorAll("#fbReListe tr")].find(t => t.innerText.includes(g["Rechnungs-Nr."]));
+      pruef("Liste: Gutschrift gekennzeichnet, „wir zahlen noch“, Knopf „Überwiesen“, kein „Korrigieren“", zeile && /Gutschrift/.test(zeile.innerText) && /wir zahlen noch/.test(zeile.innerText) && /Überwiesen/.test(zeile.innerText) && !zeile.querySelector("[data-korrektur]"));
+      // Rechnungskorrektur über den Knopf in der Liste
+      const re = fbDaten.rechnungen.find(x => !x.Art && x.Status !== "storniert" && !x._box);
+      const kn = [...document.querySelectorAll("#fbReListe [data-korrektur]")].find(b => b.dataset.korrektur === re["Rechnungs-Nr."] && b.dataset.firma === re.Firma);
+      kn.click(); await warte(200);
+      pruef("„Korrigieren“ öffnet Korrektur mit gewählter Rechnung", fbFrei.art === "korrektur" && $fb("fbFrBezug").value === re["Rechnungs-Nr."] && !$fb("fbReFrei").hidden);
+      const r1 = $fb("fbFrPositionen").querySelector('tr[data-i="0"]');
+      [["text", "Zu viel berechnet"], ["menge", "1"], ["preis", String(fbZahl(re.Brutto) * 2)], ["mwst", "19"]].forEach(([kk, v]) => { const inp = r1.querySelector(`[data-k="${kk}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
+      const n1 = fbDaten.rechnungen.length;
+      $fb("fbFrErstellen").click(); await warte(400);
+      pruef("Korrektur höher als die Rechnung: abgelehnt", fbDaten.rechnungen.length === n1 && /höher als die Rechnung/.test($fb("fbReMeldung").innerText), $fb("fbReMeldung").innerText);
+      const pr = r1.querySelector('[data-k="preis"]'); pr.value = "10"; pr.dispatchEvent(new Event("input"));
+      $fb("fbFrErstellen").click();
+      for (let i = 0; i < 40 && fbDaten.rechnungen.length === n1; i++) await warte(200);
+      const ko = fbDaten.rechnungen[fbDaten.rechnungen.length - 1];
+      pruef("Korrektur erstellt: negativ, Verweis, normale Nummernfolge", ko.Art === "Korrektur" && ko["Korrektur zu"] === re["Rechnungs-Nr."] && Math.abs(ko.Brutto + 11.9) < 0.001 && /^\d{4}-\d{3}$/.test(ko["Rechnungs-Nr."]), JSON.stringify({a: ko.Art, b: ko.Brutto, nr: ko["Rechnungs-Nr."]}));
+      const blatt2 = $fb("rechnungDruck").innerText;
+      pruef("Korrektur-Blatt: „Rechnungskorrektur“, nicht „Gutschrift“", /Rechnungskorrektur/.test(blatt2) && /berichtigen unsere Rechnung/.test(blatt2) && !/Gutschrift/.test(blatt2));
+      pruef("Original vermerkt die Korrektur", fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === re["Rechnungs-Nr."] && x.Firma === re.Firma)["Korrigiert durch"] === ko["Rechnungs-Nr."]);
+      let f2 = ""; try { await fbSofort({typ: "storno", nr: re["Rechnungs-Nr."], firma: re.Firma}); } catch(e) { f2 = e.message; }
+      pruef("Korrigierte Rechnung: Storno nur nach Rückfrage beim Steuerberater", /schon eine Korrektur/.test(f2), f2);
+      let fehler = ""; try { await fbSofort({typ: "storno", nr: ko["Rechnungs-Nr."], firma: ko.Firma}); } catch(e) { fehler = e.message; }
+      pruef("Korrektur selbst nicht stornierbar", /nicht storniert werden/.test(fehler), fehler);
+      $fb("reZu").click(); await warte(100);
+      // Gutschrift stornieren → Storno-Gutschrift mit GS-Nummer
+      const sg = await fbSofort({typ: "storno", nr: g["Rechnungs-Nr."], firma: g.Firma, datum: fbHeuteIso()});
+      const sgB = fbDaten.rechnungen.find(x => x["Rechnungs-Nr."] === sg.nr && x.Firma === sg.firma);
+      pruef("Storno-Gutschrift: GS-Nummer, gekennzeichnet", /^GS-/.test(sg.nr) && sgB.Gutschrift && sgB.Art === "Storno" && fbXRechnungXml(fbBelegAusSpeicher(sgB)).includes("<ram:TypeCode>381</ram:TypeCode>"));
+      art.value = "rechnung"; art.dispatchEvent(new Event("change")); await warte(100);
+      pruef("Zurück auf „Rechnung“: Feld heißt wieder „Kunde“", $fb("fbFrKundeText").textContent === "Kunde" && $fb("fbFrArtInfo").innerHTML === "");
+      document.querySelector('[data-remodus="feld"]').click(); await warte(100);
+    } finally { window.confirm = echtConfirm; }
+  });
   await schritt("Fehlerprotokoll", async () => {
     localStorage.removeItem("poolehof-fehler-v1");
     fehlerMerken("Testfehler: Absichtlich ausgelöst", "TypeError: x\n    at testFunktion (http://127.0.0.1:8777/index.html:123:45)");
@@ -1437,6 +1500,24 @@
     const g = await ghAnfrage({aktion: "speichern", fach: "herde", daten: {x: 1}});
     pruef("Erntehelfer: Kuhliste schreiben – Konten-Dienst lehnt ab", g.keinRecht && !g.ok, JSON.stringify(g));
     pruef("Erntehelfer: Anleitungen nur lesen", anlAngemeldet() && !anlKannBearbeiten());
+    // Zuchtplanung gesperrt: Schloss, Hinweis, keine Kuhliste auf dem Gerät
+    {
+      pruef("Erntehelfer: Zuchtplanung gesperrt, Kuhliste vom Gerät gelöscht", hsZugang.rechte.zucht === "gesperrt" && !darf("zuchtSehen") && !herde && !localStorage.getItem(HERDE_KEY));
+      const g = await ghAnfrage({aktion: "laden", fach: "herde"});
+      pruef("Erntehelfer: Konten-Dienst gibt die Kuhliste nicht heraus", !g.ok && g.keinRecht, JSON.stringify(g));
+      navigiere("start"); history.replaceState(null, "", "#start");
+      const link = document.querySelector('.appnav-item[data-view="zucht"]');
+      pruef("Erntehelfer: Menüpunkt Zuchtplanung bleibt sichtbar, mit Schloss", !weg(link) && getComputedStyle(link, "::after").content.includes("🔒") && getComputedStyle(document.querySelector('.home-card[href="#besamung"] .home-card-pfeil'), "::after").content.includes("🔒"));
+      document.querySelectorAll(".kurz-meldung").forEach(e => e.remove());
+      link.click(); await warte(100);
+      const m = document.querySelector(".kurz-meldung");
+      pruef("Erntehelfer: Antippen → nur „noch nicht verfügbar“, bleibt auf der Startseite", m && /noch nicht verfügbar/.test(m.textContent) && !/Berechtigung|darf/.test(m.textContent) && location.hash === "#start" && document.getElementById("viewZucht").hidden, m && m.textContent);
+      document.querySelector('.home-card[href="#bullen"]').click(); await warte(100);
+      pruef("Erntehelfer: Karte Bullensuche ebenso", location.hash === "#start" && document.getElementById("viewZucht").hidden);
+      location.hash = "#besamung"; await warte(300);
+      pruef("Erntehelfer: direkte Adresse #besamung führt zur Startseite", location.hash === "#start" && document.getElementById("viewZucht").hidden, location.hash);
+      pruef("Erntehelfer: Startseite ohne „Kuhliste verbinden“", !/Kuhliste verbinden/.test(document.getElementById("homeHinweise").innerText));
+    }
     window.__alerts = []; const selbstVorher = JSON.stringify(bsSettings.selbst || {});
     if (herde){ const k = [...einteilen().map.keys()][0]; recUmstellen(k); }
     pruef("Erntehelfer: Holstein/Fleischrasse umstellen abgelehnt", JSON.stringify(bsSettings.selbst || {}) === selbstVorher && (!herde || window.__alerts.length === 1));
@@ -1453,13 +1534,14 @@
       pruef("Mit angefangenem Text: „Erst fertig eintragen“ möglich", !!document.querySelector("[data-neustart-zu]"));
       document.querySelector("[data-neustart-zu]").click(); pruef("Hinweis lässt sich dann schließen", !document.getElementById("neustartHinweis") && $fb("fbText").value === "angefangen");
       $fb("fbText").value = "";
-      await fetch("http://127.0.0.1:8782/__min/2"); clearTimeout(fbSync.nochmal);
+      await fetch("http://127.0.0.1:8782/__min/3"); clearTimeout(fbSync.nochmal);
       await fbSync();
       pruef("Nach dem Update: wartender Eintrag wird übertragen", !fbOps.length && fbArbeiten().some(a => a.ID === "ALT-1" && !a.__wartet) && !document.getElementById("neustartHinweis"), fbStatus.text);
       await fbAendern({typ: "loeschen", id: "ALT-1"});
     }
     // 5) Feldmanager: Rechnung erstellen, aber alte nicht sehen
     await anmelden("Felix Feld", "Rose-Turm-Kohl-55");
+    pruef("Feldmanager: Zuchtplanung ansehen (kein Schloss), Kuhliste kommt", darf("zuchtSehen") && !darf("zucht") && (await ghAnfrage({aktion: "laden", fach: "herde"})).ok);
     fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; $fb("fbSuche").value = ""; fbListeFilter = "alle"; fbRenderListe();
     pruef("Feldmanager: sieht die ganze Liste mit allen Einträgen", $fb("fbListeBody").querySelectorAll("[data-id]").length === fbArbeiten().length && fbArbeiten().length > 5 && !weg($fb("fbTabDoku")) && !/Nur deine/.test($fb("fbListeInfo").textContent), $fb("fbListeInfo").textContent);
     const erg = await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "Kalb Testverkauf", menge: 1, preis: 300, mwst: 7}]});

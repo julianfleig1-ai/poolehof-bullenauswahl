@@ -32,11 +32,12 @@ export const ROLLEN_STANDARD = [
   {id: "betriebsleiter", name: "Betriebsleiter", rechte: {feld: "aendern", zucht: "aendern", anl: "aendern", reErstellen: true, reAnsehen: true, technik: false, verwalten: false}},
   {id: "herdenmanager", name: "Herdenmanager", rechte: {feld: "aendern", zucht: "aendern", anl: "aendern", reErstellen: true, reAnsehen: false, technik: false, verwalten: false}},
   {id: "feldmanager", name: "Feldmanager", rechte: {feld: "aendern", zucht: "ansehen", anl: "aendern", reErstellen: true, reAnsehen: false, technik: false, verwalten: false}},
-  {id: "aushilfe", name: "Aushilfe", rechte: {feld: "eintragen", zucht: "ansehen", anl: "aendern", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
-  {id: "festangestellt", name: "Festangestellt", rechte: {feld: "eintragen", zucht: "ansehen", anl: "aendern", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
-  {id: "erntehelfer", name: "Erntehelfer", rechte: {feld: "eintragen", zucht: "ansehen", anl: "ansehen", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
+  {id: "aushilfe", name: "Aushilfe", rechte: {feld: "eintragen", zucht: "gesperrt", anl: "aendern", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
+  {id: "festangestellt", name: "Festangestellt", rechte: {feld: "eintragen", zucht: "gesperrt", anl: "aendern", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
+  {id: "erntehelfer", name: "Erntehelfer", rechte: {feld: "eintragen", zucht: "gesperrt", anl: "ansehen", reErstellen: false, reAnsehen: false, technik: false, verwalten: false}},
 ];
-const STUFEN = {feld: ["ansehen", "eintragen", "aendern"], zucht: ["ansehen", "aendern"], anl: ["ansehen", "aendern"]};
+// zucht „gesperrt“: Zuchtplanung erscheint mit Schloss, die Kuhliste wird gar nicht erst ausgeliefert
+const STUFEN = {feld: ["ansehen", "eintragen", "aendern"], zucht: ["gesperrt", "ansehen", "aendern"], anl: ["ansehen", "aendern"]};
 const SPERRE_VERSUCHE = 10, SPERRE_MINUTEN = 15;          // je Name
 const IP_VERSUCHE = 30, IP_MINUTEN = 60;                   // je Internet-Adresse (gegen Durchprobieren vieler Namen)
 // 426 ist wichtig: 401 würde alte Apps abmelden (nicht gesendete Einträge wären weg), 404 hieße „Speicher leer“.
@@ -197,6 +198,9 @@ async function weiterleiten(req, env, n, url){
   if (req.method !== "GET" && req.method !== "PUT") return json(cors, 405, {message: "Method not allowed"});
   if (req.method === "PUT" && (ziel.nurLesen || !darfSchreiben(n.rechte, ziel.bereich)))
     return json(cors, 403, {keinRecht: true, fehler: "Keine Berechtigung – das darf deine Rolle nur ansehen"});
+  const zuchtZu = n.rechte.zucht === "gesperrt";
+  if (zuchtZu && ziel.datei === "herde") return json(cors, 403, {keinRecht: true, gesperrt: true, fehler: "Die Zuchtplanung ist noch nicht verfügbar"});
+  if (zuchtZu && ziel.dateien) ziel.dateien = ziel.dateien.filter(d => d !== "herde.json");
   const gh = await einstLesen(env, "github", true);
   if (!gh) return json(cors, 503, {fehler: "Noch nicht eingerichtet"});
   if (ziel.blob){

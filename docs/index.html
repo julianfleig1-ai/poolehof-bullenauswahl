@@ -619,6 +619,8 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
   .appnav-item svg{width:24px;height:24px}
   .appnav-punkt{position:absolute;top:6px;left:calc(50% + 12px);margin:0}
   .appmain{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .appnav{transform:translateZ(0)}   /* eigene Ebene: bleibt beim Scrollen am iPhone unten kleben */
+  body.tastatur-offen .appnav{display:none}   /* Tastatur offen: Leiste weg, sonst schiebt sie das iPhone mit hoch */
   .wrap{padding-top:calc(16px + env(safe-area-inset-top))}
   /* iPhone zoomt bei Eingabefeldern unter 16 px automatisch hinein und bleibt dann
      versetzt – deshalb auf dem Handy überall mindestens 16 px */
@@ -862,6 +864,10 @@ button.fb-badge.ok:hover{text-decoration:underline}
 }
 .fb-zwischen{font-size:15px;margin:22px 0 8px;font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:600}
 .fb-re-kopf{margin-top:0}
+.fb-art-info{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:4px 0 12px;font-size:14px}
+.fb-art-info p{margin:0 0 8px}
+.fb-art-info .fb-form{margin-top:6px}
+.fb-gs{background:var(--indigo,#3f51b5);color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px}
 .fb-re-adresse{margin:14px 0 6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:14px}
 .fb-re-adresse .fb-form{margin-top:8px}
 .fb-pos{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
@@ -970,6 +976,13 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
   body{background:#fff}
   .panel{box-shadow:none;border:none}
 }
+/* Zuchtplanung gesperrt: Schloss statt Inhalt */
+body:not(.darf-zucht-sehen) .zucht-link{opacity:.55}
+body:not(.darf-zucht-sehen) .zucht-link .home-card-pfeil{font-size:0}
+body:not(.darf-zucht-sehen) .zucht-link .home-card-pfeil::after{content:"🔒";font-size:20px}
+body:not(.darf-zucht-sehen) .zucht-link small{visibility:hidden}
+body:not(.darf-zucht-sehen) .appnav-item.zucht-link::after{content:"🔒";position:absolute;font-size:11px;top:4px;left:calc(50% + 8px)}
+@media (min-width:901px){body:not(.darf-zucht-sehen) .appnav-item.zucht-link::after{position:static;margin-left:auto}}
 /* Persönliche Zugänge: was eine Rolle nicht darf, wird ausgeblendet */
 body:not(.darf-zucht) .nur-zucht, body:not(.darf-feld) .nur-feld, body:not(.darf-feldneu) .nur-feldneu,
 body:not(.darf-re-erstellen) .nur-re-erstellen, body:not(.darf-re-ansehen) .nur-re-ansehen, body:not(.darf-rechnung) .nur-rechnung, body:not(.darf-feld-alles) .nur-feld-alles,
@@ -1024,7 +1037,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
 <nav class="appnav" aria-label="Hauptmenü">
   <a class="appnav-brand" href="#start"><img src="img/logo.png" alt="" width="58" height="40"><span>Poolehof</span></a>
   <a class="appnav-item" data-view="start" href="#start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg><span>Start</span></a>
-  <a class="appnav-item" data-view="zucht" href="#zucht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"/><path d="M16 3c0 5-8 5-8 9s8 4 8 9"/><path d="M9 6.5h6M9 17.5h6M10.5 12h3"/></svg><span>Zuchtplanung</span><span class="appnav-punkt" id="navPunkt" hidden></span></a>
+  <a class="appnav-item zucht-link" data-view="zucht" href="#zucht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"/><path d="M16 3c0 5-8 5-8 9s8 4 8 9"/><path d="M9 6.5h6M9 17.5h6M10.5 12h3"/></svg><span>Zuchtplanung</span><span class="appnav-punkt" id="navPunkt" hidden></span></a>
   <a class="appnav-item" data-view="feld" href="#feld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 13c0-3.6 2.4-6 7-6 0 3.6-2.4 6-7 6z"/><path d="M5 21h14"/></svg><span>Feldbuch</span></a>
   <a class="appnav-item" data-view="anleitungen" href="#anleitungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg><span>Anleitungen</span></a>
   <a class="appnav-item appnav-einst" data-view="einstellungen" href="#einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Einstellungen</span><span class="appnav-punkt" id="navPunktEinst" hidden></span></a>
@@ -1048,12 +1061,12 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
 
     <h2 class="home-abschnitt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"/><path d="M16 3c0 5-8 5-8 9s8 4 8 9"/><path d="M9 6.5h6M9 17.5h6M10.5 12h3"/></svg>Zuchtplanung</h2>
     <div class="home-grid">
-      <a class="home-card" href="#bullen">
+      <a class="home-card zucht-link" href="#bullen">
         <span class="home-card-icon">🐂</span>
         <span class="home-card-text"><b>Bullensuche</b><small id="homeBullen">Bullen aus 5 Katalogen filtern</small></span>
         <span class="home-card-pfeil">›</span>
       </a>
-      <a class="home-card" href="#besamung">
+      <a class="home-card zucht-link" href="#besamung">
         <span class="home-card-icon">🐄</span>
         <span class="home-card-text"><b>Holstein oder Fleischrasse</b><small id="homeHerde">Welche Kühe bekommen Holstein?</small></span>
         <span class="home-card-pfeil">›</span>
@@ -1170,16 +1183,22 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <div id="fbTestphase" class="nur-technik"></div>
       <div class="fb-re-modus nur-re-erstellen" role="tablist" aria-label="Art der Rechnung">
         <button type="button" class="btn" data-remodus="feld" role="tab">🚜 Aus Feldarbeiten</button>
-        <button type="button" class="btn" data-remodus="frei" role="tab">📝 Freie Rechnung<small>Tierverkauf, Lohnarbeit, Sonstiges</small></button>
+        <button type="button" class="btn" data-remodus="frei" role="tab">📝 Freie Rechnung<small>Tierverkauf, Gutschrift, Korrektur …</small></button>
       </div>
       <div id="fbReFrei" class="nur-re-erstellen" hidden>
-        <h2>Freie Rechnung</h2>
-        <p class="bs-help">Für alles, was nicht aus dem Feldbuch kommt. Positionen frei eintippen oder aus der Artikelliste wählen – dann füllen sich Einheit, Preis und MwSt von selbst (Artikel pflegen: Stammdaten → Artikel &amp; Preise).</p>
+        <h2 id="fbFrTitel">Freie Rechnung</h2>
+        <p class="bs-help" id="fbFrHilfe">Für alles, was nicht aus dem Feldbuch kommt. Positionen frei eintippen oder aus der Artikelliste wählen – dann füllen sich Einheit, Preis und MwSt von selbst (Artikel pflegen: Stammdaten → Artikel &amp; Preise).</p>
         <div class="fb-form fb-re-kopf">
+          <label class="breit">Was erstellen?<select id="fbFrArt">
+            <option value="rechnung">Rechnung (wir verkaufen)</option>
+            <option value="gutschrift">Gutschrift (wir kaufen ein)</option>
+            <option value="korrektur">Rechnungskorrektur (Betrag zurück)</option>
+          </select></label>
           <label>Firma<select id="fbFrFirma"></select></label>
-          <label>Kunde<select id="fbFrKunde"></select></label>
-          <label>Rechnungsdatum<input type="date" id="fbFrDatum"></label>
+          <label><span id="fbFrKundeText">Kunde</span><select id="fbFrKunde"></select></label>
+          <label><span id="fbFrDatumText">Rechnungsdatum</span><input type="date" id="fbFrDatum"></label>
         </div>
+        <div id="fbFrArtInfo"></div>
         <div id="fbFrAdresse" class="fb-re-adresse"></div>
         <div id="fbFrPositionen"></div>
         <div id="fbFrSumme" class="fb-re-summe"></div>
@@ -2737,12 +2756,14 @@ function renderZurueck(){
   if (l) l.hidden = verlaufTiefe() < 1 || !!(history.state && history.state.modal);
 }
 function zeigeAdresse(ziel){
+  if (zuchtZiel(ziel) && zuchtGesperrt()){ kurzMeldung(ZUCHT_ZU_TEXT); ziel = "start"; history.replaceState(history.state, "", "#start"); }
   navigiere(ziel || "start");
   const m = String(ziel || "").match(/^feld-(\w+)$/);
   if (m && typeof fbZeigeTab === "function" && fbTab !== m[1]) fbZeigeTab(m[1]);
   renderZurueck();
 }
 function geheZu(ziel){
+  if (zuchtZiel(ziel) && zuchtGesperrt()){ kurzMeldung(ZUCHT_ZU_TEXT); return; }
   if (location.hash === "#" + ziel) return;
   const jetzt = location.hash.slice(1);
   if (ziel === "feld" && /^feld(-\w+)?$/.test(jetzt)) return;                        // schon im Feldbuch
@@ -3496,7 +3517,7 @@ function renderStart(){
   const hinweise = [];
   if (kaputt.length) hinweise.push(["warn", "#bullen", `<b>Bullen-Abruf:</b> ${esc(kaputt.join(", "))} gerade nicht erreichbar – es wird der letzte Stand angezeigt`]);
   if (!hsZugang && hsStatus.zustand === "getrennt" && /Neuer Speicher/.test(hsStatus.text || "")) hinweise.push(["warn", "#einstellungen", "<b>Neuer Speicher:</b> einmal mit dem neuen Hof-Passwort anmelden – deine Daten auf diesem Gerät werden übernommen"]);
-  else if (!herde && HOF_SPEICHER_URL && !hsZugang) hinweise.push(["info", "#besamung", "<b>Kuhliste verbinden:</b> einmal mit Name und Passwort anmelden, dann ist sie auf allen Geräten da"]);
+  else if (!herde && HOF_SPEICHER_URL && !hsZugang && !zuchtGesperrt()) hinweise.push(["info", "#besamung", "<b>Kuhliste verbinden:</b> einmal mit Name und Passwort anmelden, dann ist sie auf allen Geräten da"]);
   if (hsZugang && HS_MODUS === "github" && darf("technik")){ const a = ghSchluesselAblauf(); if (a && a - new Date() < 30 * 86400000) hinweise.push(["warn", "#einstellungen", `<b>GitHub-Schlüssel läuft am ${a.toLocaleDateString("de-DE")} ab</b> – Claude Bescheid geben`]); }
   document.getElementById("homeHinweise").innerHTML = hinweise.map(([cls, href, text]) =>
     `<a class="home-hinweis ${cls}" href="${href}"><span>${cls === "warn" ? "⚠" : "ℹ"}</span><span>${text}</span><span>›</span></a>`).join("");
@@ -4261,7 +4282,7 @@ function geraetName(){
 }
 // Stufe dieser App-Version. Der Konten-Dienst gibt Versionen unter seiner MIN_APP keine Daten mehr.
 // Nur erhöhen, wenn alte Versionen wirklich nicht mehr laufen dürfen: erst App veröffentlichen, dann MIN_APP anheben.
-const APP_STUFE = "2";
+const APP_STUFE = "3";
 function appVeraltet(status){
   if (status !== 426 || document.getElementById("neustartHinweis")) return;
   const el = document.createElement("div");
@@ -4303,6 +4324,7 @@ function darf(was){
   const r = rechte();
   switch (was){
     case "zucht": return r.zucht === "aendern";
+    case "zuchtSehen": return r.zucht !== "gesperrt";   // „gesperrt“: Zuchtplanung mit Schloss
     case "feld": return r.feld === "aendern";
     case "feldNeu": return r.feld === "aendern" || r.feld === "eintragen";
     case "anl": return r.anl === "aendern";
@@ -4315,6 +4337,21 @@ function darf(was){
     case "verwalten": return !!rechteEcht().verwalten && !ansichtAls;
   }
   return false;
+}
+// Zuchtplanung gesperrt: Knöpfe bleiben (mit Schloss), Antippen zeigt nur einen Hinweis.
+// Ist das Gerät selbst gesperrt (nicht nur „Ansehen als …“), wird eine alte Kuhliste auf dem Gerät gelöscht.
+const ZUCHT_ZU_TEXT = "🔒 Die Zuchtplanung ist noch nicht verfügbar.";
+function zuchtZiel(ziel){ return /^(zucht|bullen|besamung)$/.test(String(ziel || "")); }
+function zuchtGesperrt(){ let an = false; try { an = !!hsZugang; } catch(e) {} return an && !darf("zuchtSehen"); }
+function kurzMeldung(text){
+  document.querySelectorAll(".kurz-meldung").forEach(e => e.remove());
+  const el = document.createElement("div"); el.className = "hl-meldung kurz-meldung"; el.setAttribute("role", "status"); el.textContent = text;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+function zuchtSperreAnwenden(){
+  let echt = false; try { echt = !!(hsZugang && hsZugang.konto && rechteEcht().zucht === "gesperrt"); } catch(e) {}
+  if (echt && typeof herde !== "undefined" && herde){ herde = null; speichereHerde(); try { localStorage.removeItem(HS_HERDE_STAND_KEY); } catch(e) {} }
+  if (zuchtGesperrt() && zuchtZiel(location.hash.slice(1))){ history.replaceState(history.state, "", "#start"); navigiere("start"); }
 }
 function ansichtSetzen(rolle){
   ansichtAls = rolle ? {id: rolle.id, name: rolle.name, rechte: rolle.rechte} : null;
@@ -4342,11 +4379,12 @@ function rechteAnwenden(){
   const b = document.body;
   if (!b) return;
   let an = false; try { an = !!hsZugang; } catch(e) {}
-  [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-feld-alles", "feldAlles"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
+  [["darf-zucht", "zucht"], ["darf-feld", "feld"], ["darf-feldneu", "feldNeu"], ["darf-feld-alles", "feldAlles"], ["darf-zucht-sehen", "zuchtSehen"], ["darf-anl", "anl"], ["darf-re-erstellen", "reErstellen"],
    ["darf-re-ansehen", "reAnsehen"], ["darf-rechnung", "rechnung"], ["darf-auswahl", "auswahl"], ["darf-technik", "technik"]]
     .forEach(([k, w]) => b.classList.toggle(k, !an || darf(w)));
   ["zucht", "anl", "feld"].forEach(w => b.classList.toggle("recht-" + w + "-aus", an && !darf(w)));
   b.classList.toggle("konto-modus", an && !!hsZugang.konto);
+  zuchtSperreAnwenden();
   document.getElementById("fbTabListeText").textContent = !an || darf("feldAlles") ? "alle Feldarbeiten" : "deine Einträge";
   const ban = document.getElementById("ansichtBanner");
   if (ban){
@@ -4703,6 +4741,7 @@ async function hsSpeichern(){
 
 async function hsAbgleichen(){
   if (!HOF_SPEICHER_URL || !hsZugang) return;
+  if (hsZugang.konto && rechteEcht().zucht === "gesperrt"){ zuchtSperreAnwenden(); hsStatus = {zustand: "ok", text: "Verbunden"}; renderHofSpeicher(); return; }
   hsStatus = {zustand: "verbinde", text: "Gleiche mit dem Hof-Speicher ab …"}; renderHofSpeicher();
   try {
     const gemerkt = hsHerdeStand();
@@ -4818,7 +4857,7 @@ const FB_TAB_KEY = "poolehof-feldbuch-tab-v1";
 const FB_TABS = ["eintragen", "liste", "rechnung", "auswertung", "doku", "stamm"];
 const FB_FELDER = ["Datum", "Mandant", "Tätigkeit", "Kultur", "Ort / Schlag", "Menge", "Einheit", "Stunden", "Mittel / Dünger", "Bemerkung", "BBCH", "Uhrzeit", "Anwender"];
 const FB_FIRMA_FELDER = ["Firma", "Inhaber", "Straße", "PLZ Ort", "Steuernummer", "USt-IdNr.", "Bank", "IBAN", "BIC", "Telefon", "E-Mail", "Hinweis auf Rechnung", "Grund Steuerbefreiung", "Letzte Rechnungs-Nr."];
-const FB_MANDANT_FELDER = ["Kurzname", "Name", "Andere Namen", "Straße", "PLZ Ort", "E-Mail", "Notiz"];
+const FB_MANDANT_FELDER = ["Kurzname", "Name", "Andere Namen", "Straße", "PLZ Ort", "E-Mail", "Telefon", "Steuernummer", "Notiz"];
 const FB_STANDARD_LISTEN = {
   "Tätigkeiten": ["Pflügen", "Grubbern", "Eggen", "Striegeln", "Walzen", "Mulchen", "Säen", "Düngen", "Kalken", "Gülle fahren", "Mist streuen",
                   "Pflanzenschutz", "Mähen", "Kreiseln", "Schwaden", "Häckseln", "Pressen", "Ballen fahren", "Dreschen", "Transport", "Silo walzen",
@@ -4893,7 +4932,17 @@ function fbRechnungAnwenden(d, a){
     // Nochmal abrechnen geht nur, wenn es beim Erstellen ausdrücklich bestätigt wurde
     if (z.Rechnung && !(a.nochmal || []).includes(p.id)) throw new Error(`Eine Arbeit ist inzwischen schon abgerechnet (Rechnung ${z.Rechnung})`);
   });
-  const nr = fbNaechsteNrVon(firma, a.datum, d.rechnungen);
+  const gs = a.art === "gutschrift", ko = a.art === "korrektur";
+  let alt = null;
+  if (ko){
+    alt = d.rechnungen.find(x => x["Rechnungs-Nr."] === a.bezug && x.Firma === a.firma);
+    if (!alt || alt._box) throw new Error("Die zu korrigierende Rechnung wurde nicht gefunden");
+    if (alt.Art || alt.Status === "storniert") throw new Error("Diese Rechnung kann nicht mehr korrigiert werden (storniert)");
+    if (alt.Mandant !== a.mandant) throw new Error("Die Rechnung gehört zu einem anderen Kunden");
+  }
+  if (gs && !(a.lieferant && String(a.lieferant.steuer || "").trim())) throw new Error("Steuernummer des Lieferanten fehlt");
+  if ((gs || ko) && pos.some(p => !p.frei)) throw new Error("Gutschrift und Korrektur nur mit freien Positionen");
+  const nr = gs ? fbNaechsteGsNrVon(firma, a.datum, d.rechnungen) : fbNaechsteNrVon(firma, a.datum, d.rechnungen);
   if (d.rechnungen.some(x => x.Firma === a.firma && x["Rechnungs-Nr."] === nr)) throw new Error("Rechnungsnummer wäre doppelt – bitte nochmal");   // Sicherheitsnetz
   // MwSt je Position (Prozent); ältere Rechnungen hatten einen Satz für alles (a.mwst als Bruch)
   const standardSatz = a.mwst === undefined || a.mwst === null ? 19 : Number(a.mwst) * 100;
@@ -4909,13 +4958,20 @@ function fbRechnungAnwenden(d, a){
   const gruppen = fbMwstGruppen(pos);
   const mwst = Math.round(gruppen.reduce((s, g) => s + g.steuer, 0) * 100) / 100, brutto = Math.round((netto + mwst) * 100) / 100;
   const satz = gruppen.length === 1 ? gruppen[0].satz / 100 : null;
-  firma["Letzte Rechnungs-Nr."] = nr;
+  if (!gs) firma["Letzte Rechnungs-Nr."] = nr;
   // Firmen- und Kundendaten so festhalten, wie sie beim Erstellen waren – die Rechnung (PDF und E-Rechnung)
   // bleibt dadurch genau gleich, auch wenn sich später eine Adresse ändert
   const {"Letzte Rechnungs-Nr.": _letzte, ...firmaDaten} = firma;
   const mandantDaten = fbKopie(d.mandanten.find(m => m.Kurzname === a.mandant) || {Kurzname: a.mandant});
-  d.rechnungen.push({"Rechnungs-Nr.": nr, Firma: a.firma, Datum: a.datum, Mandant: a.mandant, Netto: netto, "MwSt-Satz": satz, "MwSt je Satz": gruppen, MwSt: mwst, Brutto: brutto,
-                     Positionen: pos, Erstellt: a.zeit, Status: "", Format: a.format === "e-rechnung" ? "e-rechnung" : "pdf", Quelle: a.quelle === "frei" ? "frei" : "feldbuch", Test: !d.offiziellSeit, "Firma-Daten": fbKopie(firmaDaten), "Mandant-Daten": mandantDaten});
+  if (gs) Object.assign(mandantDaten, fbLieferantSteuer(a.lieferant.steuer), {IBAN: String(a.lieferant.iban || "").replace(/\s/g, "").toUpperCase()});
+  // Korrektur: Beträge negativ speichern (wie beim Storno) – die Summe aller Belege bleibt der richtige Umsatz
+  const vz = ko ? -1 : 1, z = n => n === null ? null : Math.round(vz * n * 100) / 100;
+  const eintrag = {"Rechnungs-Nr.": nr, Firma: a.firma, Datum: a.datum, Mandant: a.mandant, Netto: z(netto), "MwSt-Satz": satz, "MwSt je Satz": ko ? gruppen.map(g => ({...g, netto: z(g.netto), steuer: z(g.steuer)})) : gruppen, MwSt: z(mwst), Brutto: z(brutto),
+                     Positionen: pos, Erstellt: a.zeit, Status: "", Format: a.format === "e-rechnung" ? "e-rechnung" : "pdf", Quelle: a.quelle === "frei" ? "frei" : "feldbuch", Test: !d.offiziellSeit, "Firma-Daten": fbKopie(firmaDaten), "Mandant-Daten": mandantDaten};
+  if (gs) eintrag.Art = "Gutschrift";
+  if (ko) Object.assign(eintrag, {Art: "Korrektur", "Korrektur zu": alt["Rechnungs-Nr."], "Korrektur zu Datum": alt.Datum});
+  d.rechnungen.push(eintrag);
+  if (ko) alt["Korrigiert durch"] = [alt["Korrigiert durch"], nr].filter(Boolean).join(", ");
   pos.forEach(p => {
     const z = !p.frei && d.feldarbeiten.find(x => x.ID === p.id);
     if (!z) return;
@@ -4927,8 +4983,7 @@ function fbRechnungAnwenden(d, a){
     if (alt) Object.assign(alt, {"Preis (€)": p.preis, "MwSt (%)": p.mwst, Stand: a.zeit});
     else d.preise.push({"Tätigkeit": p.taetigkeit, Einheit: p.einheit, Mandant: a.mandant, "Preis (€)": p.preis, "MwSt (%)": p.mwst, Stand: a.zeit});
   });
-  return {nr, firmaName: a.firma, datum: a.datum, firma: fbKopie(firma), mandant: fbKopie(d.mandanten.find(m => m.Kurzname === a.mandant) || {Kurzname: a.mandant}),
-          positionen: pos, netto, mwstSatz: satz, gruppen, mwst, brutto, test: !d.offiziellSeit, format: a.format === "e-rechnung" ? "e-rechnung" : "pdf"};
+  return fbBelegAusSpeicher(eintrag, d);
 }
 // Storno: Die Rechnung bleibt (als „storniert“) stehen, dazu kommt eine Stornorechnung mit
 // eigener, fortlaufender Nummer und denselben Positionen mit umgekehrtem Vorzeichen.
@@ -4938,6 +4993,7 @@ function fbStornoAnwenden(d, op){
   if (!r) throw new Error("Rechnung nicht gefunden");
   if (r._box) throw new Error(RE_KEIN_RECHT);
   if (r.Art === "Storno") throw new Error("Eine Stornorechnung selbst kann nicht storniert werden");
+  if (r.Art === "Korrektur") throw new Error("Eine Korrektur kann nicht storniert werden – bei Bedarf die ursprüngliche Rechnung stornieren");
   if (r.Status === "storniert"){
     // schon storniert (z. B. Wiederholung nach Funkloch) → vorhandene Stornorechnung zurückgeben, keine zweite
     const s = d.rechnungen.find(x => x.Art === "Storno" && x["Storno zu"] === r["Rechnungs-Nr."] && x.Firma === r.Firma);
@@ -4947,13 +5003,15 @@ function fbStornoAnwenden(d, op){
   const firma = d.firmen.find(f => f.Firma === r.Firma);
   if (!firma) throw new Error(`Firma „${r.Firma}“ fehlt in den Stammdaten`);
   const datum = op.datum || fbHeuteIso();
-  const nr = fbNaechsteNrVon(firma, datum, d.rechnungen);
+  const gs = r.Art === "Gutschrift";
+  const nr = gs ? fbNaechsteGsNrVon(firma, datum, d.rechnungen) : fbNaechsteNrVon(firma, datum, d.rechnungen);
   if (d.rechnungen.some(x => x.Firma === r.Firma && x["Rechnungs-Nr."] === nr)) throw new Error("Rechnungsnummer wäre doppelt – bitte nochmal");
+  if (r["Korrigiert durch"]) throw new Error(`Zu dieser Rechnung gibt es schon eine Korrektur (${r["Korrigiert durch"]}) – bitte beim Steuerberater nachfragen, wie storniert werden soll`);
   const minus = n => n === null || n === undefined || n === "" ? n : -Math.abs(Number(n) || 0);
   let pos = Array.isArray(r.Positionen) ? r.Positionen : []; if (typeof r.Positionen === "string") { try { pos = JSON.parse(r.Positionen); } catch(e) { pos = []; } }
   const gruppen = (r["MwSt je Satz"] || []).map(g => ({satz: g.satz, netto: minus(g.netto), steuer: minus(g.steuer)}));
-  firma["Letzte Rechnungs-Nr."] = nr;
-  d.rechnungen.push({"Rechnungs-Nr.": nr, Art: "Storno", "Storno zu": r["Rechnungs-Nr."], "Storno zu Datum": r.Datum, Firma: r.Firma, Datum: datum, Mandant: r.Mandant,
+  if (!gs) firma["Letzte Rechnungs-Nr."] = nr;
+  d.rechnungen.push({"Rechnungs-Nr.": nr, Art: "Storno", ...(gs ? {Gutschrift: true} : {}), "Storno zu": r["Rechnungs-Nr."], "Storno zu Datum": r.Datum, Firma: r.Firma, Datum: datum, Mandant: r.Mandant,
                      Netto: minus(r.Netto), "MwSt-Satz": r["MwSt-Satz"], "MwSt je Satz": gruppen, MwSt: minus(r.MwSt), Brutto: minus(r.Brutto),
                      Positionen: fbKopie(pos), Erstellt: op.zeit, Status: "", Format: r.Format || "pdf", Test: r.Test,
                      "Firma-Daten": fbKopie(r["Firma-Daten"] || null), "Mandant-Daten": fbKopie(r["Mandant-Daten"] || null)});
@@ -6502,6 +6560,22 @@ function fbPreisVorschlag(taetigkeit, einheit, mandant){
   const p = passend[passend.length - 1];
   return p ? fbZahl(p["Preis (€)"]) : null;
 }
+// Gutschriften: eigene fortlaufende Nummern je Firma und Jahr (GS-2027-001)
+function fbNaechsteGsNrVon(firma, datum, rechnungen = []){
+  const jahr = Number(String(datum || fbHeuteIso()).slice(0, 4));
+  let hoechste = 0;
+  (rechnungen || []).filter(x => firma && x.Firma === firma.Firma).forEach(x => { const m = String(x["Rechnungs-Nr."] || "").match(/^GS-(\d{4})-(\d+)$/); if (m && Number(m[1]) === jahr) hoechste = Math.max(hoechste, Number(m[2])); });
+  return `GS-${jahr}-${String(hoechste + 1).padStart(3, "0")}`;
+}
+function fbNaechsteGsNr(firma, datum){
+  const f = ((fbDaten && fbDaten.firmen) || []).find(x => x.Firma === firma) || {Firma: firma};
+  return fbNaechsteGsNrVon(f, datum, (fbDaten && fbDaten.rechnungen) || []);
+}
+// "DE123456789" → USt-IdNr., sonst Steuernummer
+function fbLieferantSteuer(t){
+  const v = String(t || "").trim();
+  return /^DE\s*\d{3}\s*\d{3}\s*\d{3}$/i.test(v) ? {"USt-IdNr.": v.replace(/\s/g, "").toUpperCase()} : {Steuernummer: v};
+}
 function fbNaechsteNr(firma, datum){
   const f = ((fbDaten && fbDaten.firmen) || []).find(x => x.Firma === firma) || {Firma: firma};
   return fbNaechsteNrVon(f, datum, (fbDaten && fbDaten.rechnungen) || []);
@@ -6723,7 +6797,45 @@ function fbReMeldung(text, ok = false){
 }
 // --- Freie Rechnung (Tierverkauf, Lohnarbeit, Sonstiges – ohne Feldbuch) -------------------
 let fbReModus = (() => { try { return sessionStorage.getItem("poolehof-re-modus") || "feld"; } catch(e) { return "feld"; } })();
-const fbFrei = {firma: "", kunde: "", positionen: []};
+const fbFrei = {art: "rechnung", firma: "", kunde: "", positionen: [], bezug: "", iban: ""};
+const FB_ART_NAME = {rechnung: "Rechnung", gutschrift: "Gutschrift", korrektur: "Rechnungskorrektur"};
+// Rechnungen, die mit einer Korrektur geändert werden können (nicht storniert, kein Storno/Gutschrift)
+function fbKorrigierbar(firma, kunde){
+  return ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && !r.Art && r.Status !== "storniert" && r.Firma === firma && (!kunde || r.Mandant === kunde))
+    .sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
+}
+// IBAN des Lieferanten aus der letzten Gutschrift vorschlagen (steht nur in den verschlüsselten Belegen, nicht in den Stammdaten)
+function fbLetzteLieferantIban(kunde){
+  const g = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && r.Art === "Gutschrift" && r.Mandant === kunde).sort((a, b) => String(b.Erstellt || b.Datum).localeCompare(String(a.Erstellt || a.Datum)))[0];
+  return g && g["Mandant-Daten"] ? g["Mandant-Daten"].IBAN || "" : "";
+}
+function fbRenderFreiArt(){
+  const art = fbFrei.art, gs = art === "gutschrift", ko = art === "korrektur";
+  $fb("fbFrArt").value = art;
+  $fb("fbFrTitel").textContent = gs ? "Gutschrift" : ko ? "Rechnungskorrektur" : "Freie Rechnung";
+  $fb("fbFrHilfe").hidden = gs || ko;
+  $fb("fbFrKundeText").textContent = gs ? "Lieferant" : "Kunde";
+  $fb("fbFrDatumText").textContent = gs ? "Datum der Gutschrift" : ko ? "Datum der Korrektur" : "Rechnungsdatum";
+  $fb("fbFrErstellen").textContent = `📄 ${FB_ART_NAME[art]} als PDF`;
+  $fb("fbFrErstellenE").textContent = `🧾 E-${FB_ART_NAME[art]} (XML + PDF)`;
+  const el = $fb("fbFrArtInfo");
+  if (gs){
+    const m = ((fbDaten && fbDaten.mandanten) || []).find(x => x.Kurzname === fbFrei.kunde) || {};
+    if (!fbFrei.iban && fbFrei.kunde) fbFrei.iban = fbLetzteLieferantIban(fbFrei.kunde);
+    el.innerHTML = `<div class="fb-art-info"><p><b>Gutschrift:</b> Wir kaufen beim Lieferanten ein (z. B. Mais, Gras, Gülle, Lohnarbeit) und schreiben die Abrechnung selbst. Das geht nur, wenn es mit dem Lieferanten <b>vorher vereinbart</b> ist (§ 14 Abs. 2 UStG) – am besten schriftlich. Widerspricht er, gilt die Gutschrift nicht mehr.</p>
+      <p><b>MwSt = Satz des Lieferanten:</b> normal 19 % bzw. 7 %; pauschalierender Landwirt den Durchschnittssatz (derzeit 7,8 % – Satz für 2027 beim Steuerberater prüfen).</p>
+      <div class="fb-form"><label>Steuernummer oder USt-IdNr. des Lieferanten (Pflicht)<input id="fbFrGsSteuer" value="${esc(m.Steuernummer || "")}" placeholder="z. B. 22200/12345"></label>
+      <label>IBAN des Lieferanten (dahin überweisen wir)<input id="fbFrGsIban" value="${esc(fbFrei.iban)}" placeholder="DE…" autocomplete="off"></label></div></div>`;
+    $fb("fbFrGsIban").addEventListener("input", e => { fbFrei.iban = e.target.value; });
+  } else if (ko){
+    const liste = fbKorrigierbar(fbFrei.firma, fbFrei.kunde);
+    if (!liste.some(r => r["Rechnungs-Nr."] === fbFrei.bezug)) fbFrei.bezug = "";
+    el.innerHTML = `<div class="fb-art-info"><p><b>Rechnungskorrektur:</b> Ein Teil einer Rechnung war zu viel oder falsch (z. B. zu viele Hektar). Unten nur das eintragen, was <b>abgezogen</b> wird – Menge und Preis positiv. Ganze Rechnung falsch? Dann lieber unter „Bisherige Rechnungen“ stornieren.</p>
+      <div class="fb-form"><label>Korrektur zu Rechnung<select id="fbFrBezug"><option value="">– Rechnung wählen –</option>${liste.map(r => `<option value="${esc(r["Rechnungs-Nr."])}" ${r["Rechnungs-Nr."] === fbFrei.bezug ? "selected" : ""}>${esc(r["Rechnungs-Nr."])} vom ${esc(fbDatumAnzeige(r.Datum))} · ${fbEuro(fbZahl(r.Brutto))}</option>`).join("")}</select></label></div>
+      ${fbFrei.kunde && !liste.length ? `<p class="einst-warn">Für ${esc(fbFrei.kunde)} gibt es bei dieser Firma keine Rechnung zum Korrigieren.</p>` : ""}</div>`;
+    $fb("fbFrBezug").addEventListener("change", e => { fbFrei.bezug = e.target.value; fbFreiSumme(); });
+  } else el.innerHTML = "";
+}
 function fbFreiLeer(){ return {datum: $fb("fbFrDatum").value || fbHeuteIso(), text: "", menge: "1", einheit: "", preis: "", mwst: "19"}; }
 function fbReModusSetzen(m){
   fbReModus = m; try { sessionStorage.setItem("poolehof-re-modus", m); } catch(e) {}
@@ -6737,7 +6849,8 @@ function fbRenderFrei(){
   if (!firmen.some(f => f.Firma === fbFrei.firma)) fbFrei.firma = (firmen[0] || {}).Firma || "";
   $fb("fbFrFirma").innerHTML = firmen.map(f => `<option ${f.Firma === fbFrei.firma ? "selected" : ""}>${esc(f.Firma)}</option>`).join("");
   const kunden = ((fbDaten && fbDaten.mandanten) || []).filter(m => !fbIstEigen(m.Kurzname)).sort((a, b) => a.Kurzname.localeCompare(b.Kurzname, "de"));
-  $fb("fbFrKunde").innerHTML = `<option value="">– Kunde wählen –</option>${kunden.map(m => `<option value="${esc(m.Kurzname)}" ${m.Kurzname === fbFrei.kunde ? "selected" : ""}>${esc(m.Kurzname)}${m.Name && m.Name !== m.Kurzname ? " – " + esc(m.Name) : ""}</option>`).join("")}<option value="__neu">＋ Neuer Kunde …</option>`;
+  $fb("fbFrKunde").innerHTML = `<option value="">– Kunde wählen –</option>${kunden.map(m => `<option value="${esc(m.Kurzname)}" ${m.Kurzname === fbFrei.kunde ? "selected" : ""}>${esc(m.Kurzname)}${m.Name && m.Name !== m.Kurzname ? " – " + esc(m.Name) : ""}</option>`).join("")}<option value="__neu">＋ Neuer ${fbFrei.art === "gutschrift" ? "Lieferant" : "Kunde"} …</option>`;
+  $fb("fbFrKunde").options[0].textContent = fbFrei.art === "gutschrift" ? "– Lieferant wählen –" : "– Kunde wählen –";
   if (!$fb("fbFrDatum").value) $fb("fbFrDatum").value = fbHeuteIso();
   // Artikelliste für die Vorschläge
   const artikel = [...new Set(((fbDaten && fbDaten.standardpreise) || []).map(p => p["Tätigkeit"]).filter(Boolean))];
@@ -6747,6 +6860,8 @@ function fbRenderFrei(){
     ? `<b>Rechnung an:</b> ${esc(adr.Name)}, ${esc(adr["Straße"])}, ${esc(adr["PLZ Ort"])} <a href="#" id="fbFrAdrAendern">ändern</a>`
     : `<span class="einst-warn">Adresse von ${esc(fbFrei.kunde)} fehlt noch.</span> <a href="#" id="fbFrAdrAendern">Jetzt eintragen</a>`;
   if ($fb("fbFrAdrAendern")) $fb("fbFrAdrAendern").addEventListener("click", e => { e.preventDefault(); fbMandantDialog(fbFrei.kunde); });
+  if (fbFrei.art === "gutschrift") $fb("fbFrAdresse").innerHTML = $fb("fbFrAdresse").innerHTML.replace("<b>Rechnung an:</b>", "<b>Gutschrift an:</b>");
+  fbRenderFreiArt();
   if (!fbFrei.positionen.length) fbFrei.positionen.push(fbFreiLeer());
   const zeile = (p, i) => `<tr data-i="${i}">
       <td><input type="date" data-k="datum" value="${esc(p.datum)}" aria-label="Leistungsdatum"></td>
@@ -6789,22 +6904,33 @@ function fbFreiSumme(){
   });
   const gruppen = fbMwstGruppen(pos), mwst = gruppen.reduce((s, g) => s + g.steuer, 0);
   $fb("fbFrSumme").innerHTML = `<div>Netto: ${fbEuro(netto)}</div>${gruppen.filter(g => g.netto).map(g => `<div>MwSt ${fbZahlText(g.satz, 1)} %${gruppen.length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}: ${fbEuro(g.steuer)}</div>`).join("")}<div><b>Gesamt: ${fbEuro(netto + mwst)}</b></div>`;
-  $fb("fbFrInfo").textContent = fbFrei.firma ? `wird Rechnung Nr. ${fbNaechsteNr(fbFrei.firma, $fb("fbFrDatum").value)}` : "";
+  $fb("fbFrInfo").textContent = fbFrei.firma ? `wird ${FB_ART_NAME[fbFrei.art]} Nr. ${fbFrei.art === "gutschrift" ? fbNaechsteGsNr(fbFrei.firma, $fb("fbFrDatum").value) : fbNaechsteNr(fbFrei.firma, $fb("fbFrDatum").value)}` : "";
 }
 function fbFreiErstellen(format){
   const auswahl = fbFrei.positionen.map((p, i) => ({...p, id: "frei-" + i, i, taetigkeit: ""}))
     .filter(p => String(p.text).trim() || fbZahl(p.preis))
     .map(p => ({...p, text: String(p.text).trim() || "Position", datum: p.datum || $fb("fbFrDatum").value || fbHeuteIso()}));
-  return fbRechnungAbschliessen({format, firma: fbFrei.firma, mandant: fbFrei.kunde, datum: $fb("fbFrDatum").value || fbHeuteIso(), auswahl, frei: true,
+  const art = fbFrei.art, gs = art === "gutschrift";
+  const extra = gs ? {steuer: ($fb("fbFrGsSteuer") || {}).value || "", iban: ($fb("fbFrGsIban") || {}).value || ""} : null;
+  return fbRechnungAbschliessen({format, art, bezug: art === "korrektur" ? fbFrei.bezug : "", gs: extra, firma: fbFrei.firma, mandant: fbFrei.kunde, datum: $fb("fbFrDatum").value || fbHeuteIso(), auswahl, frei: true,
     markiere: (p, feld) => { const tr = $fb("fbFrPositionen").querySelector(`tr[data-i="${p.i}"]`); if (tr) tr.querySelector(`[data-k="${feld}"]`).classList.add("fehlt"); },
-    fertig: () => { fbFrei.positionen = []; fbRenderFrei(); }});
+    fertig: () => { fbFrei.positionen = []; fbFrei.bezug = ""; fbRenderFrei(); }});
+}
+// Aus „Bisherige Rechnungen“: Korrektur zu einer bestimmten Rechnung vorbereiten
+function fbKorrekturStarten(nr, firma){
+  const r = ((fbDaten && fbDaten.rechnungen) || []).find(x => x["Rechnungs-Nr."] === nr && x.Firma === firma);
+  if (!r) return;
+  Object.assign(fbFrei, {art: "korrektur", firma, kunde: r.Mandant, bezug: nr, positionen: []});
+  fbReModusSetzen("frei"); fbRenderFrei();
+  $fb("fbReFrei").scrollIntoView({block: "start", behavior: "smooth"});
 }
 document.querySelectorAll("[data-remodus]").forEach(b => b.addEventListener("click", () => { if (fbReModus !== b.dataset.remodus) fbReMeldung(""); fbReModusSetzen(b.dataset.remodus); }));
-$fb("fbFrFirma").addEventListener("change", e => { fbFrei.firma = e.target.value; fbFreiSumme(); });
+$fb("fbFrFirma").addEventListener("change", e => { fbFrei.firma = e.target.value; fbRenderFrei(); });
+$fb("fbFrArt").addEventListener("change", e => { fbFrei.art = e.target.value; fbFrei.bezug = ""; fbFrei.iban = ""; fbReMeldung(""); fbRenderFrei(); });
 $fb("fbFrDatum").addEventListener("change", () => fbFreiSumme());
 $fb("fbFrKunde").addEventListener("change", e => {
   if (e.target.value === "__neu"){ e.target.value = fbFrei.kunde; fbMandantDialog(null); return; }
-  fbFrei.kunde = e.target.value; fbRenderFrei();
+  fbFrei.kunde = e.target.value; fbFrei.iban = ""; fbRenderFrei();
 });
 $fb("fbFrErstellen").addEventListener("click", () => fbFreiErstellen("pdf"));
 $fb("fbFrErstellenE").addEventListener("click", () => fbFreiErstellen("e-rechnung"));
@@ -6819,10 +6945,12 @@ async function fbRechnungErstellen(format = "pdf"){
 // Prüfen, Nummer vergeben, speichern, anzeigen – gleich für Rechnungen aus dem Feldbuch und freie Rechnungen
 async function fbRechnungAbschliessen(c){
   const {format, firma, mandant, datum, auswahl} = c;
+  const art = c.art || "rechnung", gs = art === "gutschrift", ko = art === "korrektur", name = FB_ART_NAME[art];
   fbReMeldung("");
   const info = {set textContent(t){ fbReMeldung(t, /^✓/.test(t)); }};
   const adr = ((fbDaten && fbDaten.mandanten) || []).find(m => m.Kurzname === mandant);
-  if (!firma || !mandant){ info.textContent = c.frei ? "Firma und Kunde auswählen." : "Firma und Mandant auswählen."; return; }
+  if (!firma || !mandant){ info.textContent = gs ? "Firma und Lieferant auswählen." : c.frei ? "Firma und Kunde auswählen." : "Firma und Mandant auswählen."; return; }
+  if (ko && !c.bezug){ info.textContent = "Bitte wählen, welche Rechnung korrigiert wird."; return; }
   if (!adr || !adr.Name){ info.textContent = c.frei ? "Bitte zuerst die Adresse des Kunden speichern." : "Bitte zuerst die Adresse des Mandanten speichern."; return; }
   if (!auswahl.length){ info.textContent = c.frei ? "Mindestens eine Position eintragen." : "Mindestens eine Arbeit anhaken."; return; }
   const mwstFalsch = auswahl.filter(p => !(fbZahl(p.mwst) >= 0 && fbZahl(p.mwst) <= 100));
@@ -6842,31 +6970,56 @@ async function fbRechnungAbschliessen(c){
     return;
   }
   // E-Rechnung: Pflichtangaben VOR dem Erstellen prüfen – sonst wäre die Nummer schon vergeben
-  if (format === "e-rechnung"){
+  let lieferant = null;
+  if (gs){
+    const steuer = String(c.gs && c.gs.steuer || "").trim(), iban = String(c.gs && c.gs.iban || "").replace(/\s/g, "").toUpperCase();
+    if (!steuer){ info.textContent = "Für die Gutschrift fehlt die Steuernummer oder USt-IdNr. des Lieferanten (Pflichtangabe). Es wurde noch nichts erstellt."; return; }
+    if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)){ info.textContent = "Die IBAN des Lieferanten sieht nicht richtig aus."; return; }
+    lieferant = {steuer, iban};
+    if (format === "e-rechnung"){
+      const fehlt = fbEGutschriftFehlt(firmaDs, {...adr, ...fbLieferantSteuer(steuer), IBAN: iban});
+      if (fehlt.length){ fbReMeldung(`Für die E-Gutschrift fehlt noch: ${fehlt.join(" · ")}. Bitte ergänzen – oder „📄 Gutschrift als PDF“ nehmen. Es wurde noch nichts erstellt.`); return; }
+    }
+  }
+  if (format === "e-rechnung" && !gs){
     const fehlt = fbERechnungFehlt(firmaDs, adr, auswahl.map(p => ({mwst: fbZahl(p.mwst)})));
     if (fehlt.length){
-      fbReMeldung(`Für die E-Rechnung fehlt noch: ${fehlt.join(" · ")}. Bitte in Stammdaten ergänzen (Firma bzw. Mandant) – oder „📄 Rechnung als PDF“ nehmen. Es wurde noch nichts erstellt.`);
+      fbReMeldung(`Für die E-${name} fehlt noch: ${fehlt.join(" · ")}. Bitte in Stammdaten ergänzen (Firma bzw. Mandant) – oder „📄 ${name} als PDF“ nehmen. Es wurde noch nichts erstellt.`);
       return;
     }
   }
-  const nr = fbNaechsteNr(firma, datum);
+  const nr = gs ? fbNaechsteGsNr(firma, datum) : fbNaechsteNr(firma, datum);
+  let koHinweis = "";
+  if (ko){
+    const alt = fbKorrigierbar(firma, mandant).find(r => r["Rechnungs-Nr."] === c.bezug);
+    if (!alt){ info.textContent = "Die gewählte Rechnung kann nicht korrigiert werden (storniert oder nicht gefunden)."; return; }
+    const brutto = auswahl.reduce((s, p) => s + (fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * (1 + (fbZahl(p.mwst) ?? 19) / 100), 0);
+    if (brutto > fbZahl(alt.Brutto) + 0.01){ info.textContent = `Die Korrektur (${fbEuro(brutto)}) ist höher als die Rechnung ${c.bezug} (${fbEuro(fbZahl(alt.Brutto))}). Dann lieber die Rechnung stornieren.`; return; }
+    koHinweis = `\n\nDieser Betrag wird von Rechnung ${c.bezug} abgezogen.`;
+  }
   const schon = c.frei ? [] : auswahl.map(p => fbArbeiten().find(a => a.ID === p.id)).filter(a => a && a.Rechnung);
   const warnung = schon.length ? `\n\n⚠ ACHTUNG: ${schon.length === 1 ? "1 Arbeit ist" : schon.length + " Arbeiten sind"} schon abgerechnet (${[...new Set(schon.map(a => a.Rechnung))].join(", ")}) und ${schon.length === 1 ? "kommt" : "kommen"} jetzt nochmal auf eine Rechnung. War die alte Rechnung falsch, sie danach unten unter „Bisherige Rechnungen“ stornieren.` : "";
-  if (!confirm(`${format === "e-rechnung" ? "E-Rechnung" : "Rechnung (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${warnung}`)) return;
-  fbReMeldung("Erstelle Rechnung …", true);
+  if (!confirm(`${format === "e-rechnung" ? "E-" + name : name + " (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${gs ? "\n\nNur, wenn die Gutschrift mit dem Lieferanten vereinbart ist." : ""}${koHinweis}${warnung}`)) return;
+  fbReMeldung(`Erstelle ${name} …`, true);
   try {
     const rechnung = await fbSofort({typ: "rechnung", firma, mandant, datum, format, quelle: c.frei ? "frei" : "feldbuch", nochmal: schon.map(a => a.ID),
+      ...(gs ? {art: "gutschrift", lieferant} : ko ? {art: "korrektur", bezug: c.bezug} : {}),
       positionen: auswahl.map(p => ({id: p.id, ...(c.frei ? {frei: true} : {}), datum: p.datum, text: p.text, taetigkeit: p.taetigkeit, menge: fbZahl(p.menge), einheit: p.einheit, preis: fbZahl(p.preis), mwst: fbZahl(p.mwst) ?? 19}))});
     c.fertig();
+    // Steuernummer des Lieferanten für die nächste Gutschrift in den Stammdaten merken
+    if (gs && lieferant.steuer !== (adr.Steuernummer || "") && !/^DE\d{9}$/i.test(lieferant.steuer.replace(/\s/g, ""))) fbAendern({typ: "mandant", mandant: {...adr, Steuernummer: lieferant.steuer}});
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     fbRenderReListe();   // Liste sofort aktuell, auch wenn eben noch in einem Feld getippt wurde
-    fbReMeldung(`✓ ${format === "e-rechnung" ? "E-Rechnung" : "Rechnung"} ${rechnung.nr} erstellt.`, true);
+    fbReMeldung(`✓ ${format === "e-rechnung" ? "E-" + name : name} ${rechnung.nr} erstellt.`, true);
     fbRechnungZeigen(rechnung);
   } catch(err) { info.textContent = "Nicht erstellt: " + err.message; }
 }
 // Zahlungsstatus einer Rechnung: bezahlt / offen seit x Tagen / überfällig (> 30 Tage)
 function fbZahlStatus(r){
   if (r.Art === "Storno") return {art: "stornobeleg", html: `<span class="fb-badge">Storno zu ${esc(r["Storno zu"])}</span>`};
+  if (r.Art === "Korrektur") return {art: "korrektur", html: `<span class="fb-badge">Korrektur zu ${esc(r["Korrektur zu"])}</span>`};
+  if (r.Art === "Gutschrift" && r.Status !== "storniert") return r.Bezahlt ? {art: "bezahlt", html: `<span class="fb-badge ok">überwiesen ${esc(fbDatumAnzeige(r.Bezahlt))}</span>`}
+    : {art: "zuzahlen", html: `<span class="fb-badge offen">wir zahlen noch</span>`};
   if (r.Status === "storniert") return {art: "storno", html: ""};
   if (r.Bezahlt) return {art: "bezahlt", html: `<span class="fb-badge ok">bezahlt ${esc(fbDatumAnzeige(r.Bezahlt))}</span>`};
   const tage = Math.floor((new Date(fbHeuteIso() + "T12:00") - new Date(String(r.Datum).slice(0, 10) + "T12:00")) / 86400000);
@@ -6894,30 +7047,34 @@ function fbGespeicherteRechnungZeigen(nr, firma){
   fbRechnungZeigen(fbBelegAusSpeicher(r));
 }
 // Gespeicherten Beleg (Rechnung oder Stornorechnung) in die Form für Anzeige/PDF/E-Rechnung bringen
-function fbBelegAusSpeicher(r){
+function fbBelegAusSpeicher(r, d = fbDaten){
   let pos = Array.isArray(r.Positionen) ? r.Positionen : []; if (typeof r.Positionen === "string") { try { pos = JSON.parse(r.Positionen); } catch(e) {} }
   return ({nr: r["Rechnungs-Nr."], firmaName: r.Firma, datum: r.Datum, positionen: pos, netto: fbZahl(r.Netto), mwstSatz: fbZahl(r["MwSt-Satz"]), gruppen: r["MwSt je Satz"] || null, mwst: fbZahl(r.MwSt), brutto: fbZahl(r.Brutto),
-    firma: fbErgaenzt(r["Firma-Daten"], fbDaten.firmen.find(f => f.Firma === r.Firma) || {Firma: r.Firma}),
-    mandant: fbErgaenzt(r["Mandant-Daten"], fbDaten.mandanten.find(m => m.Kurzname === r.Mandant) || {Kurzname: r.Mandant}),
-    storniert: r.Status === "storniert", stornoDurch: r["Storniert durch"] || "",
-    art: r.Art === "Storno" ? "storno" : "", bezug: r.Art === "Storno" ? {nr: r["Storno zu"], datum: r["Storno zu Datum"]} : null,
-    test: r.Test ?? !fbDaten.offiziellSeit, format: r.Format || "pdf"});
+    firma: fbErgaenzt(r["Firma-Daten"], d.firmen.find(f => f.Firma === r.Firma) || {Firma: r.Firma}),
+    mandant: fbErgaenzt(r["Mandant-Daten"], d.mandanten.find(m => m.Kurzname === r.Mandant) || {Kurzname: r.Mandant}),
+    storniert: r.Status === "storniert", stornoDurch: r["Storniert durch"] || "", korrigiert: r["Korrigiert durch"] || "",
+    art: r.Art === "Storno" ? "storno" : r.Art === "Gutschrift" ? "gutschrift" : r.Art === "Korrektur" ? "korrektur" : "", gutschrift: r.Art === "Gutschrift" || !!r.Gutschrift,
+    bezug: r.Art === "Storno" ? {nr: r["Storno zu"], datum: r["Storno zu Datum"]} : r.Art === "Korrektur" ? {nr: r["Korrektur zu"], datum: r["Korrektur zu Datum"]} : null,
+    test: r.Test ?? !d.offiziellSeit, format: r.Format || "pdf"});
 }
 function fbRenderReListe(){
   const liste = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box).slice().sort((a, b) => String(b["Rechnungs-Nr."]).localeCompare(String(a["Rechnungs-Nr."])));
   $fb("fbReListe").innerHTML = liste.length ? `<div class="table-scroll fb-re-scroll"><table class="fb-aw fb-re-tab"><thead><tr><th>Nr.</th><th>Datum</th><th>Mandant</th><th>Firma</th><th class="num">Brutto</th><th>Zahlung</th><th></th></tr></thead><tbody>
-    ${liste.map(r => { const st = fbZahlStatus(r); return `<tr class="${r.Status === "storniert" ? "storniert" : ""}"><td>${esc(r["Rechnungs-Nr."])}${r.Status === "storniert" ? ` <small>(storniert${r["Storniert durch"] ? " durch " + esc(r["Storniert durch"]) : ""})</small>` : ""}${r.Art === "Storno" ? " <small>Stornorechnung</small>" : ""}${r.Format === "e-rechnung" ? ' <small class="fb-erech">E-Rechnung</small>' : ""}${r.Quelle === "frei" ? ' <small class="bs-erkannt">frei</small>' : ""}${(r.Test ?? fbTestphase()) ? ' <small class="fb-test">TEST</small>' : ""}</td><td data-l="Datum">${esc(fbDatumAnzeige(r.Datum))}</td><td data-l="Mandant">${esc(r.Mandant)}</td><td data-l="Firma">${esc(r.Firma)}</td>
-      <td class="num" data-l="Brutto">${fbEuro(fbZahl(r.Brutto))}</td><td class="fb-re-zahl">${st.html}</td><td class="fb-re-knoepfe"><button class="btn small" type="button" data-nr="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Anzeigen</button>${r.Status === "storniert" || r.Art === "Storno" ? "" : r.Bezahlt
+    ${liste.map(r => { const st = fbZahlStatus(r); return `<tr class="${r.Status === "storniert" ? "storniert" : ""}"><td>${esc(r["Rechnungs-Nr."])}${r.Status === "storniert" ? ` <small>(storniert${r["Storniert durch"] ? " durch " + esc(r["Storniert durch"]) : ""})</small>` : ""}${r.Art === "Storno" ? ` <small>${r.Gutschrift ? "Storno-Gutschrift" : "Stornorechnung"}</small>` : r.Art === "Gutschrift" ? ' <small class="fb-gs">Gutschrift</small>' : r.Art === "Korrektur" ? " <small>Korrektur</small>" : ""}${r.Format === "e-rechnung" ? ' <small class="fb-erech">E-Rechnung</small>' : ""}${r.Quelle === "frei" ? ' <small class="bs-erkannt">frei</small>' : ""}${(r.Test ?? fbTestphase()) ? ' <small class="fb-test">TEST</small>' : ""}</td><td data-l="Datum">${esc(fbDatumAnzeige(r.Datum))}</td><td data-l="Mandant">${esc(r.Mandant)}</td><td data-l="Firma">${esc(r.Firma)}</td>
+      <td class="num" data-l="Brutto">${fbEuro(fbZahl(r.Brutto))}</td><td class="fb-re-zahl">${st.html}</td><td class="fb-re-knoepfe"><button class="btn small" type="button" data-nr="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Anzeigen</button>${r.Status === "storniert" || r.Art === "Storno" || r.Art === "Korrektur" ? "" : r.Bezahlt
         ? `<button class="btn small ghost" type="button" data-bezahlt="" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">↩ doch offen</button>`
-        : `<button class="btn small" type="button" data-bezahlt="${fbHeuteIso()}" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">✓ Bezahlt</button><button class="btn small ghost" type="button" data-storno="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Stornieren</button>`}</td></tr>`; }).join("")}
+        : `<button class="btn small" type="button" data-bezahlt="${fbHeuteIso()}" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">${r.Art === "Gutschrift" ? "✓ Überwiesen" : "✓ Bezahlt"}</button>${r.Art ? "" : `<button class="btn small ghost nur-re-erstellen" type="button" data-korrektur="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Korrigieren</button>`}<button class="btn small ghost" type="button" data-storno="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Stornieren</button>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<p class="bs-help">Noch keine Rechnungen aus der App.</p>`;
   $fb("fbReListe").querySelectorAll("button[data-nr]").forEach(b => b.addEventListener("click", () => fbGespeicherteRechnungZeigen(b.dataset.nr, b.dataset.firma)));
   $fb("fbReListe").querySelectorAll("button[data-bezahlt]").forEach(b => b.addEventListener("click", () => {
     fbAendern({typ: "bezahlt", nr: b.dataset.re, firma: b.dataset.firma, datum: b.dataset.bezahlt});
   }));
+  $fb("fbReListe").querySelectorAll("button[data-korrektur]").forEach(b => b.addEventListener("click", () => fbKorrekturStarten(b.dataset.korrektur, b.dataset.firma)));
   $fb("fbReListe").querySelectorAll("button[data-storno]").forEach(b => b.addEventListener("click", async () => {
-    const nr = fbNaechsteNr(b.dataset.firma, fbHeuteIso());
-    if (!confirm(`Rechnung ${b.dataset.storno} (${b.dataset.firma}) stornieren?\n\nDabei entsteht eine Stornorechnung mit der Nummer ${nr} (PDF und E-Rechnung). Die bekommt der Kunde, wenn er die Rechnung schon hat.\n\nDie Arbeiten sind danach wieder „offen“ und können neu – richtig – abgerechnet werden.`)) return;
+    const gs = /^GS-/.test(b.dataset.storno);
+    const nr = gs ? fbNaechsteGsNr(b.dataset.firma, fbHeuteIso()) : fbNaechsteNr(b.dataset.firma, fbHeuteIso());
+    if (!confirm(gs ? `Gutschrift ${b.dataset.storno} (${b.dataset.firma}) stornieren?\n\nDabei entsteht eine Storno-Gutschrift mit der Nummer ${nr} (PDF und E-Gutschrift). Die bekommt der Lieferant, wenn er die Gutschrift schon hat.`
+      : `Rechnung ${b.dataset.storno} (${b.dataset.firma}) stornieren?\n\nDabei entsteht eine Stornorechnung mit der Nummer ${nr} (PDF und E-Rechnung). Die bekommt der Kunde, wenn er die Rechnung schon hat.\n\nDie Arbeiten sind danach wieder „offen“ und können neu – richtig – abgerechnet werden.`)) return;
     try {
       const s = await fbSofort({typ: "storno", nr: b.dataset.storno, firma: b.dataset.firma, datum: fbHeuteIso()});
       fbGespeicherteRechnungZeigen(s.nr, s.firma);
@@ -6926,31 +7083,42 @@ function fbRenderReListe(){
 }
 function fbRechnungZeigen(r){
   const f = r.firma || {}, m = r.mandant || {};
-  const storno = r.art === "storno", vz = storno ? -1 : 1;   // Stornorechnung: Positionen mit Minus
-  const titel = storno ? "Stornorechnung" : "Rechnung";
+  const storno = r.art === "storno", ko = r.art === "korrektur", gs = !!r.gutschrift, vz = storno || ko ? -1 : 1;   // Storno/Korrektur: Positionen mit Minus
+  const titel = storno ? (gs ? "Storno-Gutschrift" : "Stornorechnung") : ko ? "Rechnungskorrektur" : gs ? "Gutschrift" : "Rechnung";
+  const eName = gs ? "E-Gutschrift" : ko ? "E-Rechnungskorrektur" : "E-Rechnung";
+  const lst = gs ? [m.Steuernummer ? `<div><span>Ihre Steuernummer</span><span>${esc(m.Steuernummer)}</span></div>` : "", m["USt-IdNr."] ? `<div><span>Ihre USt-IdNr.</span><span>${esc(m["USt-IdNr."])}</span></div>` : ""].join("") : "";
+  const durchschnitt = gs && (r.positionen || []).some(p => [7.8, 5.5].includes(Number(p.mwst)));
+  const schluss = storno ? (gs ? `Die Gutschrift ${esc(r.bezug ? r.bezug.nr : "")} ist damit aufgehoben. Ein bereits überwiesener Betrag ist zurückzuzahlen bzw. wird verrechnet.` : `Der Rechnungsbetrag der Rechnung ${esc(r.bezug ? r.bezug.nr : "")} ist damit nicht mehr zu zahlen. Ein bereits gezahlter Betrag wird erstattet.`)
+    : ko ? `Der Betrag von ${fbEuro(Math.abs(r.brutto))} wird von der Rechnung ${esc(r.bezug ? r.bezug.nr : "")} abgezogen. Ist sie schon bezahlt, erstatten wir den Betrag.`
+    : gs ? `Den Betrag überweisen wir innerhalb von 14 Tagen${m.IBAN ? ` auf Ihr Konto IBAN ${esc(m.IBAN)}` : ""}. Bitte prüfen Sie die Gutschrift und melden Sie sich umgehend, falls etwas nicht stimmt.`
+    : "Bitte überweisen Sie den Betrag innerhalb von 14 Tagen unter Angabe der Rechnungsnummer. Vielen Dank für den Auftrag!";
   const el = $fb("rechnungDruck");
   const eR = r.format === "e-rechnung";
   const kPdf = (t) => `<button class="btn ${eR ? "" : "primary"}" type="button" data-re-pdf>${t}</button>`, kXml = `<button class="btn ${eR ? "primary" : ""}" type="button" data-re-xml>🧾 E-Rechnung (XML) herunterladen</button>`;
   el.innerHTML = `<div class="re-werkzeug">${eR ? kXml + kPdf("📄 PDF wird vorbereitet …") : kPdf("📄 PDF wird vorbereitet …") + kXml}<button class="btn" type="button" id="reDrucken">🖨 Drucken</button><button class="btn" type="button" id="reZu">Schließen</button></div>
-  ${eR && !r.storniert ? `<div class="re-art-hinweis">🧾 <b>E-Rechnung:</b> Die XML-Datei ist die eigentliche Rechnung – sie an den Kunden schicken (am besten mit der PDF zum Ansehen) und die Mail aufheben.</div>` : ""}
+  ${eR && !r.storniert ? `<div class="re-art-hinweis">🧾 <b>${eName}:</b> Die XML-Datei ist die eigentliche ${gs ? "Gutschrift" : ko ? "Korrektur" : "Rechnung"} – sie an den ${gs ? "Lieferanten" : "Kunden"} schicken (am besten mit der PDF zum Ansehen) und die Mail aufheben.</div>` : ""}
   <div class="re-pdf-hinweis" id="rePdfHinweis"></div>
   <div class="re-blatt">
     <div class="re-kopf"><div class="re-absender"><b>${esc(f.Firma || "")}</b><br>${esc(f.Inhaber || "")}<br>${esc(f["Straße"] || "")}<br>${esc(f["PLZ Ort"] || "")}</div><img src="img/logo.png" alt=""></div>
     <div class="re-mitte">
       <div class="re-empf"><small>${esc(f.Firma || "")} · ${esc(f["Straße"] || "")} · ${esc(f["PLZ Ort"] || "")}</small><br><br>${esc(m.Name || m.Kurzname || "")}<br>${esc(m["Straße"] || "")}<br>${esc(m["PLZ Ort"] || "")}</div>
-      <div class="re-meta"><div><span>Datum</span><b>${esc(fbDatumAnzeige(r.datum))}</b></div><div><span>Rechnungs-Nr.</span><b>${esc(r.nr)}</b></div>${storno && r.bezug ? `<div><span>Storno zu</span><span>${esc(r.bezug.nr)} vom ${esc(fbDatumAnzeige(r.bezug.datum))}</span></div>` : ""}${f.Steuernummer ? `<div><span>Steuernummer</span><span>${esc(f.Steuernummer)}</span></div>` : ""}</div>
+      <div class="re-meta"><div><span>Datum</span><b>${esc(fbDatumAnzeige(r.datum))}</b></div><div><span>${gs ? "Gutschrift-Nr." : "Rechnungs-Nr."}</span><b>${esc(r.nr)}</b></div>${(storno || ko) && r.bezug ? `<div><span>${storno ? "Storno zu" : "Korrektur zu"}</span><span>${esc(r.bezug.nr)} vom ${esc(fbDatumAnzeige(r.bezug.datum))}</span></div>` : ""}${lst}${f.Steuernummer ? `<div><span>${gs ? "Unsere Steuernummer" : "Steuernummer"}</span><span>${esc(f.Steuernummer)}</span></div>` : ""}</div>
     </div>
     <h2>${titel}${r.storniert ? ' <span class="re-storno">STORNIERT</span>' : ""}${r.test ? ' <span class="re-storno re-test">TEST – nicht gültig</span>' : ""}</h2>
-    ${storno && r.bezug ? `<p style="margin:0 0 12px">Hiermit stornieren wir unsere Rechnung Nr. <b>${esc(r.bezug.nr)}</b> vom ${esc(fbDatumAnzeige(r.bezug.datum))} vollständig.</p>` : ""}
+    ${storno && r.bezug ? `<p style="margin:0 0 12px">Hiermit stornieren wir ${gs ? "die Gutschrift" : "unsere Rechnung"} Nr. <b>${esc(r.bezug.nr)}</b> vom ${esc(fbDatumAnzeige(r.bezug.datum))} vollständig.</p>` : ""}
+    ${ko && r.bezug ? `<p style="margin:0 0 12px">Wir berichtigen unsere Rechnung Nr. <b>${esc(r.bezug.nr)}</b> vom ${esc(fbDatumAnzeige(r.bezug.datum))}. Folgende Positionen werden abgezogen:</p>` : ""}
+    ${gs && !storno ? `<p style="margin:0 0 12px">Abrechnung im Gutschriftsverfahren (§ 14 Abs. 2 Satz 5 UStG): Für Ihre Lieferungen und Leistungen an uns schreiben wir Ihnen gut:</p>` : ""}
+    ${r.korrigiert ? `<p style="margin:0 0 12px;color:#b3261e">Zu dieser Rechnung gibt es die Korrektur Nr. ${esc(r.korrigiert)}.</p>` : ""}
     ${r.storniert && r.stornoDurch ? `<p style="margin:0 0 12px;color:#b3261e">Diese Rechnung wurde mit der Stornorechnung Nr. ${esc(r.stornoDurch)} storniert.</p>` : ""}
     <table class="re-pos"><thead><tr><th>Datum</th><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">MwSt</th><th class="r">Netto</th></tr></thead><tbody>
       ${(r.positionen || []).map(p => `<tr><td>${esc(fbDatumAnzeige(p.datum))}</td><td>${esc(p.text || "")}</td><td class="r">${esc(fbZahlText(vz * p.menge))} ${esc(p.einheit || "")}</td><td class="r">${fbEuro(p.preis)}</td><td class="r">${esc(fbZahlText(p.mwst ?? (r.mwstSatz ?? 0.19) * 100, 1))} %</td><td class="r">${fbEuro(vz * (p.betrag ?? (p.menge * p.preis)))}</td></tr>`).join("")}
     </tbody></table>
     <div class="re-summen"><div><span>Summe netto</span><span>${fbEuro(r.netto)}</span></div>${(r.gruppen && r.gruppen.length ? r.gruppen : [{satz: (r.mwstSatz ?? 0.19) * 100, netto: r.netto, steuer: r.mwst}]).map(g => `<div><span>MwSt ${esc(fbZahlText(g.satz, 1))} %${(r.gruppen || []).length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}</span><span>${fbEuro(g.steuer)}</span></div>`).join("")}<div class="gesamt"><span>Gesamtbetrag</span><span>${fbEuro(r.brutto)}</span></div></div>
-    ${f["Hinweis auf Rechnung"] ? `<p style="margin-top:18px">${esc(f["Hinweis auf Rechnung"])}</p>` : ""}
+    ${f["Hinweis auf Rechnung"] && !gs ? `<p style="margin-top:18px">${esc(f["Hinweis auf Rechnung"])}</p>` : ""}
     ${(r.positionen || []).some(p => Number(p.mwst) === 0) ? `<p style="margin-top:${f["Hinweis auf Rechnung"] ? 4 : 18}px">Positionen mit 0 % MwSt: ${esc(f["Grund Steuerbefreiung"] || "steuerfrei")}</p>` : ""}
-    <p style="margin-top:${f["Hinweis auf Rechnung"] ? 8 : 24}px">${storno ? `Der Rechnungsbetrag der Rechnung ${esc(r.bezug ? r.bezug.nr : "")} ist damit nicht mehr zu zahlen. Ein bereits gezahlter Betrag wird erstattet.` : "Bitte überweisen Sie den Betrag innerhalb von 14 Tagen unter Angabe der Rechnungsnummer. Vielen Dank für den Auftrag!"}</p>
-    <div class="re-fuss"><div>${f.Bank ? esc(f.Bank) + "<br>" : ""}IBAN ${esc(f.IBAN || "")}<br>BIC ${esc(f.BIC || "")}</div><div style="text-align:right">${esc(f.Telefon || "")}<br>${esc(f["E-Mail"] || "")}${f["USt-IdNr."] ? "<br>USt-IdNr. " + esc(f["USt-IdNr."]) : ""}</div></div>
+    ${durchschnitt ? `<p style="margin-top:4px">Steuersatz nach § 24 UStG (Durchschnittssatz für land- und forstwirtschaftliche Betriebe).</p>` : ""}
+    <p style="margin-top:${f["Hinweis auf Rechnung"] ? 8 : 24}px">${schluss}</p>
+    <div class="re-fuss"><div>${gs ? "" : `${f.Bank ? esc(f.Bank) + "<br>" : ""}IBAN ${esc(f.IBAN || "")}<br>BIC ${esc(f.BIC || "")}`}</div><div style="text-align:right">${esc(f.Telefon || "")}<br>${esc(f["E-Mail"] || "")}${f["USt-IdNr."] ? "<br>USt-IdNr. " + esc(f["USt-IdNr."]) : ""}</div></div>
   </div>
   <div class="re-werkzeug re-unten">${eR ? kXml + kPdf("📄 PDF herunterladen") : kPdf("📄 PDF herunterladen") + kXml}<button class="btn" type="button" data-re-zu>Schließen</button></div>
   <div class="re-pdf-hinweis" id="reXmlHinweis"></div>`;
@@ -6984,16 +7152,16 @@ function fbRechnungZeigen(r){
     const xh = $fb("reXmlHinweis"); hinweis.textContent = ""; xh.textContent = "";
     const unten = !!k.closest(".re-unten");
     const zeigen = t => { hinweis.innerHTML = t; xh.innerHTML = t; (unten ? xh : hinweis).scrollIntoView({block: "center", behavior: "smooth"}); };
-    if (r.storniert){ zeigen(`Diese Rechnung ist storniert – dafür keine neue E-Rechnung erstellen.${r.stornoDurch ? ` Die E-Rechnung zum Storno gibt es bei der Stornorechnung <b>${esc(r.stornoDurch)}</b> (Bisherige Rechnungen → Anzeigen).` : ""}`); return; }
-    const fehlt = fbERechnungFehlt(f, m, r.positionen);
-    if (fehlt.length){ zeigen(`<b>Für die E-Rechnung fehlt noch:</b> ${fehlt.map(esc).join(" · ")}<br>Bitte in <b>Stammdaten</b> ergänzen (Firma bzw. Mandant), dann die Rechnung unter „Rechnung → Bisherige Rechnungen → Anzeigen“ nochmal öffnen.`); return; }
-    const xmlName = name.replace(/\.pdf$/, "") + " (E-Rechnung).xml";
+    if (r.storniert){ zeigen(`Dieser Beleg ist storniert – dafür keine neue E-Rechnung erstellen.${r.stornoDurch ? ` Die E-Rechnung zum Storno gibt es beim Storno-Beleg <b>${esc(r.stornoDurch)}</b> (Bisherige Rechnungen → Anzeigen).` : ""}`); return; }
+    const fehlt = gs ? fbEGutschriftFehlt(f, m) : fbERechnungFehlt(f, m, r.positionen);
+    if (fehlt.length){ zeigen(`<b>Für die ${eName} fehlt noch:</b> ${fehlt.map(esc).join(" · ")}<br>Bitte in <b>Stammdaten</b> ergänzen (Firma bzw. Mandant), dann die Rechnung unter „Rechnung → Bisherige Rechnungen → Anzeigen“ nochmal öffnen.`); return; }
+    const xmlName = name.replace(/\.pdf$/, "") + ` (${eName}).xml`;
     const erg = await fbSichern(xmlName, fbXRechnungXml(r), "application/xml");
     if ((erg === "gespeichert" || erg === "heruntergeladen" || erg === "geteilt") && r.firmaName){
       const {"Letzte Rechnungs-Nr.": _l, ...firmaDaten} = f;
       if (darf("reAnsehen")) fbAendern({typ: "belegFest", nr: r.nr, firma: r.firmaName, firmaDaten, mandantDaten: m});
     }
-    if (erg === "gespeichert" || erg === "heruntergeladen") zeigen("✓ E-Rechnung gespeichert: " + esc(xmlName) + " – diese Datei per E-Mail an den Kunden schicken (am besten zusammen mit der PDF). Die verschickte Mail nicht löschen – sie ist dein Beleg.");
+    if (erg === "gespeichert" || erg === "heruntergeladen") zeigen(`✓ ${eName} gespeichert: ${esc(xmlName)} – diese Datei per E-Mail an den ${gs ? "Lieferanten" : "Kunden"} schicken (am besten zusammen mit der PDF). Die verschickte Mail nicht löschen – sie ist dein Beleg.`);
   }));
   knoepfe.forEach(kn => kn.addEventListener("click", async () => {
     hinweis.textContent = "";
@@ -7033,6 +7201,23 @@ function fbERechnungFehlt(f, m, pos){
   if (!/^\S+@\S+\.\S+$/.test(m["E-Mail"] || "")) fehlt.push(`Mandant ${m.Kurzname || ""}: E-Mail`);
   return fehlt;
 }
+// E-Gutschrift: Der Lieferant ist der „Verkäufer“ (seine Steuernummer, Kontakt, IBAN), wir sind der Käufer
+function fbEGutschriftFehlt(f, m){
+  const fehlt = []; f = f || {}; m = m || {};
+  if (!f.Firma) fehlt.push("Firma: Name");
+  if (!f["Straße"]) fehlt.push("Firma: Straße");
+  if (!fbPlzOrt(f["PLZ Ort"]).plz) fehlt.push("Firma: PLZ und Ort");
+  if (!/^\S+@\S+\.\S+$/.test(f["E-Mail"] || "")) fehlt.push("Firma: E-Mail");
+  const k = m.Kurzname || "";
+  if (!(m.Name || m.Kurzname)) fehlt.push("Lieferant: Name");
+  if (!m["Straße"]) fehlt.push(`Lieferant ${k}: Straße`);
+  if (!fbPlzOrt(m["PLZ Ort"]).plz) fehlt.push(`Lieferant ${k}: PLZ und Ort`);
+  if (!/^\S+@\S+\.\S+$/.test(m["E-Mail"] || "")) fehlt.push(`Lieferant ${k}: E-Mail`);
+  if (!String(m.Telefon || "").trim()) fehlt.push(`Lieferant ${k}: Telefon`);
+  if (!m.Steuernummer && !m["USt-IdNr."]) fehlt.push(`Lieferant ${k}: Steuernummer oder USt-IdNr.`);
+  if (!String(m.IBAN || "").match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/i)) fehlt.push(`Lieferant ${k}: IBAN`);
+  return fehlt;
+}
 // Einheiten nach UN/ECE-Empfehlung 20 (so verlangt es die E-Rechnung)
 function fbEinheitCode(e){
   const t = String(e || "").trim().toLowerCase().replace(/\.$/, "");
@@ -7055,16 +7240,26 @@ function fbXRechnungXml(r){
   const steuer = Math.round(gruppen.reduce((a, g) => a + g.steuer, 0) * 100) / 100;
   const brutto = Math.round((netto + steuer) * 100) / 100;
   const kat = satz => satz > 0 ? "S" : "E";
-  const fa = fbPlzOrt(f["PLZ Ort"]), ma = fbPlzOrt(m["PLZ Ort"]);
+
   const daten = pos.map(p => String(p.datum || r.datum).slice(0, 10)).filter(Boolean).sort();
   const faellig = (() => { const d = new Date(String(r.datum).slice(0, 10) + "T12:00"); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })();
-  // Stornorechnung = Belegart 381 mit positiven Beträgen und Verweis auf die stornierte Rechnung (BT-25/26)
-  const storno = r.art === "storno" && r.bezug;
+  // Stornorechnung/Korrektur = Belegart 381 mit positiven Beträgen und Verweis auf die Rechnung (BT-25/26).
+  // Gutschrift = 389 („vom Leistungsempfänger ausgestellt“): Verkäufer ist der Lieferant, Käufer sind wir.
+  const storno = (r.art === "storno" || r.art === "korrektur") && r.bezug, ko = r.art === "korrektur", gs = !!r.gutschrift;
+  const typ = storno ? "381" : gs ? "389" : "380";
+  const vk = gs ? m : f, kf = gs ? f : m;   // Verkäufer / Käufer
+  const vkName = gs ? (m.Name || m.Kurzname) : f.Firma, kfName = gs ? f.Firma : (m.Name || m.Kurzname);
   const notizen = [r.test ? "TESTRECHNUNG – nur zur Probe erstellt, nicht gültig." : "",
-                   storno ? `Stornorechnung: Die Rechnung ${r.bezug.nr} vom ${fbDatumAnzeige(r.bezug.datum)} wird hiermit vollständig storniert.` : "",
-                   f["Hinweis auf Rechnung"]].filter(Boolean);
-  const steuerReg = [f["USt-IdNr."] ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${x(String(f["USt-IdNr."]).replace(/\s/g, ""))}</ram:ID></ram:SpecifiedTaxRegistration>` : "",
-                     f.Steuernummer ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${x(f.Steuernummer)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""].join("");
+                   storno && !ko ? `${gs ? "Storno-Gutschrift: Die Gutschrift" : "Stornorechnung: Die Rechnung"} ${r.bezug.nr} vom ${fbDatumAnzeige(r.bezug.datum)} wird hiermit vollständig storniert.` : "",
+                   ko ? `Rechnungskorrektur zu Rechnung ${r.bezug.nr} vom ${fbDatumAnzeige(r.bezug.datum)}: Die aufgeführten Positionen werden abgezogen.` : "",
+                   gs ? "Gutschrift – Abrechnung durch den Leistungsempfänger (§ 14 Abs. 2 Satz 5 UStG)." : "",
+                   gs && pos.some(p => [7.8, 5.5].includes(p.mwst)) ? "Steuersatz nach § 24 UStG (Durchschnittssatz für land- und forstwirtschaftliche Betriebe)." : "",
+                   gs ? "" : f["Hinweis auf Rechnung"]].filter(Boolean);
+  const steuerReg = [vk["USt-IdNr."] ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${x(String(vk["USt-IdNr."]).replace(/\s/g, ""))}</ram:ID></ram:SpecifiedTaxRegistration>` : "",
+                     vk.Steuernummer ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${x(vk.Steuernummer)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""].join("");
+  const kfSteuer = gs && f["USt-IdNr."] ? `
+        <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${x(String(f["USt-IdNr."]).replace(/\s/g, ""))}</ram:ID></ram:SpecifiedTaxRegistration>` : "";
+  const va = fbPlzOrt(vk["PLZ Ort"]), kaa = fbPlzOrt(kf["PLZ Ort"]);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
   <rsm:ExchangedDocumentContext>
@@ -7073,7 +7268,7 @@ function fbXRechnungXml(r){
   </rsm:ExchangedDocumentContext>
   <rsm:ExchangedDocument>
     <ram:ID>${x(r.nr)}</ram:ID>
-    <ram:TypeCode>${storno ? "381" : "380"}</ram:TypeCode>
+    <ram:TypeCode>${typ}</ram:TypeCode>
     <ram:IssueDateTime>${tag(r.datum)}</ram:IssueDateTime>
 ${notizen.map(n => `    <ram:IncludedNote><ram:Content>${x(n)}</ram:Content></ram:IncludedNote>`).join("\n")}
   </rsm:ExchangedDocument>
@@ -7090,23 +7285,23 @@ ${pos.map((p, i) => `    <ram:IncludedSupplyChainTradeLineItem>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>`).join("\n")}
     <ram:ApplicableHeaderTradeAgreement>
-      <ram:BuyerReference>${x(m.Kurzname || m.Name || "-")}</ram:BuyerReference>
-      <ram:SellerTradeParty>${f["USt-IdNr."] ? "" : `
-        <ram:ID>${x(f.Steuernummer || f.Firma)}</ram:ID>`}
-        <ram:Name>${x(f.Firma)}</ram:Name>
+      <ram:BuyerReference>${x(gs ? r.nr : (m.Kurzname || m.Name || "-"))}</ram:BuyerReference>
+      <ram:SellerTradeParty>${vk["USt-IdNr."] ? "" : `
+        <ram:ID>${x(vk.Steuernummer || vkName)}</ram:ID>`}
+        <ram:Name>${x(vkName)}</ram:Name>
         <ram:DefinedTradeContact>
-          <ram:PersonName>${x(f.Inhaber || f.Firma)}</ram:PersonName>
-          <ram:TelephoneUniversalCommunication><ram:CompleteNumber>${x(f.Telefon)}</ram:CompleteNumber></ram:TelephoneUniversalCommunication>
-          <ram:EmailURIUniversalCommunication><ram:URIID>${x(f["E-Mail"])}</ram:URIID></ram:EmailURIUniversalCommunication>
+          <ram:PersonName>${x(gs ? vkName : (f.Inhaber || f.Firma))}</ram:PersonName>
+          <ram:TelephoneUniversalCommunication><ram:CompleteNumber>${x(vk.Telefon)}</ram:CompleteNumber></ram:TelephoneUniversalCommunication>
+          <ram:EmailURIUniversalCommunication><ram:URIID>${x(vk["E-Mail"])}</ram:URIID></ram:EmailURIUniversalCommunication>
         </ram:DefinedTradeContact>
-        <ram:PostalTradeAddress><ram:PostcodeCode>${x(fa.plz)}</ram:PostcodeCode><ram:LineOne>${x(f["Straße"])}</ram:LineOne><ram:CityName>${x(fa.ort)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>
-        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${x(f["E-Mail"])}</ram:URIID></ram:URIUniversalCommunication>
+        <ram:PostalTradeAddress><ram:PostcodeCode>${x(va.plz)}</ram:PostcodeCode><ram:LineOne>${x(vk["Straße"])}</ram:LineOne><ram:CityName>${x(va.ort)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>
+        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${x(vk["E-Mail"])}</ram:URIID></ram:URIUniversalCommunication>
         ${steuerReg}
       </ram:SellerTradeParty>
       <ram:BuyerTradeParty>
-        <ram:Name>${x(m.Name || m.Kurzname)}</ram:Name>
-        <ram:PostalTradeAddress><ram:PostcodeCode>${x(ma.plz)}</ram:PostcodeCode><ram:LineOne>${x(m["Straße"])}</ram:LineOne><ram:CityName>${x(ma.ort)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>
-        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${x(m["E-Mail"])}</ram:URIID></ram:URIUniversalCommunication>
+        <ram:Name>${x(kfName)}</ram:Name>
+        <ram:PostalTradeAddress><ram:PostcodeCode>${x(kaa.plz)}</ram:PostcodeCode><ram:LineOne>${x(kf["Straße"])}</ram:LineOne><ram:CityName>${x(kaa.ort)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>
+        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${x(kf["E-Mail"])}</ram:URIID></ram:URIUniversalCommunication>${kfSteuer}
       </ram:BuyerTradeParty>
     </ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeDelivery>${daten.length && daten[0] === daten[daten.length - 1] ? `
@@ -7117,8 +7312,8 @@ ${pos.map((p, i) => `    <ram:IncludedSupplyChainTradeLineItem>
       <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
       <ram:SpecifiedTradeSettlementPaymentMeans>
         <ram:TypeCode>58</ram:TypeCode>
-        <ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${x(String(f.IBAN || "").replace(/\s/g, "").toUpperCase())}</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>${f.BIC ? `
-        <ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>${x(String(f.BIC).replace(/\s/g, "").toUpperCase())}</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution>` : ""}
+        <ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${x(String(vk.IBAN || "").replace(/\s/g, "").toUpperCase())}</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>${vk.BIC ? `
+        <ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>${x(String(vk.BIC).replace(/\s/g, "").toUpperCase())}</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution>` : ""}
       </ram:SpecifiedTradeSettlementPaymentMeans>
 ${gruppen.map(g => `      <ram:ApplicableTradeTax>
         <ram:CalculatedAmount>${betrag(g.steuer)}</ram:CalculatedAmount>
@@ -7130,8 +7325,8 @@ ${gruppen.map(g => `      <ram:ApplicableTradeTax>
       </ram:ApplicableTradeTax>`).join("\n")}${daten.length && daten[0] !== daten[daten.length - 1] ? `
       <ram:BillingSpecifiedPeriod><ram:StartDateTime>${tag(daten[0])}</ram:StartDateTime><ram:EndDateTime>${tag(daten[daten.length - 1])}</ram:EndDateTime></ram:BillingSpecifiedPeriod>` : ""}
       <ram:SpecifiedTradePaymentTerms>${storno ? `
-        <ram:Description>Storno der Rechnung ${x(r.bezug.nr)} – dieser Betrag ist nicht mehr zu zahlen; ein bereits gezahlter Betrag wird erstattet.</ram:Description>` : `
-        <ram:Description>Zahlbar innerhalb von 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.</ram:Description>
+        <ram:Description>${ko ? `Korrektur der Rechnung ${x(r.bezug.nr)} – dieser Betrag wird abgezogen bzw. erstattet.` : gs ? `Storno der Gutschrift ${x(r.bezug.nr)} – ein bereits überwiesener Betrag ist zurückzuzahlen bzw. wird verrechnet.` : `Storno der Rechnung ${x(r.bezug.nr)} – dieser Betrag ist nicht mehr zu zahlen; ein bereits gezahlter Betrag wird erstattet.`}</ram:Description>` : `
+        <ram:Description>${gs ? "Der Betrag wird innerhalb von 14 Tagen auf das angegebene Konto überwiesen." : "Zahlbar innerhalb von 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer."}</ram:Description>
         <ram:DueDateDateTime>${tag(faellig)}</ram:DueDateDateTime>`}
       </ram:SpecifiedTradePaymentTerms>
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
@@ -7319,7 +7514,7 @@ function fbMandantDialog(kurzname){
     <div class="dlg-head" style="padding:0 0 10px;position:static"><div class="row1"><h2>${neu ? "Neuer Mandant" : "Mandant " + esc(kurzname)}</h2>
       <button class="dlg-close" type="button" aria-label="Schließen">✕</button></div></div>
     <form id="fbMandantForm" class="fb-form">
-      ${FB_MANDANT_FELDER.map(n => `<label class="breit">${{"Kurzname": "Kurzname (wie er in der Liste steht)", "Andere Namen": "Andere Namen (Hofname, Spitzname … mit Komma trennen)", "E-Mail": "E-Mail (für die E-Rechnung)"}[n] || n}<input name="${n}" value="${esc(m[n] || "")}" ${n === "E-Mail" ? 'type="email"' : ""} ${n === "Kurzname" ? (neu ? "required" : "readonly") : ""} ${n === "Andere Namen" ? 'placeholder="z. B. Schillerhof, Bernd"' : ""}></label>`).join("")}
+      ${FB_MANDANT_FELDER.map(n => `<label class="breit">${{"Kurzname": "Kurzname (wie er in der Liste steht)", "Andere Namen": "Andere Namen (Hofname, Spitzname … mit Komma trennen)", "E-Mail": "E-Mail (für die E-Rechnung)", "Telefon": "Telefon (nur für E-Gutschriften nötig)", "Steuernummer": "Steuernummer oder USt-IdNr. (nur für Gutschriften nötig)"}[n] || n}<input name="${n}" value="${esc(m[n] || "")}" ${n === "E-Mail" ? 'type="email"' : ""} ${n === "Kurzname" ? (neu ? "required" : "readonly") : ""} ${n === "Andere Namen" ? 'placeholder="z. B. Schillerhof, Bernd"' : ""}></label>`).join("")}
       ${neu ? "" : `<div class="breit fb-zusammen"><b>Doppelt angelegt?</b> Alle Arbeiten von „${esc(kurzname)}“ zu einem anderen Mandanten verschieben:
         <div class="bs-hof-form"><select id="fbZusammenZiel"><option value="">– Mandant wählen –</option>${((fbDaten && fbDaten.mandanten) || []).filter(x => x.Kurzname !== kurzname && !fbIstEigen(x.Kurzname)).map(x => `<option>${esc(x.Kurzname)}</option>`).join("")}</select>
         <button class="btn small" type="button" id="fbZusammenKnopf">Zusammenführen</button></div></div>`}
@@ -7338,6 +7533,8 @@ function fbMandantDialog(kurzname){
     ev.preventDefault();
     const daten = {};
     FB_MANDANT_FELDER.forEach(n => { daten[n] = ev.target.elements[n].value.trim(); });
+    if (!daten.Telefon && !m.Telefon) delete daten.Telefon;
+    if (!daten.Steuernummer && !m.Steuernummer) delete daten.Steuernummer;
     if (neu && fbDaten.mandanten.some(x => x.Kurzname.toLowerCase() === daten.Kurzname.toLowerCase())){ $fb("fbMandantMeldung").textContent = "Diesen Kurznamen gibt es schon."; return; }
     d.close();
     fbAendern({typ: "mandant", mandant: daten});
@@ -7430,9 +7627,9 @@ $fb("fbPwAendernForm").addEventListener("submit", async ev => {
 // Hof-Schlüssel verschlüsselt – der Konten-Dienst sieht sie nie im Klartext.
 const TEAM_ANSTELLUNG = [["vollzeit", "Vollzeit"], ["teilzeit", "Teilzeit"], ["minijob", "Minijob (geringfügig)"], ["kurzfristig", "Kurzfristig / Saison"],
   ["azubi", "Auszubildende/r"], ["familie", "Mithelfende Familie"], ["praktikum", "Praktikum"], ["sonstig", "Sonstiges"]];
-const TEAM_SPALTEN = [["feld", "Feldarbeiten", ["ansehen", "eintragen", "aendern"]], ["zucht", "Zuchtplanung", ["ansehen", "aendern"]], ["anl", "Anleitungen", ["ansehen", "aendern"]]];
+const TEAM_SPALTEN = [["feld", "Feldarbeiten", ["ansehen", "eintragen", "aendern"]], ["zucht", "Zuchtplanung", ["gesperrt", "ansehen", "aendern"]], ["anl", "Anleitungen", ["ansehen", "aendern"]]];
 const TEAM_HAKEN = [["reErstellen", "Rechnung erstellen"], ["reAnsehen", "Rechnungen ansehen"], ["technik", "Technik"]];
-const TEAM_STUFE = {ansehen: "ansehen", eintragen: "eintragen", aendern: "ändern"};
+const TEAM_STUFE = {gesperrt: "🔒 gesperrt", ansehen: "ansehen", eintragen: "eintragen", aendern: "ändern"};
 const MINDESTLOHN = {2026: 13.90, 2027: 14.60}, MINIJOB_GRENZE = {2026: 603, 2027: 633};
 const TEAM_WOERTER = ["Traktor", "Wiese", "Kalb", "Stall", "Mais", "Weizen", "Gerste", "Silo", "Acker", "Egge", "Pflug", "Sonne", "Regen", "Ernte",
   "Futter", "Linde", "Eiche", "Bach", "Berg", "Ziege", "Ente", "Fuchs", "Dachs", "Biene", "Apfel", "Birne", "Rose", "Tulpe", "Garten", "Wagen",
@@ -7602,6 +7799,7 @@ function teamVollRender(box){
     <summary><h3 class="fb-zwischen">Rechte der Rollen</h3><span class="btn small team-auf">✏️ Rechte bearbeiten</span><span class="btn small team-zu">▲ Einklappen</span><div class="team-kurz">${d.rollen.map(r => `<span><b>${esc(r.name)}</b> ${TEAM_SPALTEN.map(([k]) => `${{feld: "Feld", zucht: "Zucht", anl: "Anleitungen"}[k]} ${TEAM_STUFE[r.rechte[k]]}`).join(" · ")}${r.rechte.reErstellen ? " · Re. erstellen" : ""}${r.rechte.reAnsehen ? " · Re. ansehen" : ""}${r.rechte.technik ? " · Technik" : ""}</span>`).join("")}</div></summary>
     <p class="bs-help"><b>ansehen</b> = nur lesen · <b>eintragen</b> = neue Feldarbeiten eintragen und die eigenen korrigieren · <b>ändern</b> = alles bearbeiten.
       Die <b>ganze Feldarbeiten-Liste</b> sieht nur, wer Feldarbeiten ändern darf oder Rechnungen macht. Alle anderen sehen nur ihre eigenen Einträge.
+      <b>🔒 gesperrt</b> (Zuchtplanung) = der Knopf bleibt mit Schloss sichtbar, Antippen zeigt nur „noch nicht verfügbar“. Die Kuhliste kommt gar nicht erst aufs Handy.
       Alte Rechnungen sind nur mit „Rechnungen ansehen“ lesbar. <b>Technik</b> = Hof-Speicher, Sicherungen, neue Feldarbeiten-Liste einspielen.</p>
     <div class="table-scroll"><table class="bs-table team-rechte"><thead><tr><th>Rolle</th>${TEAM_SPALTEN.map(x => `<th>${x[1]}</th>`).join("")}${TEAM_HAKEN.map(x => `<th>${x[1]}</th>`).join("")}<th></th></tr></thead>
       <tbody id="teamRechteBody">${d.rollen.map(teamRolleZeile).join("")}</tbody></table></div>
@@ -8326,6 +8524,18 @@ fbSync();
 hofAbloesen();                 // altes Hof-Passwort auf diesem Gerät? → Einträge retten, abmelden
 kontoAuffrischen();            // persönlicher Zugang: Rechte frisch holen (abgeschaltet → abmelden)
 hofRechnungSchluesselHolen();  // Hof-Passwort: Rechnungs-Schlüssel holen (falls eingerichtet)
+
+// --- Leiste unten am Handy ------------------------------------------------------------
+// iPhone: Nach dem Schließen der Tastatur bleibt die Leiste manchmal versetzt und wandert beim Scrollen mit.
+// Darum während der Eingabe ausblenden und danach die Seite einmal neu ausrichten.
+(() => {
+  const touch = matchMedia("(pointer: coarse)").matches, tippFeld = el => el && el.matches && el.matches("textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file]):not([type=color])");
+  if (!touch) return;
+  const zurecht = () => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY));
+  document.addEventListener("focusin", e => { if (tippFeld(e.target)) document.body.classList.add("tastatur-offen"); });
+  document.addEventListener("focusout", () => setTimeout(() => { if (!tippFeld(document.activeElement)){ document.body.classList.remove("tastatur-offen"); zurecht(); } }, 120));
+  if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (visualViewport.height > innerHeight * 0.85){ if (!tippFeld(document.activeElement)) document.body.classList.remove("tastatur-offen"); zurecht(); } });
+})();
 
 // --- Auto-Update beim Öffnen ------------------------------------------------------------
 // Beim Veröffentlichen schreibt werkzeuge/stand_schreiben.py den Stand hier hinein und in version.json.

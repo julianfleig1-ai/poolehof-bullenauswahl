@@ -11,7 +11,7 @@ const pruefe = (name, bed, info) => { alle++; if (bed) ok++; console.log(`${bed 
 const hex = () => crypto.randomBytes(32).toString("hex");
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 async function rufe(pfad, {methode = "GET", daten, token, kopf = {}} = {}){
-  const h = {Origin: HER, "X-App-Stufe": "2", ...kopf};
+  const h = {Origin: HER, "X-App-Stufe": "3", ...kopf};
   if (token) h.Authorization = "Bearer " + token;
   if (daten !== undefined) h["Content-Type"] = "application/json";
   const r = await worker.fetch(new Request("https://konten.test" + pfad, {method: methode, headers: h, body: daten === undefined ? undefined : JSON.stringify(daten)}), env);
@@ -45,7 +45,7 @@ r = await rufe("/anmelden", {methode: "POST", daten: {name: "Julian Test", auth:
 pruefe("Falsches Passwort → 401", r.status === 401 && /falsch/.test(r.j.fehler), r);
 
 // Alte App-Versionen bekommen nichts mehr, nur „Bitte App neu starten“ – werden aber NICHT abgemeldet
-for (const [was, stufe] of [["ohne Angabe", ""], ["Stufe 1", "1"], ["Unsinn", "abc"]]){
+for (const [was, stufe] of [["ohne Angabe", ""], ["Stufe 2", "2"], ["Unsinn", "abc"]]){
   for (const pfad of ["/ich", "/gh/repos/test/daten/contents/feldbuch.json", "/verwaltung"]){
     r = await rufe(pfad, {token: admin, kopf: {"X-App-Stufe": stufe}});
     pruefe(`Alte App (${was}) ${pfad}: 426, keine Daten`, r.status === 426 && /Bitte App neu starten/.test(r.j.message) && r.j.fehler === r.j.message && !r.j.aes && !r.j.content, r);
@@ -80,7 +80,7 @@ pruefe("Betriebsleiter angelegt", r.status === 200, r);
 
 r = await rufe("/anmelden", {methode: "POST", daten: {name: "Erna Test", auth: ernaAuth}});
 pruefe("Erntehelfer: Rechte + Datenschlüssel, aber KEIN privater Rechnungsschlüssel",
-  r.status === 200 && r.j.rechte.feld === "eintragen" && r.j.rechte.zucht === "ansehen" && r.j.rechte.anl === "ansehen" && !r.j.rechte.verwalten
+  r.status === 200 && r.j.rechte.feld === "eintragen" && r.j.rechte.zucht === "gesperrt" && r.j.rechte.anl === "ansehen" && !r.j.rechte.verwalten
   && r.j.aes === aes && r.j.rechnung.pub === "PUB-TEST" && r.j.rechnung.priv === null && r.j.repo === "test/daten", r);
 let erna = r.j.token;
 r = await rufe("/anmelden", {methode: "POST", daten: {name: "Felix Feld", auth: fmAuth}});
@@ -91,9 +91,10 @@ const bl = r.j.token;
 pruefe("Betriebsleiter: sieht Rechnungen, keine Verwaltung, keine Technik", r.j.rechte.reAnsehen && r.j.rechnung.priv === "PRIV-TEST" && !r.j.rechte.verwalten && !r.j.rechte.technik, r);
 
 // Torwächter vor GitHub
-const put = (datei, token, sha) => rufe("/gh/repos/test/daten/contents/" + datei, {methode: "PUT", token, daten: {message: "Test", content: b64("{}"), ...(sha ? {sha} : {})}});
+const put = (datei, token, sha, inhalt = "{}") => rufe("/gh/repos/test/daten/contents/" + datei, {methode: "PUT", token, daten: {message: "Test", content: b64(inhalt), ...(sha ? {sha} : {})}});
 r = await rufe("/gh/repos/test/daten/contents/herde.json", {token: erna});
-pruefe("Erntehelfer darf Kuhliste lesen", r.status === 404 || r.status === 200, r);
+pruefe("Erntehelfer (Zuchtplanung gesperrt) bekommt die Kuhliste nicht", r.status === 403 && r.j.keinRecht && r.j.gesperrt && !/Berechtigung/.test(r.j.fehler), r);
+pruefe("Erntehelfer: Rolle hat Zuchtplanung „gesperrt“", (await rufe("/ich", {token: erna})).j.rechte.zucht === "gesperrt");
 r = await put("herde.json", erna);
 pruefe("Erntehelfer darf Kuhliste NICHT schreiben", r.status === 403 && r.j.keinRecht, r);
 r = await put("feldbuch.json", erna);
@@ -101,8 +102,13 @@ pruefe("Erntehelfer darf Feldbuch schreiben (eintragen) – Name im Verlauf", (r
 const fbSha = r.j.content && r.j.content.sha;
 r = await put("herde.json", fm);
 pruefe("Feldmanager darf Kuhliste nicht schreiben", r.status === 403, r);
-r = await put("herde.json", bl);
+r = await put("herde.json", bl, undefined, '{"kuehe":1}');
 pruefe("Betriebsleiter darf Kuhliste schreiben", r.status === 201 || r.status === 200, r);
+const herdeSha = r.j.content && r.j.content.sha;
+r = await rufe("/gh/repos/test/daten/git/blobs/" + herdeSha, {token: erna});
+pruefe("Erntehelfer: Kuhliste auch nicht über den Umweg „blob“", r.status === 403, r);
+r = await rufe("/gh/repos/test/daten/git/blobs/" + herdeSha, {token: fm});
+pruefe("Feldmanager (ansehen) bekommt die Kuhliste", r.status === 200, r);
 r = await rufe("/gh/repos/test/anleitungen/contents/daten.json", {methode: "PUT", token: erna, daten: {message: "x", content: b64("{}")}});
 pruefe("Erntehelfer darf Anleitungen nicht ändern", r.status === 403, r);
 r = await rufe("/gh/repos/test/anleitungen/contents/daten.json", {token: erna});
@@ -124,7 +130,7 @@ pruefe("Ohne Anmeldung → 401", r.status === 401 && r.j.sitzungUngueltig, r);
 r = await rufe("/gh/repos/test/daten/contents/herde.json", {token: "erfunden"});
 pruefe("Erfundene Sitzung → 401", r.status === 401, r);
 await fetch("http://127.0.0.1:8781/?schluesselweg=1");
-r = await rufe("/gh/repos/test/daten/contents/herde.json", {token: erna});
+r = await rufe("/gh/repos/test/daten/contents/feldbuch.json", {token: erna});
 await fetch("http://127.0.0.1:8781/?schluesselweg=0");
 pruefe("Abgelaufener GitHub-Schlüssel → klare Meldung", r.status === 502 && r.j.schluesselUngueltig, r);
 

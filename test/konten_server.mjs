@@ -20,7 +20,7 @@ export function d1Attrappe(){
 }
 export function testUmgebung(){
   return {DB: d1Attrappe(), GEHEIM: Buffer.alloc(32, 7).toString("base64"), DATEN_REPO: "test/daten", ANL_REPO: "test/anleitungen",
-          GITHUB_API: process.env.KONTEN_GITHUB || "http://127.0.0.1:8781", MIN_APP: "2", ORIGINS: "http://127.0.0.1:8777,http://localhost:8777"};
+          GITHUB_API: process.env.KONTEN_GITHUB || "http://127.0.0.1:8781", MIN_APP: "3", ORIGINS: "http://127.0.0.1:8777,http://localhost:8777"};
 }
 
 if (process.argv[1] && process.argv[1].endsWith("konten_server.mjs")){
