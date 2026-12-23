@@ -71,7 +71,7 @@ if befehl == "test":
       navigiere('einstellungen');await w(300);out.push('Einstellungen'+(document.documentElement.scrollWidth>innerWidth?' ✗ steht über':' ok'));
       navigiere('zucht');await w(300);out.push('Zuchtplanung'+(document.documentElement.scrollWidth>innerWidth?' ✗ steht über':' ok'));
       for(const z of ['anleitungen','anleitungen-guelle','anleitung-guelle-fahren-nachgaerer']){navigiere(z);await w(900);out.push(z+(document.documentElement.scrollWidth>innerWidth?' ✗ steht über':' ok'));}
-      const nav=[...document.querySelectorAll('.appnav-item span')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent);out.push('Leiste'+(nav.length?' ✗ abgeschnitten: '+nav.join(','):' ok'));navigiere('feld');
+      const nav=[...document.querySelectorAll('.appnav-item span')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent);window.scrollTo(0,900);const nr=document.querySelector('.appnav').getBoundingClientRect(),unten=Math.abs(nr.bottom-innerHeight)<=2;window.scrollTo(0,0);out.push('Leiste'+(nav.length?' ✗ abgeschnitten: '+nav.join(','):!unten?' ✗ nicht unten: '+Math.round(nr.bottom)+' statt '+innerHeight:' ok'));navigiere('feld');
       return out.join(' | ')})()"""))
     print("Versteckte Fehlermeldungen:", c.js("JSON.stringify(window.__fehler)"))
     # Rundgang (nur wenn RUNDGANG=<ordner> gesetzt): jede Seite als Bild, Handy und PC – zum Ansehen, kein Test
