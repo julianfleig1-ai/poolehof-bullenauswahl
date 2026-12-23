@@ -638,7 +638,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 @media (max-width:1280px) and (min-width:761px){.fb-tabs{grid-template-columns:repeat(3,1fr)}}   /* PC mit schmalerem Fenster: 2 Reihen statt abgeschnitten */
 @media (max-width:760px){.fb-tabs{grid-template-columns:1fr 1fr}}
 .fb-loeschen{margin-left:auto;color:var(--warn)}
-.fb-re-knoepfe{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.fb-re-tab tbody td{white-space:normal}.fb-re-tab td:first-child small{white-space:nowrap}.fb-re-knoepfe{width:1%}.fb-re-kn{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;width:210px}
 .fb-aw tr.storniert td{color:var(--ink-dim);text-decoration:line-through}
 .fb-aw tr.storniert td:last-child{text-decoration:none}
 /* Bisherige Rechnungen am Handy als Karten statt breiter Tabelle */
@@ -651,7 +651,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
   .fb-re-tab td:first-child{font-weight:700;font-size:1.05em;padding-bottom:4px!important}
   .fb-re-tab td[data-l]::before{content:attr(data-l) ": ";color:var(--ink-dim);font-weight:400}
   .fb-re-tab td.fb-re-zahl:empty{display:none}
-  .fb-re-tab .fb-re-knoepfe{justify-content:flex-start;padding-top:8px!important}
+  .fb-re-tab .fb-re-knoepfe{width:auto;padding-top:8px!important}.fb-re-tab .fb-re-kn{justify-content:flex-start;width:auto}
   .fb-re-tab .fb-re-knoepfe .btn{min-height:40px}
   .fb-aw.fb-re-tab tr.storniert td{text-decoration:none}
   .fb-aw.fb-re-tab tr.storniert td:first-child{text-decoration:line-through}
@@ -755,7 +755,7 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .fb-eintraege{border-top:1px solid var(--border)}
 .fb-tab{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35;table-layout:fixed}
 .fb-tab col.w-datum{width:92px}.fb-tab col.w-mandant{width:12%}.fb-tab col.w-menge{width:96px}.fb-tab col.w-std{width:78px}
-.fb-tab col.w-mittel{width:18%}.fb-tab col.w-re{width:124px}
+.fb-tab col.w-mittel{width:18%}.fb-tab col.w-re{width:150px}
 .fb-tab td{overflow-wrap:anywhere;white-space:normal}   /* allgemeine Tabellenregel (kein Umbruch) hier aufheben */
 .fb-e .c-ort{color:var(--ink-dim);font-weight:400}
 .fb-tab thead th{position:sticky;top:0;z-index:3;background:var(--surface);text-align:left;font-size:13.5px;font-weight:600;color:var(--ink-dim);
@@ -830,6 +830,16 @@ button.fb-badge.ok:hover{text-decoration:underline}
 .fb-sp-tabelle input{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font-size:15px;box-sizing:border-box}
 .fb-sp-tabelle td{padding:4px 4px}
 .fb-sp-tabelle .preis{width:110px}
+@media (max-width:700px){
+  .fb-sp-tabelle thead{display:none}
+  .fb-sp-tabelle, .fb-sp-tabelle tbody{display:block}
+  .fb-sp-tabelle tr{display:grid;grid-template-columns:1fr 1fr 74px 44px;gap:6px;padding:8px 0;border-bottom:1px solid var(--border)}
+  .fb-sp-tabelle td{display:block;padding:0!important;border:0!important;width:auto!important}
+  .fb-sp-tabelle td:first-child{grid-column:1/-1}
+  .fb-sp-tabelle td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink-dim);margin-bottom:2px}
+  .fb-sp-tabelle td:last-child{align-self:end}
+  .fb-st-mandanten td:first-child{word-break:normal;overflow-wrap:normal;hyphens:auto;min-width:96px}
+}
 .fb-table tr.gewaehlt td{background:var(--accent-soft)!important}
 .fb-table tr.nicht-waehlbar{opacity:.45}
 .fb-table .fb-wahl{width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0;pointer-events:none}
@@ -865,11 +875,12 @@ button.fb-badge.ok:hover{text-decoration:underline}
 }
 .fb-zwischen{font-size:15px;margin:22px 0 8px;font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:600}
 .fb-re-kopf{margin-top:0}
+@media (max-width:480px){.fb-re-kopf{grid-template-columns:1fr}.fb-re-kopf .breit{grid-column:auto}}   /* Firma/Kunde am Handy untereinander, nicht abgeschnitten */
 .fb-art-info{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:4px 0 12px;font-size:14px}
 .fb-art-info p{margin:0 0 8px}
 .fb-art-info .fb-form{margin-top:6px}
 .fb-gs{background:var(--indigo,#3f51b5);color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px}
-.fb-re-adresse{margin:14px 0 6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:14px}
+.fb-re-adresse{margin:14px 0 6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:14px}.fb-re-adresse:empty{display:none}
 .fb-re-adresse .fb-form{margin-top:8px}
 .fb-pos{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .fb-pos th{text-align:left;font-size:12px;color:var(--ink-dim);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--border-strong)}
@@ -1102,7 +1113,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <div class="brand"><div>
         <div class="kicker">Poolehof</div>
         <h1>Feldbuch</h1>
-        <p class="sub">Feldarbeiten eintragen – auch per Sprache –, Rechnungen per Klick und Auswertungen. Eine zentrale Liste für alle Geräte – verschlüsselt mit dem Hof-Passwort.</p>
+        <p class="sub">Feldarbeiten eintragen – auch per Sprache –, Rechnungen per Klick und Auswertungen. Eine zentrale Liste für alle Geräte – verschlüsselt gespeichert.</p>
       </div></div>
       <div class="top-actions"><div class="refresh-line">
         <span id="fbStandZeile"></span>
@@ -1118,7 +1129,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <button class="tab nur-rechnung" role="tab" data-fbtab="rechnung" id="fbTabRechnung"><span class="tab-icon">🧾</span><span><b>Rechnung</b><small>per Klick erstellen</small></span></button>
       <button class="tab" role="tab" data-fbtab="auswertung" id="fbTabAuswertung"><span class="tab-icon">📊</span><span><b>Auswertung</b><small>z. B. ha Mais gesät</small></span></button>
       <button class="tab nur-feld-alles" role="tab" data-fbtab="doku" id="fbTabDoku"><span class="tab-icon">📋</span><span><b>Doku</b><small>Pflanzenschutz, Düngung</small></span></button>
-      <button class="tab nur-feld" role="tab" data-fbtab="stamm" id="fbTabStamm"><span class="tab-icon">🏠</span><span><b>Stammdaten</b><small>Firmen, Mandanten, Sicherung</small></span></button>
+      <button class="tab nur-re-erstellen" role="tab" data-fbtab="stamm" id="fbTabStamm"><span class="tab-icon">🏠</span><span><b>Stammdaten</b><small>Firmen, Mandanten, Sicherung</small></span></button>
     </nav>
 
     <!-- Eintragen -->
@@ -1191,9 +1202,9 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         <p class="bs-help" id="fbFrHilfe">Für alles, was nicht aus dem Feldbuch kommt. Positionen frei eintippen oder aus der Artikelliste wählen – dann füllen sich Einheit, Preis und MwSt von selbst (Artikel pflegen: Stammdaten → Artikel &amp; Preise).</p>
         <div class="fb-form fb-re-kopf">
           <label class="breit">Was erstellen?<select id="fbFrArt">
-            <option value="rechnung">Rechnung (wir verkaufen)</option>
-            <option value="gutschrift">Gutschrift (wir kaufen ein)</option>
-            <option value="korrektur">Rechnungskorrektur (Betrag zurück)</option>
+            <option value="rechnung">Rechnung</option>
+            <option value="gutschrift">Gutschrift</option>
+            <option value="korrektur">Rechnungskorrektur</option>
           </select></label>
           <label>Firma<select id="fbFrFirma"></select></label>
           <label><span id="fbFrKundeText">Kunde</span><select id="fbFrKunde"></select></label>
@@ -1213,8 +1224,8 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <h2 id="fbReTitel">Rechnung erstellen</h2>
       <div class="fb-form fb-re-kopf">
         <label class="breit">Was erstellen?<select id="fbReArt">
-          <option value="rechnung">Rechnung (Lohnarbeit für den Mandanten)</option>
-          <option value="gutschrift">Gutschrift (wir kaufen die Ernte ab, z. B. Weizen ab Feld)</option>
+          <option value="rechnung">Rechnung</option>
+          <option value="gutschrift">Gutschrift</option>
         </select></label>
         <label>Firma<select id="fbReFirma"></select></label>
         <label><span id="fbReMandantText">Mandant</span><select id="fbReMandant"></select></label>
@@ -1241,6 +1252,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <div class="fb-form fb-re-kopf">
         <label>Jahr<select id="fbAwJahr"></select></label>
         <label>Flächen<select id="fbAwWer"><option value="alle">eigene + Lohnarbeit</option><option value="eigen">nur eigene</option><option value="fremd">nur Lohnarbeit</option></select></label>
+        <label>Wer hat's gemacht<select id="fbAwPerson"><option value="alle">alle</option></select></label>
       </div>
       <div id="fbAwInhalt"></div>
     </section>
@@ -1298,8 +1310,8 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         <button class="btn" type="button" id="fbExportCsv">⬇ Feldarbeiten für Excel (CSV)</button>
         <button class="btn" type="button" id="fbExportJson">⬇ Komplette Sicherung (JSON)</button>
       </div>
-      <h3 class="fb-zwischen">Hof-Passwort</h3>
-      <p class="bs-help">Anmelden, Abmelden und Passwort ändern gibt es jetzt zentral unter <a href="#einstellungen">⚙ Einstellungen</a> – das gilt für die ganze App.</p>
+      <h3 class="fb-zwischen">Anmeldung</h3>
+      <p class="bs-help">Anmelden, Abmelden und Passwort ändern gibt es zentral unter <a href="#einstellungen">⚙ Einstellungen</a> – das gilt für die ganze App.</p>
     </section>
 
     <!-- Auswahllisten für die Eingabefelder -->
@@ -1476,7 +1488,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         </div>
         <div id="herdeStatus" class="bs-status"></div>
         <div id="hofSpeicher" class="bs-hof" hidden></div>
-        <p class="bs-privacy">🔒 Die Kuhdaten werden schon auf diesem Gerät mit dem Hof-Passwort verschlüsselt und nur verschlüsselt im Hof-Speicher abgelegt – ohne Passwort kann sie niemand lesen. Ohne Verbindung bleiben sie nur auf diesem Gerät.</p>
+        <p class="bs-privacy">🔒 Die Kuhdaten werden schon auf diesem Gerät verschlüsselt und nur verschlüsselt im Hof-Speicher abgelegt – lesen kann sie nur, wer angemeldet ist und die Zuchtplanung sehen darf.</p>
       </section>
 
       <!-- Schritt 2: Holstein-Bullen im Tank → Bullenempfehlung in der Herdenliste -->
@@ -5105,6 +5117,7 @@ function fbAnwenden(d, op){
       return null;
     }
     case "mandant": {
+      if (!String(op.mandant && op.mandant.Kurzname || "").trim()) throw new Error("Mandant ohne Kurzname");
       const m = d.mandanten.find(x => x.Kurzname === op.mandant.Kurzname);
       if (m) Object.assign(m, op.mandant); else d.mandanten.push(fbKopie(op.mandant));
       return null;
@@ -5290,12 +5303,13 @@ function fbDarfOp(op){
     case "aendern": case "loeschen": return fbDarfEintrag(fbArbeiten().find(x => x.ID === op.id));
     case "rechnung": case "extern": return darf("reErstellen");
     case "storno": case "bezahlt": case "belegFest": return darf("reAnsehen");
-    case "mandant": return darf("feld") || darf("reErstellen");   // Adresse beim Rechnungschreiben ergänzen
+    // Stammdaten (Firmen, Mandanten, Preise) nur, wer Rechnungen erstellen darf (Julian, 23.12.2026)
+    case "mandant": case "firma": case "standardpreise": return darf("reErstellen");
     case "absichern": return true;
     default: return darf("feld");
   }
 }
-function fbTabErlaubt(t){ return t === "eintragen" ? darf("feldNeu") : t === "rechnung" ? darf("rechnung") : t === "stamm" ? darf("feld") : t === "doku" ? darf("feldAlles") : true; }
+function fbTabErlaubt(t){ return t === "eintragen" ? darf("feldNeu") : t === "rechnung" ? darf("rechnung") : t === "stamm" ? darf("reErstellen") : t === "doku" ? darf("feldAlles") : true; }
 function fbNachRechten(){
   if (!fbTabErlaubt(fbTab)) fbZeigeTab(fbTabErlaubt("eintragen") ? "eintragen" : "liste");
   else fbRenderAlles();
@@ -6571,7 +6585,7 @@ function fbRenderReArt(){
   const m = ((fbDaten && fbDaten.mandanten) || []).find(x => x.Kurzname === fbRe.mandant) || {};
   if (!fbRe.iban && fbRe.mandant) fbRe.iban = fbLetzteLieferantIban(fbRe.mandant);
   el.innerHTML = fbGsInfoHtml(m, fbRe.iban || "", "fbReGsSteuer", "fbReGsIban")
-    .replace("</p>", " Aus der Feldliste: Menge, Einheit und Preis auf den Kauf umstellen (z. B. t Weizen × Preis je t) – die Arbeit gilt danach als abgerechnet.</p>");
+    .replace("</p>", " Menge und Preis auf den Kauf umstellen (z. B. t × € je t).</p>");
   $fb("fbReGsIban").addEventListener("input", e => { fbRe.iban = e.target.value; });
 }
 function fbOffeneFuer(mandant){
@@ -6736,7 +6750,7 @@ function fbRenderRePositionen(){
   const mandant = fbRe.mandant;
   const adr = ((fbDaten && fbDaten.mandanten) || []).find(m => m.Kurzname === mandant);
   const box = $fb("fbReAdresse");
-  if (!mandant){ box.innerHTML = "Es gibt gerade keine offenen Lohnarbeiten zum Abrechnen."; $fb("fbRePositionen").innerHTML = ""; $fb("fbReSumme").innerHTML = ""; return; }
+  if (!mandant){ box.innerHTML = fbRe.art === "gutschrift" ? "Keine offene Arbeit in der Feldliste. Für einen Kauf ohne Feldarbeit: oben „📝 Freie Rechnung“ → Gutschrift." : "Es gibt gerade keine offenen Lohnarbeiten zum Abrechnen."; $fb("fbRePositionen").innerHTML = ""; $fb("fbReSumme").innerHTML = ""; return; }
   if (adr && adr.Name && adr["Straße"] && adr["PLZ Ort"]){
     box.innerHTML = `<b>${fbRe.art === "gutschrift" ? "Gutschrift an" : "Rechnung an"}:</b> ${esc(adr.Name)}, ${esc(adr["Straße"])}, ${esc(adr["PLZ Ort"])} <a href="#" id="fbAdrAendern">ändern</a>`;
     $fb("fbAdrAendern").addEventListener("click", e => { e.preventDefault(); fbAdresseFormular(mandant, adr); });
@@ -6856,8 +6870,7 @@ function fbLetzteLieferantIban(kunde){
 }
 // Hinweis + Eingaben für Gutschriften (freie Gutschrift und Gutschrift aus der Feldliste)
 function fbGsInfoHtml(m, iban, idSteuer, idIban){
-  return `<div class="fb-art-info"><p><b>Gutschrift:</b> Wir kaufen beim Lieferanten ein (z. B. Mais, Gras, Gülle, Lohnarbeit) und schreiben die Abrechnung selbst. Das geht nur, wenn es mit dem Lieferanten <b>vorher vereinbart</b> ist (§ 14 Abs. 2 UStG) – am besten schriftlich. Widerspricht er, gilt die Gutschrift nicht mehr.</p>
-      <p><b>MwSt = Satz des Lieferanten:</b> normal 19 % bzw. 7 %; pauschalierender Landwirt den Durchschnittssatz (derzeit 7,8 % – Satz für 2027 beim Steuerberater prüfen).</p>
+  return `<div class="fb-art-info"><p><b>Gutschrift</b> = wir kaufen ein und schreiben die Abrechnung selbst. Nur wenn mit dem Lieferanten <b>vorher vereinbart</b> (§ 14 Abs. 2 UStG). MwSt = Satz des Lieferanten (pauschalierender Landwirt derzeit 7,8 %).</p>
       <div class="fb-form"><label>Steuernummer oder USt-IdNr. des Lieferanten (Pflicht)<input id="${idSteuer}" value="${esc(m.Steuernummer || "")}" placeholder="z. B. 22200/12345"></label>
       <label>IBAN des Lieferanten (dahin überweisen wir)<input id="${idIban}" value="${esc(iban)}" placeholder="DE…" autocomplete="off"></label></div></div>`;
 }
@@ -7048,6 +7061,10 @@ async function fbRechnungAbschliessen(c){
     if (brutto > fbZahl(alt.Brutto) + 0.01){ info.textContent = `Die Korrektur (${fbEuro(brutto)}) ist höher als die Rechnung ${c.bezug} (${fbEuro(fbZahl(alt.Brutto))}). Dann lieber die Rechnung stornieren.`; return; }
     koHinweis = `\n\nDieser Betrag wird von Rechnung ${c.bezug} abgezogen.`;
   }
+  // Ab 2027 E-Rechnungspflicht (Umsatz 2026 über 800.000 €, § 27 Abs. 38 UStG): PDF nur noch bis 250 € oder an Privatleute
+  const bruttoAlle = auswahl.reduce((s, p) => s + (fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * (1 + (fbZahl(p.mwst) ?? 19) / 100), 0);
+  if (format !== "e-rechnung" && !ko && String(datum) >= "2027-01-01" && bruttoAlle > 250
+      && !confirm(`⚠ Ab 2027 Pflicht: ${name}en über 250 € an Betriebe (auch Landwirte) nur noch als E-${name}.\n\nPDF ist nur noch für Privatleute erlaubt. Abbrechen und „🧾 E-${name}“ nehmen?\n\nOK = trotzdem als PDF (nur bei Privatleuten).`)) return;
   const schon = c.frei ? [] : auswahl.map(p => fbArbeiten().find(a => a.ID === p.id)).filter(a => a && a.Rechnung);
   const warnung = schon.length ? `\n\n⚠ ACHTUNG: ${schon.length === 1 ? "1 Arbeit ist" : schon.length + " Arbeiten sind"} schon abgerechnet (${[...new Set(schon.map(a => a.Rechnung))].join(", ")}) und ${schon.length === 1 ? "kommt" : "kommen"} jetzt nochmal auf eine Rechnung. War die alte Rechnung falsch, sie danach unten unter „Bisherige Rechnungen“ stornieren.` : "";
   if (!confirm(`${format === "e-rechnung" ? "E-" + name : name + " (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${gs ? "\n\nNur, wenn die Gutschrift mit dem Lieferanten vereinbart ist." : ""}${koHinweis}${warnung}`)) return;
@@ -7112,9 +7129,9 @@ function fbRenderReListe(){
   const liste = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box).slice().sort((a, b) => String(b["Rechnungs-Nr."]).localeCompare(String(a["Rechnungs-Nr."])));
   $fb("fbReListe").innerHTML = liste.length ? `<div class="table-scroll fb-re-scroll"><table class="fb-aw fb-re-tab"><thead><tr><th>Nr.</th><th>Datum</th><th>Mandant</th><th>Firma</th><th class="num">Brutto</th><th>Zahlung</th><th></th></tr></thead><tbody>
     ${liste.map(r => { const st = fbZahlStatus(r); return `<tr class="${r.Status === "storniert" ? "storniert" : ""}"><td>${esc(r["Rechnungs-Nr."])}${r.Status === "storniert" ? ` <small>(storniert${r["Storniert durch"] ? " durch " + esc(r["Storniert durch"]) : ""})</small>` : ""}${r.Art === "Storno" ? ` <small>${r.Gutschrift ? "Storno-Gutschrift" : "Stornorechnung"}</small>` : r.Art === "Gutschrift" ? ' <small class="fb-gs">Gutschrift</small>' : r.Art === "Korrektur" ? " <small>Korrektur</small>" : ""}${r.Format === "e-rechnung" ? ' <small class="fb-erech">E-Rechnung</small>' : ""}${r.Quelle === "frei" ? ' <small class="bs-erkannt">frei</small>' : ""}${(r.Test ?? fbTestphase()) ? ' <small class="fb-test">TEST</small>' : ""}</td><td data-l="Datum">${esc(fbDatumAnzeige(r.Datum))}</td><td data-l="Mandant">${esc(r.Mandant)}</td><td data-l="Firma">${esc(r.Firma)}</td>
-      <td class="num" data-l="Brutto">${fbEuro(fbZahl(r.Brutto))}</td><td class="fb-re-zahl">${st.html}</td><td class="fb-re-knoepfe"><button class="btn small" type="button" data-nr="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Anzeigen</button>${r.Status === "storniert" || r.Art === "Storno" || r.Art === "Korrektur" ? "" : r.Bezahlt
+      <td class="num" data-l="Brutto">${fbEuro(fbZahl(r.Brutto))}</td><td class="fb-re-zahl">${st.html}</td><td class="fb-re-knoepfe"><div class="fb-re-kn"><button class="btn small" type="button" data-nr="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Anzeigen</button>${r.Status === "storniert" || r.Art === "Storno" || r.Art === "Korrektur" ? "" : r.Bezahlt
         ? `<button class="btn small ghost" type="button" data-bezahlt="" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">↩ doch offen</button>`
-        : `<button class="btn small" type="button" data-bezahlt="${fbHeuteIso()}" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">${r.Art === "Gutschrift" ? "✓ Überwiesen" : "✓ Bezahlt"}</button>${r.Art ? "" : `<button class="btn small ghost nur-re-erstellen" type="button" data-korrektur="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Korrigieren</button>`}<button class="btn small ghost" type="button" data-storno="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Stornieren</button>`}</td></tr>`; }).join("")}
+        : `<button class="btn small" type="button" data-bezahlt="${fbHeuteIso()}" data-re="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">${r.Art === "Gutschrift" ? "✓ Überwiesen" : "✓ Bezahlt"}</button>${r.Art ? "" : `<button class="btn small ghost nur-re-erstellen" type="button" data-korrektur="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Korrigieren</button>`}<button class="btn small ghost" type="button" data-storno="${esc(r["Rechnungs-Nr."])}" data-firma="${esc(r.Firma)}">Stornieren</button>`}</div></td></tr>`; }).join("")}
     </tbody></table></div>` : `<p class="bs-help">Noch keine Rechnungen aus der App.</p>`;
   $fb("fbReListe").querySelectorAll("button[data-nr]").forEach(b => b.addEventListener("click", () => fbGespeicherteRechnungZeigen(b.dataset.nr, b.dataset.firma)));
   $fb("fbReListe").querySelectorAll("button[data-bezahlt]").forEach(b => b.addEventListener("click", () => {
@@ -7473,7 +7490,16 @@ function fbRenderAuswertung(){
   const jSel = $fb("fbAwJahr"), jAlt = jSel.value || String(new Date().getFullYear());
   jSel.innerHTML = fbJahre().map(j => `<option ${j === jAlt ? "selected" : ""}>${j}</option>`).join("");
   const jahr = jSel.value, wer = $fb("fbAwWer").value;
-  const arbeiten = fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstNotiz(a))
+  // Wer hat's gemacht: „nur ich“ für jeden; wer die ganze Liste sieht, kann auch einzelne Mitarbeiter wählen
+  const pSel = $fb("fbAwPerson"), pAlt = pSel.value || "alle", alles = darf("feldAlles"), konto = !!(hsZugang && hsZugang.konto);
+  const namen = alles ? [...new Set(fbSichtbar().map(a => a["Erfasst von"]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")) : [];
+  pSel.innerHTML = (alles ? `<option value="alle">alle</option>` : `<option value="alle">meine Arbeiten</option>`)
+    + (alles && konto ? `<option value="ich">nur ich</option>` : "") + namen.map(n => `<option value="n:${esc(n)}">${esc(n)}</option>`).join("");
+  pSel.value = [...pSel.options].some(o => o.value === pAlt) ? pAlt : "alle";
+  pSel.disabled = pSel.options.length < 2;
+  const person = pSel.value;
+  const vonPerson = a => person === "alle" || (person === "ich" ? fbEigenerEintrag(a) : a["Erfasst von"] === person.slice(2));
+  const arbeiten = fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstNotiz(a) && vonPerson(a))
     .filter(a => wer === "alle" || (wer === "eigen" ? fbIstEigen(a.Mandant) : !fbIstEigen(a.Mandant)));
   const summe = (filter, einheit) => arbeiten.filter(filter).filter(a => a.Einheit === einheit).reduce((s, a) => s + (fbZahl(a.Menge) || 0), 0);
   const gruppen = {};
@@ -7485,19 +7511,19 @@ function fbRenderAuswertung(){
     if (a.Einheit === "ha") g.ha += m; else if (a.Einheit === "m³") g.m3 += m; else if (a.Einheit === "Ballen") g.ballen += m; else if (a.Einheit === "t") g.t += m;
   });
   const fremd = {};
-  fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstEigen(a.Mandant) && !fbIstNotiz(a)).forEach(a => {
+  fbSichtbar().filter(a => String(a.Datum || "").startsWith(jahr) && !fbIstEigen(a.Mandant) && !fbIstNotiz(a) && vonPerson(a)).forEach(a => {
     const f = fremd[a.Mandant] || (fremd[a.Mandant] = {n: 0, ha: 0, h: 0, offen: 0});
     f.n++; f.h += fbZahl(a.Stunden) || 0; if (a.Einheit === "ha") f.ha += fbZahl(a.Menge) || 0; if (!a.Rechnung) f.offen++;
   });
   const kachel = (wert, text) => `<div class="fb-kachel"><b>${wert}</b><small>${text}</small></div>`;
   $fb("fbAwInhalt").innerHTML = `
     <div class="fb-kacheln">
-      ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Säen" && a.Kultur === "Mais", "ha"), 1) + " ha", "Mais gesät")}
-      ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Säen" && a.Kultur !== "Mais", "ha"), 1) + " ha", "Getreide u. a. gesät")}
+      ${kachel(fbZahlText(summe(() => true, "ha"), 1) + " ha", "Fläche bearbeitet (alle Arbeiten)")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Gülle fahren", "m³"), 0) + " m³", "Gülle gefahren")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Pflanzenschutz", "ha"), 1) + " ha", "gespritzt")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Pressen", "Ballen"), 0), "Ballen gepresst")}
-      ${kachel(Object.values(fremd).reduce((s, f) => s + f.offen, 0), "Lohnarbeiten noch nicht abgerechnet")}
+      ${kachel(fbZahlText(arbeiten.reduce((s, a) => s + (fbZahl(a.Stunden) || 0), 0), 1) + " Std.", "Stunden")}
+      ${alles ? kachel(Object.values(fremd).reduce((s, f) => s + f.offen, 0), "Lohnarbeiten noch nicht abgerechnet") : kachel(arbeiten.length, "Arbeiten eingetragen")}
     </div>
     <h3 class="fb-zwischen">Nach Tätigkeit und Kultur</h3>
     <div class="table-scroll"><table class="fb-aw"><thead><tr><th>Tätigkeit</th><th>Kultur</th><th class="num">Einträge</th><th class="num">ha</th><th class="num">m³</th><th class="num">Ballen</th><th class="num">t</th><th class="num">Stunden</th></tr></thead><tbody>
@@ -7527,7 +7553,7 @@ function fbRenderStamm(){
   }));
   fbRenderStandardpreise();
   const mandanten = ((fbDaten && fbDaten.mandanten) || []).slice().sort((a, b) => fbIstEigen(a.Kurzname) ? -1 : fbIstEigen(b.Kurzname) ? 1 : a.Kurzname.localeCompare(b.Kurzname, "de"));
-  $fb("fbStMandanten").innerHTML = `<div class="table-scroll"><table class="fb-aw"><thead><tr><th>Kurzname</th><th>Name / Adresse</th><th></th></tr></thead><tbody>
+  $fb("fbStMandanten").innerHTML = `<div class="table-scroll"><table class="fb-aw fb-st-mandanten"><thead><tr><th>Kurzname</th><th>Name / Adresse</th><th></th></tr></thead><tbody>
     ${mandanten.map(m => `<tr><td><b>${esc(m.Kurzname)}</b>${m["Andere Namen"] ? `<br><small class="bs-erkannt">auch: ${esc(m["Andere Namen"])}</small>` : ""}</td><td>${m.Name ? esc([m.Name, m["Straße"], m["PLZ Ort"]].filter(Boolean).join(", ")) : `<span class="bs-erkannt">Adresse fehlt</span>`}</td>
       <td><button class="btn small" type="button" data-mandant="${esc(m.Kurzname)}">Bearbeiten</button></td></tr>`).join("")}
     </tbody></table></div>`;
@@ -7537,9 +7563,9 @@ function fbRenderStandardpreise(){
   const liste = ((fbDaten && fbDaten.standardpreise) || []).map(p => ({...p}));
   const box = $fb("fbStPreise");
   const zeile = (p, i) => `<tr data-i="${i}"><td><input data-k="Tätigkeit" list="fbListeTaetigkeiten" value="${esc(p["Tätigkeit"] || "")}" placeholder="z. B. Mähen oder Kalb"></td>
-    <td><input data-k="Einheit" list="fbListeEinheiten" value="${esc(p.Einheit || "")}" placeholder="ha"></td>
-    <td class="preis"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlText(fbZahl(p["Preis (€)"]), 2))}" placeholder="€"></td>
-    <td class="preis"><input data-k="MwSt (%)" inputmode="decimal" list="fbListeMwst" value="${esc(fbZahlText(fbZahl(p["MwSt (%)"] ?? 19), 1))}" placeholder="%"></td>
+    <td data-l="Einheit"><input data-k="Einheit" list="fbListeEinheiten" value="${esc(p.Einheit || "")}" placeholder="ha"></td>
+    <td class="preis" data-l="Preis €"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlText(fbZahl(p["Preis (€)"]), 2))}" placeholder="€"></td>
+    <td class="preis" data-l="MwSt %"><input data-k="MwSt (%)" inputmode="decimal" list="fbListeMwst" value="${esc(fbZahlText(fbZahl(p["MwSt (%)"] ?? 19), 1))}" placeholder="%"></td>
     <td><button class="btn small ghost" type="button" data-weg="${i}" aria-label="Zeile löschen">✕</button></td></tr>`;
   const zeichnen = () => {
     box.innerHTML = `<div class="table-scroll"><table class="fb-aw fb-sp-tabelle"><thead><tr><th>Artikel / Tätigkeit</th><th>Einheit</th><th>Preis je Einheit</th><th>MwSt %</th><th></th></tr></thead><tbody>
@@ -7679,7 +7705,7 @@ $fb("fbPwAendernForm").addEventListener("submit", async ev => {
 const TEAM_ANSTELLUNG = [["vollzeit", "Vollzeit"], ["teilzeit", "Teilzeit"], ["minijob", "Minijob (geringfügig)"], ["kurzfristig", "Kurzfristig / Saison"],
   ["azubi", "Auszubildende/r"], ["familie", "Mithelfende Familie"], ["praktikum", "Praktikum"], ["sonstig", "Sonstiges"]];
 const TEAM_SPALTEN = [["feld", "Feldarbeiten", ["ansehen", "eintragen", "aendern"]], ["zucht", "Zuchtplanung", ["gesperrt", "ansehen", "aendern"]], ["anl", "Anleitungen", ["ansehen", "aendern"]]];
-const TEAM_HAKEN = [["reErstellen", "Rechnung erstellen"], ["reAnsehen", "Rechnungen ansehen"], ["technik", "Technik"]];
+const TEAM_HAKEN = [["reErstellen", "Rechnung erstellen + Stammdaten"], ["reAnsehen", "Rechnungen ansehen"], ["technik", "Technik"]];
 const TEAM_STUFE = {gesperrt: "🔒 gesperrt", ansehen: "ansehen", eintragen: "eintragen", aendern: "ändern"};
 const MINDESTLOHN = {2026: 13.90, 2027: 14.60}, MINIJOB_GRENZE = {2026: 603, 2027: 633};
 const TEAM_WOERTER = ["Traktor", "Wiese", "Kalb", "Stall", "Mais", "Weizen", "Gerste", "Silo", "Acker", "Egge", "Pflug", "Sonne", "Regen", "Ernte",
@@ -7847,7 +7873,7 @@ function teamVollRender(box){
     <div class="fb-form-knoepfe" style="margin-top:8px"><button class="btn primary small" type="button" id="teamNeu">＋ Mitarbeiter anlegen</button></div>
     <div id="teamEditor"></div>
     <details class="team-rechte-box" id="teamRechteBox" ${teamRechteOffen ? "open" : ""}>
-    <summary><h3 class="fb-zwischen">Rechte der Rollen</h3><span class="btn small team-auf">✏️ Rechte bearbeiten</span><span class="btn small team-zu">▲ Einklappen</span><div class="team-kurz">${d.rollen.map(r => `<span><b>${esc(r.name)}</b> ${TEAM_SPALTEN.map(([k]) => `${{feld: "Feld", zucht: "Zucht", anl: "Anleitungen"}[k]} ${TEAM_STUFE[r.rechte[k]]}`).join(" · ")}${r.rechte.reErstellen ? " · Re. erstellen" : ""}${r.rechte.reAnsehen ? " · Re. ansehen" : ""}${r.rechte.technik ? " · Technik" : ""}</span>`).join("")}</div></summary>
+    <summary><h3 class="fb-zwischen">Rechte der Rollen</h3><span class="btn small team-auf">✏️ Rechte bearbeiten</span><span class="btn small team-zu">▲ Einklappen</span><div class="team-kurz">${d.rollen.map(r => `<span><b>${esc(r.name)}</b> ${TEAM_SPALTEN.map(([k]) => `${{feld: "Feld", zucht: "Zucht", anl: "Anleitungen"}[k]} ${TEAM_STUFE[r.rechte[k]]}`).join(" · ")}${r.rechte.reErstellen ? " · Re. erstellen + Stammdaten" : ""}${r.rechte.reAnsehen ? " · Re. ansehen" : ""}${r.rechte.technik ? " · Technik" : ""}</span>`).join("")}</div></summary>
     <p class="bs-help"><b>ansehen</b> = nur lesen · <b>eintragen</b> = neue Feldarbeiten eintragen und die eigenen korrigieren · <b>ändern</b> = alles bearbeiten.
       Die <b>ganze Feldarbeiten-Liste</b> sieht nur, wer Feldarbeiten ändern darf oder Rechnungen macht. Alle anderen sehen nur ihre eigenen Einträge.
       <b>🔒 gesperrt</b> (Zuchtplanung) = der Knopf bleibt mit Schloss sichtbar, Antippen zeigt nur „nicht verfügbar“. Die Kuhliste kommt gar nicht erst aufs Handy.
@@ -8555,7 +8581,7 @@ $fb("fbReZurueck").addEventListener("click", () => {
 $fb("fbStMandantNeu").addEventListener("click", () => fbMandantDialog(""));
 $fb("fbExportCsv").addEventListener("click", fbExportCsv);
 $fb("fbExportJson").addEventListener("click", fbExportJson);
-["fbAwJahr", "fbAwWer"].forEach(id => $fb(id).addEventListener("input", fbRenderAuswertung));
+["fbAwJahr", "fbAwWer", "fbAwPerson"].forEach(id => $fb(id).addEventListener("input", fbRenderAuswertung));
 $fb("fbDialog").addEventListener("click", e => { if (e.target.id === "fbDialog") e.target.close(); });
 // Netz wieder da: Wartendes übertragen bzw. nach einem Fehler neuesten Stand holen
 window.addEventListener("online", () => { if (hsZugang && (fbOps.length || fbStatus.zustand === "fehler")) fbSync(); });

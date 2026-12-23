@@ -1254,6 +1254,54 @@
       pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Rundgang-Funde 23.12.", async () => {
+    let fehler = ""; try { await fbAendern({typ: "mandant", mandant: {Kurzname: "  ", Name: "Ohne Kurzname"}}); } catch(e) { fehler = e.message; }
+    pruef("Mandant ohne Kurzname wird nicht gespeichert", !fbDaten.mandanten.some(m => !String(m.Kurzname || "").trim()), fehler);
+    pruef("Kein „Hof-Passwort“ mehr in Feldbuch-Kopf, Stammdaten, Kuhliste-Hinweis", [...document.querySelectorAll("p.sub, .bs-privacy, #fbStamm h3, #fbStamm .bs-help")].length > 3 && ![...document.querySelectorAll("p.sub, .bs-privacy, #fbStamm h3, #fbStamm .bs-help")].some(e => /Hof-Passwort/.test(e.textContent)));
+    geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
+    const tab = document.querySelector("#fbReListe .fb-re-tab"), box = tab && tab.closest(".table-scroll");
+    const abgeschnitten = tab ? [...tab.querySelectorAll(".fb-re-knoepfe .btn")].filter(b => b.getBoundingClientRect().right > box.getBoundingClientRect().right + 1).length : -1;
+    pruef("PC: Knöpfe in „Bisherige Rechnungen“ nicht abgeschnitten", abgeschnitten === 0, abgeschnitten);
+  });
+  await schritt("Ab 2027: PDF über 250 € → Hinweis E-Rechnungspflicht", async () => {
+    const echtConfirm = window.confirm, fragen = [];
+    try {
+      geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("frei"); await warte(150);
+      const art = $fb("fbFrArt"); art.value = "rechnung"; art.dispatchEvent(new Event("change")); await warte(100);
+      pruef("Auswahl ohne Klammer-Texte", [...art.options].map(o => o.textContent).join("|") === "Rechnung|Gutschrift|Rechnungskorrektur" && [...$fb("fbReArt").options].map(o => o.textContent).join("|") === "Rechnung|Gutschrift");
+      const k = $fb("fbFrKunde"); k.value = "Nagel"; k.dispatchEvent(new Event("change")); await warte(150);
+      const r0 = $fb("fbFrPositionen").querySelector('tr[data-i="0"]');
+      [["text", "Zuchtkalb"], ["menge", "1"], ["preis", "400"], ["mwst", "19"]].forEach(([kk, v]) => { const inp = r0.querySelector(`[data-k="${kk}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
+      const n0 = fbDaten.rechnungen.length;
+      window.confirm = m => { fragen.push(m); return false; };
+      $fb("fbFrDatum").value = "2027-01-10"; $fb("fbFrDatum").dispatchEvent(new Event("change"));
+      $fb("fbFrErstellen").click(); await warte(300);
+      pruef("2027, 476 € als PDF: Hinweis E-Rechnung, nichts erstellt", /Ab 2027 Pflicht/.test(fragen[0] || "") && /E-Rechnung/.test(fragen[0] || "") && fbDaten.rechnungen.length === n0, fragen[0]);
+      fragen.length = 0;
+      $fb("fbFrDatum").value = "2026-12-20"; $fb("fbFrDatum").dispatchEvent(new Event("change"));
+      $fb("fbFrErstellen").click(); await warte(300);
+      pruef("2026: kein Pflicht-Hinweis", fragen.length && !/Ab 2027/.test(fragen.join()), fragen.join(" / "));
+      fragen.length = 0;
+      const pr = r0.querySelector('[data-k="preis"]'); pr.value = "100"; pr.dispatchEvent(new Event("input"));
+      $fb("fbFrDatum").value = "2027-01-10"; $fb("fbFrDatum").dispatchEvent(new Event("change"));
+      $fb("fbFrErstellen").click(); await warte(300);
+      pruef("2027, bis 250 €: kein Pflicht-Hinweis (Kleinbetrag)", fragen.length && !/Ab 2027/.test(fragen.join()), fragen.join(" / "));
+    } finally { window.confirm = echtConfirm; $fb("fbFrDatum").value = fbHeuteIso(); fbFrei.positionen = []; fbRenderFrei(); }
+  });
+  await schritt("Auswertung: neue Kacheln und „Wer hat's gemacht“", async () => {
+    await fbAendern({typ: "neu", eintrag: {ID: "AW-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Grubbern", Menge: "7", Einheit: "ha", Stunden: "3", "Erfasst von": "Max Mustermann", "Erfasst von ID": "test-max"}});
+    await fbAendern({typ: "neu", eintrag: {ID: "AW-2", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Pressen", Menge: "40", Einheit: "Ballen", "Erfasst von": "Moritz Muster", "Erfasst von ID": "test-moritz"}});
+    geheZu("feld"); fbZeigeTab("auswertung"); $fb("fbAwJahr").value = String(new Date().getFullYear()); $fb("fbAwWer").value = "alle"; $fb("fbAwPerson").value = "alle"; fbRenderAuswertung();
+    const t = $fb("fbAwInhalt").innerText;
+    pruef("Kacheln: Fläche bearbeitet, Gülle, gespritzt, Ballen, Stunden – nicht mehr „Mais gesät“", /Fläche bearbeitet/.test(t) && /Gülle gefahren/.test(t) && /gespritzt/.test(t) && /Ballen gepresst/.test(t) && /Stunden/.test(t) && !/Mais gesät|Getreide u\. a\. gesät/.test(t), t.slice(0, 300));
+    const opts = [...$fb("fbAwPerson").options].map(o => o.textContent);
+    pruef("„Wer hat's gemacht“: alle + Namen", opts[0] === "alle" && opts.includes("Max Mustermann") && opts.includes("Moritz Muster"), opts.join("|"));
+    $fb("fbAwPerson").value = "n:Max Mustermann"; $fb("fbAwPerson").dispatchEvent(new Event("input"));
+    const kach = [...$fb("fbAwInhalt").querySelectorAll(".fb-kachel")].map(k => k.innerText.replace(/\s+/g, " "));
+    pruef("Nur Max: 7 ha Fläche, 0 Ballen, 3 Std.", kach.some(k => /^7 ha Fläche/.test(k)) && kach.some(k => /^0 Ballen/.test(k)) && kach.some(k => /^3 Std\./.test(k)), kach.join(" / "));
+    $fb("fbAwPerson").value = "alle"; fbRenderAuswertung();
+    await fbAendern({typ: "loeschen", id: "AW-1"}); await fbAendern({typ: "loeschen", id: "AW-2"});
+  });
   await schritt("Liste: kleine Notiz, wer die Arbeit eingetragen hat", async () => {
     await fbAendern({typ: "neu", eintrag: {ID: "WER-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Mulchen", "Erfasst von": "Max Mustermann", "Erfasst von ID": "test-max"}});
     geheZu("feld"); fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; fbListeFilter = "alle"; fbRenderListe(); await warte(200);
@@ -1269,13 +1317,14 @@
     try {
       geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
       const art = $fb("fbReArt"); art.value = "gutschrift"; art.dispatchEvent(new Event("change")); await warte(150);
-      const mandant = fbRe.mandant;
+      const mandant = fbRe.mandant || "Nagel";
       pruef("Feld-Gutschrift: Titel, Knöpfe, „Lieferant“, Hinweis Vereinbarung", /Gutschrift erstellen/.test($fb("fbReTitel").textContent) && /Gutschrift als PDF/.test($fb("fbReErstellen").textContent) && /E-Gutschrift/.test($fb("fbReErstellenE").textContent) && /^Lieferant/.test($fb("fbReMandantText").textContent) && /vorher vereinbart/.test($fb("fbReArtInfo").innerText));
       const adr = fbDaten.mandanten.find(m => m.Kurzname === mandant);
+      pruef("Gutschrift ohne offene Arbeit: Hinweis auf „Freie Rechnung → Gutschrift“", fbRe.mandant || /Freie Rechnung/.test($fb("fbReAdresse").innerText));
       if (!adr || !adr.Name || !adr["Straße"] || !adr["PLZ Ort"]){ await fbAendern({typ: "mandant", mandant: {...(adr || {Kurzname: mandant}), Name: "Toni Testbauer", "Straße": "Feldweg 1", "PLZ Ort": "44444 Ackerdorf"}}); fbRenderRePositionen(); await warte(200); }
       // erfundene, noch offene Druscharbeit auf dem fremden Feld
-      await fbAendern({typ: "neu", eintrag: {ID: "GS-FELD-1", Datum: fbHeuteIso(), Mandant: mandant || "Nagel", "Tätigkeit": "Dreschen", Kultur: "Weizen", "Ort / Schlag": "Testschlag Süd", Menge: "10", Einheit: "ha"}});
-      fbRe.mandant = mandant || "Nagel"; fbRe.positionen = {}; fbRenderRechnung(); await warte(200);
+      await fbAendern({typ: "neu", eintrag: {ID: "GS-FELD-1", Datum: fbHeuteIso(), Mandant: mandant, "Tätigkeit": "Dreschen", Kultur: "Weizen", "Ort / Schlag": "Testschlag Süd", Menge: "10", Einheit: "ha"}});
+      fbRe.mandant = mandant; fbRe.positionen = {}; fbRenderRechnung(); await warte(200);
       const tr0 = $fb("fbRePositionen").querySelector('tr[data-id="GS-FELD-1"]');
       if (!tr0){ pruef("Feld-Gutschrift: offene Arbeit zum Testen vorhanden", false, fbRe.mandant + " / " + mandant); return; }
       const id = tr0.dataset.id;
@@ -1533,6 +1582,7 @@
       pruef("Erntehelfer: Doku-Reiter weg, auch nicht über die Adresse", weg($fb("fbTabDoku")) && (fbZeigeTab("doku"), fbTab !== "doku"), fbTab);
       fbZeigeTab("auswertung"); $fb("fbAwWer").value = "alle"; fbRenderAuswertung();
       const aw = $fb("fbAwInhalt").innerText;
+      pruef("Erntehelfer: Auswahl zeigt „meine Arbeiten“, keine fremden Namen, Kachel „Arbeiten eingetragen“", [...$fb("fbAwPerson").options].map(o => o.textContent).join() === "meine Arbeiten" && /Arbeiten eingetragen/.test($fb("fbAwInhalt").innerText) && !/nicht abgerechnet/.test($fb("fbAwInhalt").querySelector(".fb-kacheln").innerText));
       pruef("Erntehelfer: Auswertung nur mit eigenen Arbeiten", /Mähen/.test(aw) && !fbArbeiten().some(a => a["Tätigkeit"] && a["Tätigkeit"] !== "Mähen" && !fbIstNotiz(a) && new RegExp("^" + a["Tätigkeit"] + "\\b", "m").test(aw.replace(/Mais gesät|z\. B\..*/g, ""))), aw.slice(0, 300));
       fbRenderStartKarte();
       pruef("Erntehelfer: Startseite nennt nur eigene", /^1 eigene/.test(document.querySelector('.home-card[href="#feld"] small').textContent), document.querySelector('.home-card[href="#feld"] small').textContent);
@@ -1605,6 +1655,12 @@
     pruef("Feldmanager: Zuchtplanung ansehen (kein Schloss), Kuhliste kommt", darf("zuchtSehen") && !darf("zucht") && (await ghAnfrage({aktion: "laden", fach: "herde"})).ok);
     fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; $fb("fbSuche").value = ""; fbListeFilter = "alle"; fbRenderListe();
     pruef("Feldmanager: sieht die ganze Liste mit allen Einträgen", $fb("fbListeBody").querySelectorAll("[data-id]").length === fbArbeiten().length && fbArbeiten().length > 5 && !weg($fb("fbTabDoku")) && !/Nur deine/.test($fb("fbListeInfo").textContent), $fb("fbListeInfo").textContent);
+    {
+      pruef("Stammdaten: mit „Rechnung erstellen“ sichtbar und änderbar", !weg($fb("fbTabStamm")) && fbTabErlaubt("stamm") && fbDarfOp({typ: "firma"}) && fbDarfOp({typ: "mandant"}));
+      const echt = hsZugang.rechte; hsZugang.rechte = {...echt, feld: "aendern", reErstellen: false}; rechteAnwenden();
+      pruef("Stammdaten: Feld „ändern“ OHNE „Rechnung erstellen“ → Reiter weg, nichts änderbar", weg($fb("fbTabStamm")) && !fbTabErlaubt("stamm") && !fbDarfOp({typ: "firma"}) && !fbDarfOp({typ: "mandant"}) && !fbDarfOp({typ: "standardpreise"}) && fbDarfOp({typ: "neu"}));
+      hsZugang.rechte = echt; rechteAnwenden();
+    }
     const erg = await fbSofort({typ: "rechnung", firma: "Testhof", mandant: "Muster", datum: fbHeuteIso(), positionen: [{frei: true, text: "Kalb Testverkauf", menge: 1, preis: 300, mwst: 7}]});
     pruef("Feldmanager: Rechnung erstellt (für PDF vollständig da)", erg && erg.nr && erg.brutto === 321, JSON.stringify(erg).slice(0, 200));
     pruef("Feldmanager: neue Rechnung danach verschlossen, nichts lesbar auf dem Gerät",

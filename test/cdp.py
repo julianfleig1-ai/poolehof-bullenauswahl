@@ -74,3 +74,26 @@ if befehl == "test":
       const nav=[...document.querySelectorAll('.appnav-item span')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent);out.push('Leiste'+(nav.length?' ✗ abgeschnitten: '+nav.join(','):' ok'));navigiere('feld');
       return out.join(' | ')})()"""))
     print("Versteckte Fehlermeldungen:", c.js("JSON.stringify(window.__fehler)"))
+    # Rundgang (nur wenn RUNDGANG=<ordner> gesetzt): jede Seite als Bild, Handy und PC – zum Ansehen, kein Test
+    ordner = os.environ.get("RUNDGANG")
+    if ordner:
+        import base64
+        os.makedirs(ordner, exist_ok=True)
+        seiten = [
+            ("start", "navigiere('start')"), ("zucht", "navigiere('zucht')"), ("bullen", "navigiere('bullen')"), ("besamung", "navigiere('besamung')"),
+            *[(f"feld-{t}", f"navigiere('feld');fbZeigeTab('{t}')") for t in ["eintragen", "liste", "auswertung", "doku", "stamm"]],
+            ("feld-rechnung", "navigiere('feld');fbZeigeTab('rechnung');fbReModusSetzen('feld')"),
+            ("feld-rechnung-gutschrift", "navigiere('feld');fbZeigeTab('rechnung');fbReModusSetzen('feld');$fb('fbReArt').value='gutschrift';$fb('fbReArt').dispatchEvent(new Event('change'))"),
+            ("feld-frei", "navigiere('feld');fbZeigeTab('rechnung');$fb('fbReArt').value='rechnung';$fb('fbReArt').dispatchEvent(new Event('change'));fbReModusSetzen('frei')"),
+            ("rechnungsblatt", "navigiere('feld');fbZeigeTab('rechnung');const g=fbDaten.rechnungen.find(r=>r.Art==='Gutschrift');if(g)fbGespeicherteRechnungZeigen(g['Rechnungs-Nr.'],g.Firma)"),
+            ("einstellungen", "const z=document.getElementById('reZu');if(z)z.click();await new Promise(r=>setTimeout(r,800));navigiere('einstellungen')"),
+            ("anleitungen", "navigiere('anleitungen')"), ("anleitung", "navigiere('anleitung-guelle-fahren-nachgaerer')"),
+        ]
+        for breite, hoehe, art in [(390, 844, "handy"), (1280, 900, "pc")]:
+            c.rufe("Emulation.setDeviceMetricsOverride", width=breite, height=hoehe, deviceScaleFactor=1, mobile=breite < 700)
+            for name, js in seiten:
+                c.js(f"(async()=>{{try{{{js}}}catch(e){{}};await new Promise(r=>setTimeout(r,900));window.scrollTo(0,0)}})()")
+                h = min(c.js("document.documentElement.scrollHeight") or hoehe, 4000)
+                r = c.rufe("Page.captureScreenshot", format="png", captureBeyondViewport=True, clip={"x": 0, "y": 0, "width": breite, "height": h, "scale": 1})
+                open(f"{ordner}/{art}-{name}.png", "wb").write(base64.b64decode(r["result"]["data"]))
+        print("Rundgang:", ordner)
