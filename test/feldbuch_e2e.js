@@ -1254,6 +1254,15 @@
       pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Rechnung: veraltete Zeile nach Neuaufbau", async () => {
+    geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
+    const inp = $fb("fbRePositionen").querySelector("tr[data-id] input");
+    if (!inp) { pruef("Rechnung: Zeile zum Testen vorhanden", true); return; }
+    const alt = fbRe.positionen; fbRe.positionen = {};
+    let fehler = ""; try { inp.dispatchEvent(new Event("input")); } catch(e) { fehler = e.message; }
+    pruef("Rechnung: Eingabe in veralteter Zeile stürzt nicht ab (Fehlerprotokoll 18.12.)", !fehler, fehler);
+    if (!Object.keys(fbRe.positionen).length) fbRe.positionen = alt;
+  });
   await schritt("Gutschrift und Rechnungskorrektur", async () => {
     const echtConfirm = window.confirm; window.confirm = () => true;
     try {

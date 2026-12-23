@@ -6753,6 +6753,8 @@ function fbRenderRePositionen(){
   if (weitBox) weitBox.addEventListener("toggle", () => { fbRe.weitereOffen = weitBox.open; });
   $fb("fbRePositionen").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
     const tr = inp.closest("tr"), id = tr.dataset.id;
+    // Liste wurde inzwischen neu aufgebaut (Rechnung erstellt, Abgleich): veraltete Zeile → neu zeichnen statt abstürzen
+    if (!fbRe.positionen[id]) return fbRenderRePositionen();
     fbRe.positionen[id][inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value;
     if (inp.type === "checkbox"){
       // aus "Weitere" angehakt → nach oben in die Rechnung; oben abgehakt bleibt die Zeile (grau) stehen
