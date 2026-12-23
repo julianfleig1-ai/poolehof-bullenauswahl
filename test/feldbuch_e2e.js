@@ -34,6 +34,30 @@
       ["letzten Samstag gekreiselt 2 Hektar", {"Tätigkeit": "Eggen"}],
       ["heute um 7 Uhr BBCH 32 Weizen gespritzt", {BBCH: "32", Uhrzeit: "07:00", Kultur: "Winterweizen"}],
     ];
+    F.push(
+      ["heute für Nagel zweieinhalb Stunden gemulcht", {Mandant: "Nagel", "Tätigkeit": "Mulchen", Stunden: "2,5"}],
+      ["heute sechseinhalb Hektar gegrubbert", {"Tätigkeit": "Grubbern", Menge: "6,5", Einheit: "ha"}],
+      ["anderthalb Stunden gewalzt", {"Tätigkeit": "Walzen", Stunden: "1,5"}],
+      ["gestern fünfunddreißig Ballen Stroh gepresst", {"Tätigkeit": "Pressen", Menge: "35", Einheit: "Ballen"}],
+      ["bei Nagel zwölf Hektar Wiese gemäht", {Mandant: "Nagel", "Tätigkeit": "Mähen", Menge: "12", Einheit: "ha"}],
+      ["heute hundertachtzig Kubik Gülle gefahren", {"Tätigkeit": "Gülle fahren", Menge: "180", Einheit: "m³"}],
+      ["15 Hektar Gerste gedroschen", {"Tätigkeit": "Dreschen", Menge: "15", Einheit: "ha"}],
+      ["8,5 Hektar gegrubbert", {"Tätigkeit": "Grubbern", Menge: "8,5"}],
+      ["acht Komma fünf Hektar gepflügt", {"Tätigkeit": "Pflügen", Menge: "8,5"}],
+      ["heute 4 Hektar gesät äh nein gegrubbert", {"Tätigkeit": "Grubbern"}],
+      ["bei Nagl 3 Stunden gemäht", {Mandant: "Nagel"}],
+      ["für den Nagele 5 Hektar gemulcht", {Mandant: "Nagel"}],
+      ["eine halbe Stunde gewalzt", {Stunden: "0,5"}],
+      ["dreiviertel Stunde gemulcht", {Stunden: "0,75"}],
+      ["eine Stunde gemulcht", {Stunden: "1"}],
+      ["heute 8ha gegrubbert", {Menge: "8", Einheit: "ha"}],
+      ["heute 2 Std. gemulcht", {Stunden: "2"}],
+      ["90 Minuten gemulcht", {Stunden: "1,5"}],
+      ["heute 3 Hecktar gegrubbert", {Menge: "3", Einheit: "ha"}],
+      ["zwei Komma fünf Hektar gegrubbert", {Menge: "2,5"}],
+      ["heute 6 Hektar Kleegras gemäht", {"Tätigkeit": "Mähen", Menge: "6"}],
+      ["heute 3 Wagen Mist gefahren", {Menge: "3", Einheit: "Wagen"}],
+    );
     F.forEach(([text, soll]) => {
       const f = fbVerstehen(text).felder;
       const falsch = Object.entries(soll).filter(([k, v]) => String(f[k] || "") !== v);
@@ -1301,6 +1325,25 @@
     pruef("Nur Max: 7 ha Fläche, 0 Ballen, 3 Std.", kach.some(k => /^7 ha Fläche/.test(k)) && kach.some(k => /^0 Ballen/.test(k)) && kach.some(k => /^3 Std\./.test(k)), kach.join(" / "));
     $fb("fbAwPerson").value = "alle"; fbRenderAuswertung();
     await fbAendern({typ: "loeschen", id: "AW-1"}); await fbAendern({typ: "loeschen", id: "AW-2"});
+  });
+  await schritt("Eintragen: „Wie zuletzt“-Knöpfe und „wie letztes Mal“", async () => {
+    await fbAendern({typ: "neu", eintrag: {ID: "ZL-1", Datum: fbHeuteIso(), Mandant: "Nagel", "Tätigkeit": "Grubbern", Kultur: "", "Ort / Schlag": "Hinterfeld", Menge: "7", Einheit: "ha", ...fbErfasser()}});
+    geheZu("feld"); fbZeigeTab("eintragen"); fbFormularLeeren(); fbRenderZuletzt();
+    const kn = [...document.querySelectorAll("#fbZuletzt [data-zuletzt]")];
+    const k = kn.find(b => /Grubbern · Hinterfeld · Nagel/.test(b.textContent));
+    pruef("Knopf „Grubbern · Hinterfeld · Nagel“ da", !!k, kn.map(b => b.textContent).join(" | "));
+    if (k) k.click();
+    const f = $fb("fbForm").elements;
+    pruef("Ein Tipp füllt Mandant, Tätigkeit, Ort, Einheit – Menge bleibt leer, Datum heute", f["Mandant"].value === "Nagel" && f["Tätigkeit"].value === "Grubbern" && f["Ort / Schlag"].value === "Hinterfeld" && f["Einheit"].value === "ha" && !f["Menge"].value && f["Datum"].value === fbHeuteIso());
+    pruef("… und der Cursor steht in Menge", document.activeElement === f["Menge"]);
+    fbFormularLeeren();
+    $fb("fbText").value = "heute 9 Hektar wie letztes Mal"; fbTextAuswerten();
+    pruef("Sprache „9 Hektar wie letztes Mal“ → Grubbern bei Nagel, 9 ha", f["Tätigkeit"].value === "Grubbern" && f["Mandant"].value === "Nagel" && f["Menge"].value === "9", `${f["Tätigkeit"].value}|${f["Mandant"].value}|${f["Menge"].value}`);
+    fbFormularLeeren();
+    $fb("fbText").value = "heute 4 Hektar gemulcht wie letztes Mal"; fbTextAuswerten();
+    pruef("Gesagte Tätigkeit gewinnt gegen „wie letztes Mal“", f["Tätigkeit"].value === "Mulchen" && f["Menge"].value === "4", f["Tätigkeit"].value);
+    fbFormularLeeren();
+    await fbAendern({typ: "loeschen", id: "ZL-1"});
   });
   await schritt("Liste: kleine Notiz, wer die Arbeit eingetragen hat", async () => {
     await fbAendern({typ: "neu", eintrag: {ID: "WER-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Mulchen", "Erfasst von": "Max Mustermann", "Erfasst von ID": "test-max"}});

@@ -718,6 +718,9 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .fb-vorschau-warn{margin-top:8px;font-size:13.5px;color:var(--warn);font-weight:500}
 .fb-vorschau-mandant{margin-top:9px;font-size:13.5px}
 .fb-schnell{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fb-zuletzt{margin:0 0 12px}.fb-zuletzt:empty{display:none}
+.fb-zuletzt-titel{font-size:13px;color:var(--ink-dim)}
+.fb-zuletzt .btn{text-align:left;min-height:42px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fb-schnell .btn{font-size:13px;padding:6px 11px}
 .fb-erkannt .fb-form-knoepfe{margin-top:10px}
 .fb-meldung{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
@@ -1135,6 +1138,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
     <!-- Eintragen -->
     <section id="fbEintragen" class="panel fb-card">
       <h2>Was wurde gemacht?</h2>
+      <div id="fbZuletzt" class="fb-zuletzt"></div>
       <div class="fb-sprach">
         <textarea id="fbText" rows="3" placeholder="z. B. „Heute bei Nagel 8,6 ha Getreide gespritzt mit 0,4 l Vulcanus und 2 l Trinity“"></textarea>
         <button class="btn primary fb-mikro" id="fbMikro" type="button" aria-label="Sprechen">🎤<span>Sprechen</span></button>
@@ -6051,9 +6055,12 @@ function fbTextAuswerten(){
   // Nicht Erkanntes leeren, damit kein alter Wert stehen bleibt
   FB_FELDER.filter(n => n !== "Bemerkung" && n !== "Anwender").forEach(n => { if (!(n in felder) && form.elements[n]) form.elements[n].value = n === "Datum" ? fbHeuteIso() : ""; });
   fbFormularSetzen(felder, true);
+  // „8 Hektar wie letztes Mal“ → fehlende Felder von der letzten eigenen Arbeit
+  if (FB_WIE_LETZTES_MAL.test($fb("fbText").value)){ const v = fbZuletztVorlagen()[0]; if (v){ if (fbMandantAngenommen) form.elements["Mandant"].value = ""; fbVorlageUebernehmen(v, true); return; } }
   fbPsFelderZeigen();
   fbRenderVorschau();
 }
+const FB_WIE_LETZTES_MAL = /wie\s+(beim\s+)?(letzte[snm]?\s*mal|zuletzt|immer|vorhin)|(das|genau\s+das)\s*(gleiche|selbe)|dasselbe/i;
 // BBCH/Uhrzeit/Anwender nur bei Pflanzenschutz zeigen
 function fbPsFelderZeigen(){
   const form = $fb("fbForm");
@@ -6067,17 +6074,61 @@ function fbFormularWerte(){
   if (!e["Mandant"]) e["Mandant"] = "Eigen";
   return e;
 }
+// Arbeiten, neueste zuerst – mit eigenem Zugang die eigenen vorne (die passen am besten zu dem, was man gerade einträgt)
+function fbNeuesteArbeiten(){
+  const eigen = !!(hsZugang && hsZugang.konto);
+  return fbArbeiten().map((a, i) => ({a, i})).filter(x => x.a["Tätigkeit"] && !fbIstNotiz(x.a))
+    .sort((x, y) => (eigen ? (fbEigenerEintrag(y.a) ? 1 : 0) - (fbEigenerEintrag(x.a) ? 1 : 0) : 0) || String(y.a.Datum).localeCompare(String(x.a.Datum)) || y.i - x.i)
+    .map(x => x.a);
+}
+// „Wie zuletzt“: die letzten verschiedenen eigenen Arbeiten als Vorlage (alles außer Datum, Menge, Stunden)
+const FB_VORLAGE_FELDER = ["Mandant", "Tätigkeit", "Kultur", "Ort / Schlag", "Einheit", "Mittel / Dünger"];
+function fbZuletztVorlagen(){
+  const eigen = !!(hsZugang && hsZugang.konto), gesehen = new Set(), out = [];
+  for (const a of fbNeuesteArbeiten()){
+    if (eigen && !fbEigenerEintrag(a)) continue;
+    const key = [a.Mandant, a["Tätigkeit"], a.Kultur, a["Ort / Schlag"]].map(x => String(x || "").trim().toLowerCase()).join("|");
+    if (gesehen.has(key)) continue;
+    gesehen.add(key); out.push(a);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+function fbVorlageText(a){ return `${a["Tätigkeit"]}${a.Kultur ? " " + a.Kultur : ""}${a["Ort / Schlag"] ? " · " + a["Ort / Schlag"] : ""} · ${fbIstEigen(a.Mandant) ? "eigen" : a.Mandant}`; }
+function fbRenderZuletzt(){
+  const box = $fb("fbZuletzt");
+  if (!box) return;
+  const v = fbZuletztVorlagen();
+  box.innerHTML = v.length ? `<div class="fb-zuletzt-titel">⚡ Wie zuletzt – antippen, dann nur noch die Menge:</div>
+    <div class="fb-schnell">${v.map((a, i) => `<button class="btn small" type="button" data-zuletzt="${i}">${esc(fbVorlageText(a))}</button>`).join("")}</div>` : "";
+  box.querySelectorAll("[data-zuletzt]").forEach(b => b.addEventListener("click", () => fbVorlageUebernehmen(v[Number(b.dataset.zuletzt)])));
+}
+// Vorlage ins Formular: Datum, Menge, Stunden und Bemerkung bleiben; nurLeere = nur fehlende Felder ergänzen (Sprache „wie letztes Mal“)
+function fbVorlageUebernehmen(a, nurLeere){
+  const form = $fb("fbForm");
+  FB_VORLAGE_FELDER.forEach(n => {
+    const inp = form.elements[n];
+    if (!inp || (nurLeere && String(inp.value || "").trim())) return;
+    inp.value = a[n] || ""; if (a[n]) inp.classList.add("geaendert");
+  });
+  fbMandantAngenommen = false;
+  fbHinweise = fbHinweise.filter(h => !/Tätigkeit/.test(h));
+  fbPsFelderZeigen(); fbRenderVorschau();
+  if (!nurLeere){
+    const ziel = a.Einheit === "h" || (!a.Menge && a.Stunden) ? form.elements["Stunden"] : form.elements["Menge"];
+    if (ziel && !String(ziel.value || "").trim()) ziel.focus();
+  }
+}
 // Die zuletzt verwendeten Mandanten (für die Schnellknöpfe)
 function fbLetzteMandanten(){
   const namen = [];
-  fbArbeiten().slice().sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst || "").localeCompare(String(a.Erfasst || "")))
-    .forEach(a => { if (!fbIstEigen(a.Mandant) && !namen.includes(a.Mandant) && namen.length < 6) namen.push(a.Mandant); });
+  fbNeuesteArbeiten().forEach(a => { if (!fbIstEigen(a.Mandant) && !namen.includes(a.Mandant) && namen.length < 6) namen.push(a.Mandant); });
   return namen;
 }
-// Die häufigsten Arbeiten der Liste (Schnellknöpfe, wenn die Tätigkeit nicht verstanden wurde)
+// Die häufigsten Arbeiten der Liste (Schnellknöpfe, wenn die Tätigkeit nicht verstanden wurde) – eigene zählen dreifach
 function fbHaeufigeArbeiten(){
-  const z = new Map();
-  fbArbeiten().forEach(a => { if (a["Tätigkeit"] && !fbIstNotiz(a)) z.set(a["Tätigkeit"], (z.get(a["Tätigkeit"]) || 0) + 1); });
+  const z = new Map(), eigen = !!(hsZugang && hsZugang.konto);
+  fbArbeiten().forEach(a => { if (a["Tätigkeit"] && !fbIstNotiz(a)) z.set(a["Tätigkeit"], (z.get(a["Tätigkeit"]) || 0) + (eigen && fbEigenerEintrag(a) ? 3 : 1)); });
   return [...new Set([...[...z.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]), "Pflügen", "Grubbern", "Säen", "Düngen", "Gülle fahren", "Mähen"])].slice(0, 12);
 }
 // Bestätigung VOR dem Speichern: was genau eingetragen wird, als ein Satz
@@ -6241,8 +6292,8 @@ function fbMikroKlick(){
     $fb("fbText").value = h.text;
     fbGehoert = {roh: ((vorherRoh ? vorherRoh + " " : "") + roh).trim(), text: h.text, geraten: h.geraten};
     fbTextAuswerten();
-    // nach 4 Sekunden Stille automatisch fertig
-    fbErkennerTimer = setTimeout(() => { if (fbErkenner === erk) fbMikroStopp(); }, 4000);
+    // nach 5 Sekunden Stille automatisch fertig (Zeit zum Überlegen, z. B. Hektar nachschauen)
+    fbErkennerTimer = setTimeout(() => { if (fbErkenner === erk) fbMikroStopp(); }, 5000);
   };
   erk.onerror = ev => {
     if (fbErkenner !== erk) return;
@@ -6257,7 +6308,7 @@ function fbMikroKlick(){
   };
   erk.onend = () => { if (fbErkenner === erk) fbMikroStopp(); };
   fbMikroAnzeige(true);
-  $fb("fbSprachHinweis").innerHTML = "🎙 Ich höre zu … einfach reden, danach <b>Stopp</b> (oder 4 Sekunden Pause).";
+  $fb("fbSprachHinweis").innerHTML = "🎙 Ich höre zu … einfach reden, danach <b>Stopp</b> (oder 5 Sekunden Pause).";
   // Hängt die Erkennung (passiert am iPhone manchmal), nicht ewig warten
   fbErkennerTimer = setTimeout(() => { if (fbErkenner === erk && !fbHatErgebnis) fbMikroStopp("Die Spracherkennung hat nicht reagiert – bitte nochmal tippen. " + FB_TASTATUR_HINWEIS); }, 8000);
   fbErkennerMax = setTimeout(() => { if (fbErkenner === erk) fbMikroStopp(); }, 90000);
@@ -8496,6 +8547,7 @@ function fbZeigeTab(name){
   fbRenderTab();
 }
 function fbRenderTab(){
+  if (fbTab === "eintragen") fbRenderZuletzt();
   if (fbTab === "liste") fbRenderListe();
   else if (fbTab === "rechnung") fbRenderRechnung();
   else if (fbTab === "auswertung") fbRenderAuswertung();
@@ -8523,6 +8575,7 @@ function fbEingabeAktiv(){
 function fbRenderAlles(){
   fbRenderVerbindung();
   fbRenderAuswahl();
+  fbRenderZuletzt();
   if (!fbEingabeAktiv()) fbRenderTab();
   fbRenderStartKarte();
   renderEinstellungen();
