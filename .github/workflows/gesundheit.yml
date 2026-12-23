@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   live:
-    runs-on: macos-latest
+    runs-on: macos-15   # macos-latest (macOS 26) bekommt seit Dez. 2026 oft keinen Rechner
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

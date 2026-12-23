@@ -19,7 +19,7 @@ jobs:
     # TCP-Verbindungsaufbau läuft ins Timeout. Die macOS-Runner haben andere
     # IPs (13.105.x) und kommen durch (per Diagnose-Lauf am 19.10.2026 geprüft).
     # Für öffentliche Repos ist auch macOS kostenlos.
-    runs-on: macos-latest
+    runs-on: macos-15   # macos-latest (macOS 26) bekommt seit Dez. 2026 oft keinen Rechner
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
