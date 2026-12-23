@@ -2590,10 +2590,10 @@ async function anlFotoVorbereiten(datei){
   const url = URL.createObjectURL(datei);
   try {
     const img = await new Promise((ok, fehler) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fehler(new Error("Bild nicht lesbar")); i.src = url; });
-    const f = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const f = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));   // kleiner = klappt auch bei schwachem Netz
     const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    const datenUrl = c.toDataURL("image/jpeg", 0.8);
+    const datenUrl = c.toDataURL("image/jpeg", 0.75);
     return {datenUrl, b64: datenUrl.split(",")[1]};
   } finally { URL.revokeObjectURL(url); }
 }
@@ -2615,10 +2615,25 @@ async function anlSpeichern(aendern, nachricht){
   }
   throw new Error("Gerade ändert jemand anderes auch – bitte gleich nochmal speichern");
 }
-async function anlFotoHochladen(bereich, id, foto){
+// Fotos sind die größten Anfragen – bei schwachem Netz bricht das Handy sie manchmal ab.
+// Darum bis zu 3 Versuche mit längerer Wartezeit; klappt es nicht, bleibt alles Eingetippte erhalten.
+async function anlFotoHochladen(bereich, id, foto, melden){
   const pfad = `${anlSlug(bereich)}/${id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
-  const r = await ghAbruf(`/repos/${ANL_REPO}/contents/bilder/${pfad}`, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({message: "Foto für „" + id + "“", content: foto.b64})});
+  const body = JSON.stringify({message: "Foto für „" + id + "“", content: foto.b64});
+  let r = null;
+  for (let versuch = 1; ; versuch++){
+    try { r = await ghAbruf(`/repos/${ANL_REPO}/contents/bilder/${pfad}`, hsZugang.gh, {method: "PUT", headers: {"Content-Type": "application/json"}, body, wartezeit: 90000}); break; }
+    catch(e) {
+      if (!e.netz) throw e;
+      if (versuch >= 3){
+        try { fehlerMerken("Foto-Upload: " + e.message, `${Math.round(body.length / 1024)} KB, ${versuch} Versuche, ${e.ursache || ""}, online: ${navigator.onLine}`); } catch(x) {}
+        const f = new Error("Foto konnte nicht hochgeladen werden (keine Verbindung). Alles Eingetippte bleibt – bei besserem Netz (z. B. WLAN) einfach nochmal auf Speichern tippen.");
+        f.netz = true; throw f;
+      }
+      if (melden) melden(`Netz schwach – Versuch ${versuch + 1} von 3 …`);
+      await new Promise(ok => setTimeout(ok, 2000 * versuch));
+    }
+  }
   if (r.status !== 200 && r.status !== 201){ const e = new Error("Foto-Upload: GitHub " + r.status); e.status = r.status; throw e; }
   return pfad;
 }
@@ -2705,7 +2720,7 @@ function anlEditor(original, bereichVorgabe){
       try {
         if (!e.id){ e.id = anlSlug(e.titel); if (d.anleitungen.some(a => a.id === e.id)) e.id += "-" + Math.random().toString(36).slice(2, 6); }
         const fotos = [...e.schritte, ...e.bilder].filter(x => x._foto);
-        for (let k = 0; k < fotos.length; k++){ m.textContent = `Lade Foto ${k + 1} von ${fotos.length} hoch …`; fotos[k].bild = await anlFotoHochladen(e.bereich, e.id, fotos[k]._foto); delete fotos[k]._foto; }
+        for (let k = 0; k < fotos.length; k++){ m.textContent = `Lade Foto ${k + 1} von ${fotos.length} hoch …`; fotos[k].bild = await anlFotoHochladen(e.bereich, e.id, fotos[k]._foto, t => { m.textContent = `Foto ${k + 1} von ${fotos.length}: ${t}`; }); delete fotos[k]._foto; }
         m.textContent = "Speichere …";
         ["kurz", "gruppe", "warnung", "text", "video", "schlagworte"].forEach(k => { if (!String(e[k] || "").trim()) delete e[k]; else e[k] = String(e[k]).trim(); });
         if (!e.bilder.length) delete e.bilder;
@@ -4482,7 +4497,7 @@ function ghBasis(token){ return hsZugang && hsZugang.konto && token === hsZugang
 function ghStufe(token){ return ghBasis(token) === HS_GITHUB_API ? {} : {"X-App-Stufe": APP_STUFE}; }   // nur an den Konten-Dienst, GitHub lehnt fremde Kopfzeilen ab
 async function ghAbruf(pfad, token, opt = {}){
   const abbruch = new AbortController();
-  const timer = setTimeout(() => abbruch.abort(), 30000);
+  const timer = setTimeout(() => abbruch.abort(), opt.wartezeit || 30000);
   try {
     const r = await fetch(ghBasis(token) + pfad, {...opt, cache: "no-store", signal: abbruch.signal,
       headers: {Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...ghStufe(token), ...(opt.headers || {})}});
@@ -4492,7 +4507,8 @@ async function ghAbruf(pfad, token, opt = {}){
     appVeraltet(r.status);
     return {status: r.status, j};
   } catch(e) {
-    throw new Error(e.name === "AbortError" ? "keine Verbindung (Zeitüberschreitung)" : "keine Verbindung");
+    const f = new Error(e.name === "AbortError" ? "keine Verbindung (Zeitüberschreitung)" : "keine Verbindung"); f.netz = true; f.ursache = e.name + ": " + e.message;
+    throw f;
   } finally { clearTimeout(timer); }
 }
 function ghFehler(status, j){

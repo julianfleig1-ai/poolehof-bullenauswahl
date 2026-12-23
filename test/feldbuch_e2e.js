@@ -1168,8 +1168,13 @@
       const dt = new DataTransfer(); dt.items.add(new File([blob], "foto.png", {type: "image/png"}));
       const fi = document.querySelectorAll('#anlInhalt [data-s="foto"]'); fi[fi.length - 1].files = dt.files; fi[fi.length - 1].dispatchEvent(new Event("change"));
       for (let i = 0; i < 20 && !document.querySelectorAll(".anl-ed-schritt")[document.querySelectorAll(".anl-ed-schritt").length - 1].querySelector("img"); i++) await warte(100);
+      // Funkloch beim ersten Foto-Versuch: App versucht es von selbst nochmal
+      const echtFetch = window.fetch; let fotoVersuche = 0;
+      window.fetch = (u, o) => { if (/\/contents\/bilder\//.test(String(u)) && o && o.method === "PUT" && ++fotoVersuche === 1) return Promise.reject(new TypeError("Load failed")); return echtFetch(u, o); };
       document.getElementById("anlEdSpeichern").click();
-      for (let i = 0; i < 40 && !/geändert/.test(document.getElementById("anlInhalt").querySelector(".anl-titel").innerText); i++) await warte(200);
+      for (let i = 0; i < 60 && !/geändert/.test(document.getElementById("anlInhalt").querySelector(".anl-titel").innerText); i++) await warte(200);
+      window.fetch = echtFetch;
+      pruef("Foto-Upload: Abbruch beim ersten Versuch → zweiter Versuch klappt", fotoVersuche === 2, String(fotoVersuche));
       let st = await stand(); let a = st.daten.anleitungen.find(x => x.id === "guelle-kanal");
       const neu = a && a.schritte[a.schritte.length - 1];
       pruef("Bearbeiten: Titel + Schritt + Foto gespeichert", a && /geändert/.test(a.titel) && neu.text === "Testschritt vom Mitarbeiter" && /^guelle\/guelle-kanal-.+\.jpg$/.test(neu.bild) && st.dateien.includes("bilder/" + neu.bild), JSON.stringify(neu));
