@@ -1254,6 +1254,53 @@
       pruef("Zurück zu „Aus Feldarbeiten“", !$fb("fbReFeld").hidden && $fb("fbReFrei").hidden);
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Liste: kleine Notiz, wer die Arbeit eingetragen hat", async () => {
+    await fbAendern({typ: "neu", eintrag: {ID: "WER-1", Datum: fbHeuteIso(), Mandant: "Eigen", "Tätigkeit": "Mulchen", "Erfasst von": "Max Mustermann", "Erfasst von ID": "test-max"}});
+    geheZu("feld"); fbZeigeTab("liste"); $fb("fbFilterJahr").value = ""; fbListeFilter = "alle"; fbRenderListe(); await warte(200);
+    const tr = document.querySelector('#fbListeBody tr[data-id="WER-1"]');
+    const wer = tr && tr.querySelector(".c-wer");
+    pruef("Liste: „👤 Max Mustermann“ klein in der Arbeit-Zelle, keine neue Spalte", wer && /👤 Max Mustermann/.test(wer.textContent) && wer.closest("td").classList.contains("c-arbeit") && tr.children.length === 7 && parseFloat(getComputedStyle(wer).fontSize) < 14, tr && tr.innerHTML.slice(0, 200));
+    const ohne = [...document.querySelectorAll('#fbListeBody tr[data-id]')].find(t => { const e = fbDaten.feldarbeiten.find(x => x.ID === t.dataset.id); return e && !e["Erfasst von"]; });
+    pruef("Liste: ohne „Erfasst von“ keine leere Notiz", !ohne || !ohne.querySelector(".c-wer"));
+    await fbAendern({typ: "loeschen", id: "WER-1"});
+  });
+  await schritt("Gutschrift aus der Feldliste (Ernte ab Feld)", async () => {
+    const echtConfirm = window.confirm; window.confirm = () => true;
+    try {
+      geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
+      const art = $fb("fbReArt"); art.value = "gutschrift"; art.dispatchEvent(new Event("change")); await warte(150);
+      const mandant = fbRe.mandant;
+      pruef("Feld-Gutschrift: Titel, Knöpfe, „Lieferant“, Hinweis Vereinbarung", /Gutschrift erstellen/.test($fb("fbReTitel").textContent) && /Gutschrift als PDF/.test($fb("fbReErstellen").textContent) && /E-Gutschrift/.test($fb("fbReErstellenE").textContent) && /^Lieferant/.test($fb("fbReMandantText").textContent) && /vorher vereinbart/.test($fb("fbReArtInfo").innerText));
+      const adr = fbDaten.mandanten.find(m => m.Kurzname === mandant);
+      if (!adr || !adr.Name || !adr["Straße"] || !adr["PLZ Ort"]){ await fbAendern({typ: "mandant", mandant: {...(adr || {Kurzname: mandant}), Name: "Toni Testbauer", "Straße": "Feldweg 1", "PLZ Ort": "44444 Ackerdorf"}}); fbRenderRePositionen(); await warte(200); }
+      // erfundene, noch offene Druscharbeit auf dem fremden Feld
+      await fbAendern({typ: "neu", eintrag: {ID: "GS-FELD-1", Datum: fbHeuteIso(), Mandant: mandant || "Nagel", "Tätigkeit": "Dreschen", Kultur: "Weizen", "Ort / Schlag": "Testschlag Süd", Menge: "10", Einheit: "ha"}});
+      fbRe.mandant = mandant || "Nagel"; fbRe.positionen = {}; fbRenderRechnung(); await warte(200);
+      const tr0 = $fb("fbRePositionen").querySelector('tr[data-id="GS-FELD-1"]');
+      if (!tr0){ pruef("Feld-Gutschrift: offene Arbeit zum Testen vorhanden", false, fbRe.mandant + " / " + mandant); return; }
+      const id = tr0.dataset.id;
+      pruef("Feld-Gutschrift: Preis leer (kein Lohnarbeitspreis), Text „… ab Feld“, MwSt 7,8", fbRe.positionen[id].preis === "" && / ab Feld/.test(fbRe.positionen[id].text) && fbRe.positionen[id].mwst === "7,8", JSON.stringify(fbRe.positionen[id]));
+      pruef("Feld-Gutschrift: Adresse „Gutschrift an“", /Gutschrift an:/.test($fb("fbReAdresse").innerText));
+      Object.keys(fbRe.positionen).forEach(k => { fbRe.positionen[k].an = k === id; }); fbRenderRePositionen(); await warte(100);
+      const tr = $fb("fbRePositionen").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+      [["menge", "8"], ["einheit", "t"], ["preis", "210"]].forEach(([k, v]) => { const inp = tr.querySelector(`[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
+      const preiseVorher = JSON.stringify(fbDaten.preise), n0 = fbDaten.rechnungen.length;
+      $fb("fbReGsSteuer").value = "";
+      $fb("fbReErstellen").click(); await warte(400);
+      pruef("Feld-Gutschrift ohne Steuernummer: nichts erstellt", fbDaten.rechnungen.length === n0 && /Steuernummer oder USt-IdNr\. des Lieferanten/.test($fb("fbReMeldung").innerText), $fb("fbReMeldung").innerText);
+      $fb("fbReGsSteuer").value = "33333/44444";
+      $fb("fbReErstellen").click();
+      for (let i = 0; i < 40 && fbDaten.rechnungen.length === n0; i++) await warte(200);
+      const g = fbDaten.rechnungen[fbDaten.rechnungen.length - 1];
+      const arbeit = fbDaten.feldarbeiten.find(x => x.ID === id);
+      pruef("Feld-Gutschrift erstellt: GS-Nummer, aus dem Feldbuch, 8 t × 210 € + 7,8 %", g && g.Art === "Gutschrift" && /^GS-/.test(g["Rechnungs-Nr."]) && g.Quelle === "feldbuch" && g.Positionen.length === 1 && g.Positionen[0].id === id && Math.abs(g.Brutto - 1811.04) < 0.001, JSON.stringify(g && {a: g.Art, nr: g["Rechnungs-Nr."], q: g.Quelle, b: g.Brutto}));
+      pruef("Feld-Gutschrift: Arbeit gilt als abgerechnet (mit GS-Nummer)", arbeit && arbeit.Rechnung === g["Rechnungs-Nr."], arbeit && arbeit.Rechnung);
+      pruef("Feld-Gutschrift: Kaufpreis landet NICHT in der Preisliste der Lohnarbeit", JSON.stringify(fbDaten.preise) === preiseVorher);
+      if ($fb("reZu")) $fb("reZu").click(); await warte(150);
+      art.value = "rechnung"; art.dispatchEvent(new Event("change")); await warte(150);
+      pruef("Zurück auf Rechnung: Titel und Knöpfe wieder „Rechnung“", /Rechnung erstellen/.test($fb("fbReTitel").textContent) && /Rechnung als PDF/.test($fb("fbReErstellen").textContent) && !$fb("fbReArtInfo").innerText.trim());
+    } finally { window.confirm = echtConfirm; }
+  });
   await schritt("Rechnung: veraltete Zeile nach Neuaufbau", async () => {
     geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
     const inp = $fb("fbRePositionen").querySelector("tr[data-id] input");
@@ -1276,7 +1323,7 @@
       pruef("Gutschrift: Adresse „Gutschrift an“", /Gutschrift an:/.test($fb("fbFrAdresse").innerText));
       const r0 = $fb("fbFrPositionen").querySelector('tr[data-i="0"]');
       [["text", "Silomais ab Feld"], ["menge", "2"], ["einheit", "ha"], ["preis", "1400"], ["mwst", "7,8"]].forEach(([kk, v]) => { const inp = r0.querySelector(`[data-k="${kk}"]`); inp.value = v; inp.dispatchEvent(new Event("input")); });
-      pruef("Gutschrift: Nummer aus eigener Folge (GS-)", /Gutschrift Nr\. GS-\d{4}-001/.test($fb("fbFrInfo").textContent), $fb("fbFrInfo").textContent);
+      pruef("Gutschrift: Nummer aus eigener Folge (GS-)", $fb("fbFrInfo").textContent.includes("Gutschrift Nr. " + fbNaechsteGsNr(fbFrei.firma, $fb("fbFrDatum").value)) && /GS-\d{4}-\d{3}/.test($fb("fbFrInfo").textContent), $fb("fbFrInfo").textContent);
       const n0 = fbDaten.rechnungen.length;
       $fb("fbFrErstellen").click(); await warte(400);
       pruef("Gutschrift ohne Steuernummer des Lieferanten: nichts erstellt", fbDaten.rechnungen.length === n0 && /Steuernummer oder USt-IdNr\. des Lieferanten/.test($fb("fbReMeldung").innerText), $fb("fbReMeldung").innerText);
@@ -1525,7 +1572,7 @@
       document.querySelectorAll(".kurz-meldung").forEach(e => e.remove());
       link.click(); await warte(100);
       const m = document.querySelector(".kurz-meldung");
-      pruef("Erntehelfer: Antippen → nur „noch nicht verfügbar“, bleibt auf der Startseite", m && /noch nicht verfügbar/.test(m.textContent) && !/Berechtigung|darf/.test(m.textContent) && location.hash === "#start" && document.getElementById("viewZucht").hidden, m && m.textContent);
+      pruef("Erntehelfer: Antippen → nur „nicht verfügbar“ (ohne „noch“), bleibt auf der Startseite", m && /Zuchtplanung ist nicht verfügbar/.test(m.textContent) && !/noch/.test(m.textContent) && !/Berechtigung|darf/.test(m.textContent) && location.hash === "#start" && document.getElementById("viewZucht").hidden, m && m.textContent);
       document.querySelector('.home-card[href="#bullen"]').click(); await warte(100);
       pruef("Erntehelfer: Karte Bullensuche ebenso", location.hash === "#start" && document.getElementById("viewZucht").hidden);
       location.hash = "#besamung"; await warte(300);

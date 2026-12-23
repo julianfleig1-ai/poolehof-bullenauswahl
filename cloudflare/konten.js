@@ -199,7 +199,7 @@ async function weiterleiten(req, env, n, url){
   if (req.method === "PUT" && (ziel.nurLesen || !darfSchreiben(n.rechte, ziel.bereich)))
     return json(cors, 403, {keinRecht: true, fehler: "Keine Berechtigung – das darf deine Rolle nur ansehen"});
   const zuchtZu = n.rechte.zucht === "gesperrt";
-  if (zuchtZu && ziel.datei === "herde") return json(cors, 403, {keinRecht: true, gesperrt: true, fehler: "Die Zuchtplanung ist noch nicht verfügbar"});
+  if (zuchtZu && ziel.datei === "herde") return json(cors, 403, {keinRecht: true, gesperrt: true, fehler: "Die Zuchtplanung ist nicht verfügbar"});
   if (zuchtZu && ziel.dateien) ziel.dateien = ziel.dateien.filter(d => d !== "herde.json");
   const gh = await einstLesen(env, "github", true);
   if (!gh) return json(cors, 503, {fehler: "Noch nicht eingerichtet"});
