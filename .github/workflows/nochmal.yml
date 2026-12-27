@@ -1,0 +1,35 @@
+name: Nochmal versuchen
+
+# Hat GitHub keinen freien Mac-Rechner, bricht ein Lauf nach 15 Minuten ab, ohne dass etwas kaputt ist.
+# Dann hier ungefähr jede Stunde nochmal starten, höchstens 5-mal. Läuft auf Linux (davon gibt es genug).
+on:
+  workflow_run:
+    workflows: ["Prüfen und veröffentlichen", "Bullendaten aktualisieren", "Täglicher Gesundheitscheck"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      lauf:
+        description: "Nummer des abgebrochenen Laufs"
+        required: true
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+
+jobs:
+  nochmal:
+    # Läufe, die dieser Ablauf selbst gestartet hat, nicht nochmal beobachten (sonst doppelt)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(fromJSON('["cancelled","failure"]'), github.event.workflow_run.conclusion) &&
+       !(github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.actor.login == 'github-actions[bot]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bei fehlendem Rechner später nochmal starten
+        run: bash werkzeuge/nochmal.sh "$LAUF"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ inputs.lauf || github.event.workflow_run.id }}

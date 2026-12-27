@@ -42,6 +42,8 @@ jobs:
           python-version: "3.11"
       - name: Bullen-Abruf (Semex-Spalten, Plausibilität der Kataloge)
         run: pip install beautifulsoup4 && python test/abruf_test.py
+      - name: Automatisches Wiederholen (kein Rechner frei)
+        run: python test/nochmal_test.py
 
   veroeffentlichen:
     needs: pruefen
