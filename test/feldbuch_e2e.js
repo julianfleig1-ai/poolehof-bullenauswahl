@@ -77,6 +77,9 @@
     H.forEach(([text, soll]) => { const f = fbVerstehen(text).felder; pruef("Hörfehler: " + text, f["Tätigkeit"] === soll, f["Tätigkeit"]); });
     pruef("Hörfehler: Hektor = Hektar, Meis = Mais, Triti Karle = Triticale", (() => { const a = fbVerstehen("8 Hektor Meis gesät").felder, b = fbVerstehen("5 Hektar Triti Karle gedroschen").felder; return a.Menge === "8" && a.Einheit === "ha" && a.Kultur === "Mais" && b.Kultur === "Triticale"; })());
     pruef("Hörfehler: Geratenes wird gefragt, Sicheres nicht", /geflogen.*gepflügt/.test(fbVerstehen("12 Hektar geflogen").hinweise.join()) && !fbVerstehen("8 Hektar Flügen").hinweise.length);
+    [["4.6 Hektar gepflügt", "4,6", "ha"], ["heute 4,6 Hektar gepflügt", "4,6", "ha"], ["vier Komma sechs Hektar gepflügt", "4,6", "ha"], ["12.5 ha gegrubbert", "12,5", "ha"], ["1.200 Liter Wasser gefahren", "1200", "l"]].forEach(([t, m, e]) => {
+      const f = fbVerstehen(t).felder; pruef(`Punkt statt Komma: „${t}“ → ${m} ${e}`, f.Menge === m && f.Einheit === e, `${f.Menge} ${f.Einheit}`); });
+    pruef("Punkt im Datum bleibt Datum („am 4.6. 8 Hektar“)", (() => { const f = fbVerstehen("am 4.6. 8 Hektar gepflügt").felder; return /-06-04$/.test(f.Datum) && f.Menge === "8" && f.Einheit === "ha"; })(), JSON.stringify(fbVerstehen("am 4.6. 8 Hektar gepflügt").felder));
     pruef("Kein Hörfehler: Ölwechsel und Melken werden keine Feldarbeit", !fbVerstehen("3 Stunden Öl gewechselt").felder["Tätigkeit"] && !fbVerstehen("2 Stunden gemolken").felder["Tätigkeit"]);
     pruef("Zwei Arbeiten in einem Satz: Hinweis", /Zwei Arbeiten.*Pflügen und Grubbern/.test(fbVerstehen("8 Hektar gepflügt und 5 Hektar gegrubbert").hinweise.join()) && !/Zwei Arbeiten/.test(fbVerstehen("heute 8 Hektar Weizen gespritzt und gedüngt").hinweise.join()));
     {
@@ -1463,6 +1466,11 @@
     fbFormularLeeren();
     $fb("fbText").value = "heute 4 Hektar gemulcht wie letztes Mal"; fbTextAuswerten();
     pruef("Gesagte Tätigkeit gewinnt gegen „wie letztes Mal“", f["Tätigkeit"].value === "Mulchen" && f["Menge"].value === "4", f["Tätigkeit"].value);
+    fbFormularLeeren();
+    const spr = einheit => { fbFormularLeeren(); $fb("fbText").value = "4,6 Hektar gepflügt"; fbTextAuswerten(); fbVorlageUebernehmen({Mandant: "Eigen", "Tätigkeit": "Pflügen", Einheit: einheit}); return f["Menge"].value + " " + f["Einheit"].value; };
+    pruef("Gesprochenes „4,6 Hektar“ bleibt, wenn man danach „Wie zuletzt“ antippt", ["", "m³", "ha"].every(e => spr(e) === "4,6 ha"), ["", "m³"].map(spr).join(" | "));
+    fbFormularLeeren(); fbVorlageUebernehmen({"Tätigkeit": "Pflügen", Einheit: "ha"}); f["Menge"].value = "20"; fbVorlageUebernehmen({"Tätigkeit": "Gülle fahren", Einheit: "m³"});
+    pruef("Andere Vorlage angetippt: Einheit wechselt mit", f["Einheit"].value === "m³", f["Einheit"].value);
     fbFormularLeeren();
     await fbAendern({typ: "loeschen", id: "ZL-1"});
   });

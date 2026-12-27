@@ -5829,8 +5829,10 @@ function fbOrdnungszahl(wort){
   const z = fbWortZahl(m[1]);
   return z !== null && z >= 1 && z <= 31 && Number.isInteger(z) ? z : null;
 }
+// "4.6 Hektar" (manche Handys schreiben den Punkt) → "4,6 Hektar"; nur vor einer Einheit, damit "am 4.6." ein Datum bleibt
+const FB_PUNKT_ZAHL = new RegExp(`(?<![\\d.,])(\\d{1,4})\\.(\\d{1,2})(?=\\s*(?:${FB_EINHEIT_WOERTER.map(x => x[0]).join("|")})(?![\\p{L}\\d]))`, "giu");
 function fbZahlenNormalisieren(text){
-  let t = text.replace(/(\d),(?=\d)/g, "$1#").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2").replace(/#/g, ",");
+  let t = text.replace(FB_PUNKT_ZAHL, "$1,$2").replace(/(\d),(?=\d)/g, "$1#").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2").replace(/#/g, ",");
   // Ordnungszahlen vor Monat oder nach "am/den/vom"
   t = t.replace(new RegExp(`(?<![\\p{L}])(\\p{L}+)(?=\\s+(${FB_MONATE.join("|")})(?![\\p{L}]))`, "giu"), (g, w) => { const z = fbOrdnungszahl(w); return z ? z + "." : g; });
   t = t.replace(/(?<![\p{L}])(am|den|vom|bis)\s+(\p{L}+)/giu, (g, p, w) => { const z = fbOrdnungszahl(w); return z ? `${p} ${z}.` : g; });
@@ -6203,12 +6205,12 @@ function fbFormularSetzen(felder, markieren){
   FB_FELDER.forEach(name => {
     const inp = form.elements[name];
     if (!inp) return;
-    if (name in felder){ inp.value = felder[name]; if (markieren) inp.classList.add("geaendert"); }
+    if (name in felder){ inp.value = felder[name]; delete inp.dataset.vorlage; if (markieren) inp.classList.add("geaendert"); }
   });
 }
 function fbFormularLeeren(){
   const form = $fb("fbForm");
-  form.reset();
+  form.reset(); delete form.elements["Einheit"].dataset.vorlage;
   form.elements["Datum"].value = fbHeuteIso();
   form.querySelectorAll(".geaendert").forEach(x => x.classList.remove("geaendert"));
   $fb("fbText").value = ""; fbGehoert = null; fbBemerkungAuto = "";
@@ -6285,6 +6287,12 @@ function fbVorlageUebernehmen(a, nurLeere){
   FB_VORLAGE_FELDER.forEach(n => {
     const inp = form.elements[n];
     if (!inp || (nurLeere && String(inp.value || "").trim())) return;
+    if (n === "Einheit"){
+      // schon „4,6 Hektar“ gesprochen oder getippt → die Einheit gehört zur Menge und bleibt (außer sie kam selbst aus einer Vorlage)
+      const jetzt = inp.value.trim();
+      if (jetzt && jetzt !== inp.dataset.vorlage && form.elements["Menge"].value.trim()) return;
+      inp.dataset.vorlage = a[n] || "";
+    }
     inp.value = a[n] || ""; if (a[n]) inp.classList.add("geaendert");
   });
   fbMandantAngenommen = false;
