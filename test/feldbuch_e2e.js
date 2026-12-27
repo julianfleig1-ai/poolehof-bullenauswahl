@@ -1426,6 +1426,23 @@
     // Mikrofon gesperrt
     pruef("Gerät erkannt: iPhone-App, Safari, Android, PC", fbMikroGeraet("iPhone", true, 5) === "ios-app" && fbMikroGeraet("iPhone", false, 5) === "ios-safari" && fbMikroGeraet("Linux; Android 15", true, 5) === "android-app" && fbMikroGeraet("Linux; Android 15", false, 5) === "android" && fbMikroGeraet("Windows NT", false, 0) === "pc");
     ["ios-app", "ios-safari", "android-app", "android", "pc"].forEach(g => pruef("Mikrofon-Hilfe " + g, /Mikrofon/.test(fbMikroHilfe(g)) && /<li>/.test(fbMikroHilfe(g)) && /data-mikro-neu/.test(fbMikroHilfe(g))));
+    pruef("iPhone: Spracherkennung gesperrt → Schalter in den Einstellungen (nicht „neu laden“)", ["ios-app", "ios-safari"].every(g => { const h = fbMikroHilfe(g, "service-not-allowed"); return /Spracherkennung<\/b> \(etwas nach unten/.test(h) && !/data-mikro-neu/.test(h); }) && /data-mikro-neu/.test(fbMikroHilfe("android", "service-not-allowed")));
+    {
+      // nachgebaute Spracherkennung: Ablauf mit Erlaubnis-Frage
+      const echt = FbSprache, hin = () => $fb("fbSprachHinweis").innerText; let e = null;
+      FbSprache = class { constructor(){ e = this; } start(){} abort(){} stop(){} };
+      fbZeigeTab("eintragen"); fbMikroKlick();
+      pruef("Vor der Erlaubnis: Hinweis „Erlauben antippen“", /Erlauben/.test(hin()) && !!fbErkenner, hin());
+      await warte(8600);
+      pruef("Frage länger als 8 Sekunden offen: bricht nicht ab", fbErkenner === e && !/nicht reagiert/.test(hin()), hin());
+      e.onaudiostart(); pruef("Mikrofon läuft: „Ich höre zu“", /Ich höre zu/.test(hin()), hin());
+      await warte(8600);
+      pruef("Mikrofon läuft, aber nichts kommt: nach 8 Sekunden Meldung", !fbErkenner && /nicht reagiert/.test(hin()), hin());
+      fbMikroKlick(); e.onerror({error: "not-allowed"});
+      pruef("„Nicht erlauben“ → Hilfe, Knopf wieder „Sprechen“", !fbErkenner && /gesperrt/.test(hin()) && /Sprechen/.test($fb("fbMikro").innerText), hin());
+      FbSprache = echt;
+    }
+    pruef("Passwortfelder nutzen die Systemschrift (sonst Kästchen am iPhone)", (() => { const i = document.createElement("input"); i.type = "password"; document.body.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return /^system-ui/.test(f); })());
     fbZeigeTab("eintragen"); const hinweisVor = $fb("fbSprachHinweis").innerHTML; fbMikroStopp(fbMikroHilfe("ios-app"));
     pruef("Hilfe erscheint mit Schritten und Knopf", $fb("fbSprachHinweis").querySelectorAll("li").length === 3 && !!$fb("fbSprachHinweis").querySelector("[data-mikro-neu]"));
     $fb("fbSprachHinweis").innerHTML = hinweisVor; fbFormularLeeren();

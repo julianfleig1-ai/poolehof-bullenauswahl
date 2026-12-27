@@ -51,6 +51,7 @@
 /* "hidden" muss auch gegen display:flex/grid aus den Klassen gewinnen */
 [hidden]{display:none!important}
 html{font-size:16px}
+input[type="password"]{font-family:system-ui,sans-serif!important}   /* der Schrift fehlt der Punkt: am iPhone standen Kästchen im Passwortfeld */
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.5}
 h1,h2,h3{font-family:"Newsreader",Georgia,serif;text-wrap:balance;margin:0}
 .mono, .num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
@@ -6398,7 +6399,7 @@ async function fbSpeichern(e){
 //  - nach 90 Sekunden ist automatisch Schluss
 //  - ohne Netz klappt die Browser-Erkennung meist nicht → Hinweis auf das
 //    Mikrofon der Tastatur (geht auf dem Gerät, auch im Funkloch)
-const FbSprache = window.SpeechRecognition || window.webkitSpeechRecognition;
+let FbSprache = window.SpeechRecognition || window.webkitSpeechRecognition;
 // Das Handy liefert bis zu 5 Lesarten je Satzstück → die nehmen, die am besten zum Hof passt
 function fbLesartPunkte(text, k){
   const t = fbEinheitenNormalisieren(fbZahlenNormalisieren(text));
@@ -6435,7 +6436,7 @@ function fbMikroStopp(hinweis){
   fbErkenner = null;
   clearTimeout(fbErkennerTimer); clearTimeout(fbErkennerMax);
   fbMikroAnzeige(false);
-  if (e){ try { e.onresult = e.onerror = e.onend = null; e.abort(); } catch(err) {} }
+  if (e){ try { e.onresult = e.onerror = e.onend = e.onaudiostart = null; e.abort(); } catch(err) {} }
   if (hinweis) $fb("fbSprachHinweis").innerHTML = hinweis;
   if (fbHatErgebnis || $fb("fbText").value.trim()) fbTextAuswerten();   // ohne Ergebnis nichts überschreiben
 }
@@ -6446,12 +6447,18 @@ function fbMikroGeraet(ua = navigator.userAgent, app = matchMedia("(display-mode
   const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touch > 1);
   return ios ? app ? "ios-app" : "ios-safari" : /Android/i.test(ua) ? app ? "android-app" : "android" : "pc";
 }
-function fbMikroHilfe(geraet = fbMikroGeraet()){
+// Das iPhone fragt zweimal: erst „Spracherkennung“ (gilt für ganz Safari, Sperre bleibt, bis man sie in den Einstellungen
+// aufhebt), dann „Mikrofon“ (Sperre nur bis zum Neuladen). Geprüft am 27.12.2026 im Simulator mit iOS 27.3.
+function fbMikroHilfe(geraet = fbMikroGeraet(), fehler = "not-allowed"){
+  const erkennung = fehler === "service-not-allowed" && /^ios/.test(geraet);
+  const schalter = "iPhone-<b>Einstellungen → Datenschutz &amp; Sicherheit → Spracherkennung</b> (etwas nach unten wischen, steht unter „Mikrofon“) → <b>Safari</b>, und falls vorhanden Poolehof, <b>einschalten</b>.";
+  if (erkennung) return `<b>🎤 Die Spracherkennung ist auf diesem iPhone ausgeschaltet</b> („Nicht erlauben“ wurde angetippt). So geht es wieder:<ol class="fb-hilfe-liste">
+    <li>${schalter}</li><li>Poolehof neu öffnen und <b>🎤 Sprechen</b> antippen.</li><li>Fragt das iPhone nach dem Mikrofon: <b>„Erlauben“</b>.</li></ol><p style="margin:8px 0 0">${FB_TASTATUR_HINWEIS}</p>`;
   const schritte = {
-    "ios-app": ["Poolehof <b>ganz schließen</b>: vom unteren Rand nach oben wischen und halten, dann die App nach oben wegschieben.", "App neu öffnen, <b>🎤 Sprechen</b> antippen und <b>„Erlauben“</b> wählen.",
-      "Fragt es immer noch nicht: iPhone-<b>Einstellungen → Datenschutz &amp; Sicherheit</b> → <b>Mikrofon</b> und <b>Spracherkennung</b> → bei Safari bzw. Poolehof einschalten."],
-    "ios-safari": ["In Safari links neben der Adresse auf das <b>Seitenmenü</b> tippen → <b>Website-Einstellungen</b> → <b>Mikrofon: Erlauben</b>. Dann fragt es auch nicht mehr jedes Mal.", "Seite neu laden und <b>🎤 Sprechen</b> antippen.",
-      "Geht es noch nicht: iPhone-<b>Einstellungen → Apps → Safari → Mikrofon</b> auf <b>Fragen</b> oder <b>Erlauben</b> stellen."],
+    "ios-app": ["Unten auf <b>App neu laden</b> tippen, dann <b>🎤 Sprechen</b> und <b>„Erlauben“</b>.", "Fragt es nicht: Poolehof <b>ganz schließen</b> (vom unteren Rand nach oben wischen und halten, dann die App nach oben wegschieben) und neu öffnen.",
+      "Geht es noch nicht: " + schalter],
+    "ios-safari": ["Unten auf <b>App neu laden</b> tippen, dann <b>🎤 Sprechen</b> und <b>„Erlauben“</b>.", "Damit es nicht jedes Mal fragt: iPhone-<b>Einstellungen → Apps → Safari → Mikrofon</b> auf <b>Erlauben</b> stellen.",
+      "Geht es noch nicht: " + schalter],
     "android-app": ["Diese Seite in <b>Chrome</b> öffnen, links neben der Adresse auf das <b>Symbol</b> tippen → <b>Berechtigungen → Mikrofon: Zulassen</b>.", "Poolehof ganz schließen, neu öffnen und <b>🎤 Sprechen</b> antippen.",
       "Geht es noch nicht: Handy-<b>Einstellungen → Apps → Chrome → Berechtigungen → Mikrofon</b> erlauben."],
     "android": ["Links neben der Adresse auf das <b>Symbol</b> tippen → <b>Berechtigungen → Mikrofon: Zulassen</b>.", "Seite neu laden und <b>🎤 Sprechen</b> antippen.",
@@ -6495,7 +6502,7 @@ function fbMikroKlick(){
   };
   erk.onerror = ev => {
     if (fbErkenner !== erk) return;
-    if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){ fbMikroStopp(fbMikroHilfe()); return; }
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){ fbMikroStopp(fbMikroHilfe(undefined, ev.error)); return; }
     const texte = {
       "network": "📵 Keine Verbindung zur Spracherkennung. ",
       "no-speech": "Nichts gehört – nochmal versuchen, näher ans Handy. ",
@@ -6505,9 +6512,16 @@ function fbMikroKlick(){
   };
   erk.onend = () => { if (fbErkenner === erk) fbMikroStopp(); };
   fbMikroAnzeige(true);
-  $fb("fbSprachHinweis").innerHTML = "🎙 Ich höre zu … einfach reden, danach <b>Stopp</b> (oder 5 Sekunden Pause).";
+  const hoertZu = "🎙 Ich höre zu … einfach reden, danach <b>Stopp</b> (oder 5 Sekunden Pause).", keineAntwort = () => { if (fbErkenner === erk && !fbHatErgebnis) fbMikroStopp("Die Spracherkennung hat nicht reagiert – bitte nochmal tippen. " + FB_TASTATUR_HINWEIS); };
+  $fb("fbSprachHinweis").innerHTML = "🎙 Gleich geht’s los … Fragt das Handy, bitte <b>„Erlauben“</b> antippen (beim ersten Mal kommen zwei Fragen).";
+  // Erst wenn das Mikrofon wirklich läuft, zählt die Wartezeit – sonst bricht es ab, während man noch die Erlaubnis-Frage liest
+  erk.onaudiostart = () => {
+    if (fbErkenner !== erk || fbHatErgebnis) return;
+    $fb("fbSprachHinweis").innerHTML = hoertZu;
+    clearTimeout(fbErkennerTimer); fbErkennerTimer = setTimeout(keineAntwort, 8000);
+  };
   // Hängt die Erkennung (passiert am iPhone manchmal), nicht ewig warten
-  fbErkennerTimer = setTimeout(() => { if (fbErkenner === erk && !fbHatErgebnis) fbMikroStopp("Die Spracherkennung hat nicht reagiert – bitte nochmal tippen. " + FB_TASTATUR_HINWEIS); }, 8000);
+  fbErkennerTimer = setTimeout(keineAntwort, 45000);
   fbErkennerMax = setTimeout(() => { if (fbErkenner === erk) fbMikroStopp(); }, 90000);
   try { erk.start(); }
   catch(err) { fbMikroStopp("Spracheingabe ließ sich nicht starten. " + FB_TASTATUR_HINWEIS); }
