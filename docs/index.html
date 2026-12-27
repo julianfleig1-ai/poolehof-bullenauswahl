@@ -718,6 +718,10 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 .fb-vorschau-warn{margin-top:8px;font-size:13.5px;color:var(--warn);font-weight:500}
 .fb-vorschau-mandant{margin-top:9px;font-size:13.5px}
 .fb-schnell{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fb-bem{display:block;margin-top:5px;padding:7px 10px;border:1px dashed var(--border);border-radius:8px;background:none;color:var(--ink-dim);font:inherit;font-size:13px;text-align:left;cursor:pointer;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.fb-bem[aria-pressed="true"]{border-style:solid;border-color:var(--accent);color:var(--accent)}
+.fb-bem-alle{margin:8px 0}
+.fb-hilfe-liste{margin:8px 0 0;padding-left:20px}.fb-hilfe-liste li{margin:4px 0}
 .fb-zuletzt{margin:0 0 12px}.fb-zuletzt:empty{display:none}
 .fb-zuletzt-titel{font-size:13px;color:var(--ink-dim)}
 .fb-zuletzt .btn{text-align:left;min-height:42px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -906,7 +910,9 @@ button.fb-badge.ok:hover{text-decoration:underline}
   .fb-pos td:nth-child(5){grid-column:3}
   .fb-pos td:nth-child(6){grid-column:4}
   .fb-pos td:nth-child(7){grid-column:5}
-  .fb-pos input.klein,.fb-pos input.klein.mwst{width:100%}
+  .fb-pos input.klein,.fb-pos input.klein.mwst{width:100%;padding-left:6px;padding-right:4px}
+  .fb-pos input.klein::-webkit-calendar-picker-indicator{display:none!important}   /* unsichtbarer Listenpfeil nimmt sonst den Platz weg („1“ statt „19“) */
+  #fbRePositionen .fb-pos tr{grid-template-columns:26px minmax(0,.7fr) minmax(0,1.25fr) minmax(0,1.15fr) minmax(46px,.6fr)}
 }
 .fb-re-summe{display:grid;justify-content:end;gap:3px;margin:12px 0 4px;font-size:14.5px;text-align:right}
 .fb-re-summe b{font-size:17px}
@@ -1143,7 +1149,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         <textarea id="fbText" rows="3" placeholder="z. B. „Heute bei Nagel 8,6 ha Getreide gespritzt mit 0,4 l Vulcanus und 2 l Trinity“"></textarea>
         <button class="btn primary fb-mikro" id="fbMikro" type="button" aria-label="Sprechen">🎤<span>Sprechen</span></button>
       </div>
-      <p class="bs-help" id="fbSprachHinweis">Einfach reden wie zu einem Kollegen: was, wo, wie viel, für wen. Die App füllt die Felder darunter aus – kurz prüfen, dann speichern.</p>
+      <div class="bs-help" id="fbSprachHinweis">Einfach reden wie zu einem Kollegen: was, wo, wie viel, für wen. Die App füllt die Felder darunter aus – kurz prüfen, dann speichern.</div>
       <div id="fbErkannt" class="fb-erkannt" aria-live="polite" hidden></div>
       <form id="fbForm" class="fb-form" autocomplete="off">
         <label>Datum<input type="date" name="Datum" required></label>
@@ -1155,7 +1161,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         <label>Einheit<input name="Einheit" list="fbListeEinheiten" placeholder="ha"></label>
         <label>Stunden<input name="Stunden" inputmode="decimal"></label>
         <label class="breit">Mittel / Dünger<input name="Mittel / Dünger" list="fbListeMittel" placeholder="z. B. KAS 1,5 dt/ha"></label>
-        <label class="breit">Bemerkung<input name="Bemerkung"></label>
+        <label class="breit">Bemerkung<input name="Bemerkung" placeholder="z. B. Spritverbrauch"></label>
         <div class="breit fb-ps-felder" id="fbPsFelder" hidden>
           <div class="fb-ps-titel">Für die Pflanzenschutz-Doku</div>
           <div class="fb-form fb-form-innen">
@@ -3024,7 +3030,8 @@ document.addEventListener("click", e => {
 
 let bsSettingsTimer = null;
 function speichereBsSettings(){
-  bsSettings.stand = new Date().toISOString();
+  // immer später als der letzte bekannte Stand – auch wenn die Uhr eines anderen Geräts vorgeht
+  bsSettings.stand = new Date(Math.max(Date.now(), herdeStand(herde) + 1, (new Date(bsSettings.stand || 0).getTime() || 0) + 1)).toISOString();
   const geteilt = bsGeteilt();
   try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(geteilt)); } catch(e) {}
   if (herde){
@@ -4226,7 +4233,7 @@ function uebernehmeTabelle(rows, quelle){
   if (fehltPflicht.length) throw new Error("In der Liste fehlen die Spalten: " + fehltPflicht.join(", ") + ". Ist es die Liste mit den amerikanischen Zuchtwerten?");
 
   const alt = herde ? {datum: herde.hochgeladen, anzahl: herdenTiere().length} : null;
-  herde = {datei: quelle, hochgeladen: new Date().toISOString(), header, rows: daten, mapping,
+  herde = {datei: quelle, hochgeladen: new Date(Math.max(Date.now(), alt ? (new Date(alt.datum).getTime() || 0) + 1 : 0)).toISOString(), header, rows: daten, mapping,
            einstellungen: bsGeteilt()};   // Einstellungen (Hof-Standard) bleiben
   speichereHerde();
   const neu = herdenTiere().length;
@@ -4387,7 +4394,7 @@ function kurzMeldung(text){
 }
 function zuchtSperreAnwenden(){
   let echt = false; try { echt = !!(hsZugang && hsZugang.konto && rechteEcht().zucht === "gesperrt"); } catch(e) {}
-  if (echt && typeof herde !== "undefined" && herde){ herde = null; speichereHerde(); try { localStorage.removeItem(HS_HERDE_STAND_KEY); } catch(e) {} }
+  if (echt && typeof herde !== "undefined" && herde){ herde = null; speichereHerde(); try { localStorage.removeItem(HS_HERDE_STAND_KEY); localStorage.removeItem("poolehof-herde-basis-v1"); } catch(e) {} }
   if (zuchtGesperrt() && zuchtZiel(location.hash.slice(1))){ history.replaceState(history.state, "", "#start"); navigiere("start"); }
 }
 function ansichtSetzen(rolle){
@@ -4760,19 +4767,107 @@ function hsAbmelden(grund){
 // Zuletzt bekannter Stand der Kuhliste im Hof-Speicher (spart Abfragen)
 const HS_HERDE_STAND_KEY = "poolehof-herde-stand-v2";
 function hsHerdeStand(){ try { return JSON.parse(lsLesen(HS_HERDE_STAND_KEY) || "null") || {}; } catch(e) { return {}; } }
-async function hsSpeichern(){
+// --- Zwei Geräte ändern gleichzeitig: zusammenführen statt überschreiben ---------------
+// „Basis“ = was dieses Gerät zuletzt mit dem Hof-Speicher gemeinsam hatte. Nur was hier seitdem wirklich
+// geändert wurde, gewinnt gegen den Hof-Speicher; alles andere kommt von dort. Verglichen wird je Kuh
+// (selbst umgestellt), je Bulle im Tank und je Einstellung. Von der Zuchtwert-Liste gilt die zuletzt hochgeladene.
+const HS_HERDE_BASIS_KEY = "poolehof-herde-basis-v1";
+const zeitZahl = x => new Date(x || 0).getTime() || 0;
+const hsTankObj = t => Object.fromEntries((t || []).map(b => [bullKern(b.name) || b.id, b]));
+function hsTeile(e){ return {selbst: e.selbst || {}, tank: hsTankObj(e.tank), standard: bsStandardTeil(e), stand: e.stand || null}; }
+function hsBasisMerken(h){
+  const e = h && h.einstellungen;
+  lsSchreiben(HS_HERDE_BASIS_KEY, e && e.v === BS_VERSION ? hsTeile(bsSettingsBereinigen(e)) : null);
+}
+function hsDreiWege(basis, hier, fern){
+  const out = {}, gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  new Set([...Object.keys(fern), ...Object.keys(hier)]).forEach(k => {
+    const v = basis ? (gleich(hier[k], basis[k]) ? fern[k] : hier[k]) : hier[k] !== undefined ? hier[k] : fern[k];
+    if (v !== undefined) out[k] = v;
+  });
+  return out;
+}
+// Stand aus dem Hof-Speicher in den Stand dieses Geräts einarbeiten → true, wenn danach noch gespeichert werden muss
+function hsZusammenfuehren(fern, fernZeit){
+  const gemerkt = hsHerdeStand(), lokalZeit = herdeStand(herde), hier = hsTeile(bsGeteilt());
+  const eF = fern.einstellungen && fern.einstellungen.v === BS_VERSION ? bsSettingsBereinigen(fern.einstellungen) : null;
+  let basis = null; try { basis = JSON.parse(lsLesen(HS_HERDE_BASIS_KEY) || "null"); } catch(e) {}
+  // Hier nichts geändert (oder nur ansehen erlaubt) → der Hof-Speicher gilt
+  const geaendert = darf("zucht") && zeitZahl(hier.stand) > (basis ? zeitZahl(basis.stand) : gemerkt.stand && lokalZeit <= gemerkt.stand ? lokalZeit : 0);
+  const listeHier = darf("zucht") && zeitZahl(herde.hochgeladen) > zeitZahl(fern.hochgeladen);
+  const liste = listeHier ? herde : fern, mapping = herde.hochgeladen === fern.hochgeladen ? {...fern.mapping, ...herde.mapping} : liste.mapping;
+  let einst = eF, neuerStand = !eF || listeHier;
+  if (!eF) einst = bsGeteilt();
+  else if (geaendert){
+    const f = hsTeile(eF);
+    // Ohne Basis (erstes Mal nach dem Update): alles behalten, bei Widerspruch gilt der neuere Stand
+    const mische = (b, h, r) => b || zeitZahl(hier.stand) >= zeitZahl(f.stand) ? hsDreiWege(b, h, r) : hsDreiWege(null, r, h);
+    const selbst = mische(basis && basis.selbst, hier.selbst, f.selbst), tank = mische(basis && basis.tank, hier.tank, f.tank), standard = mische(basis && basis.standard, hier.standard, f.standard);
+    const sortiert = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+    if (sortiert(selbst) !== sortiert(f.selbst) || sortiert(tank) !== sortiert(f.tank) || sortiert(standard) !== sortiert(f.standard)) neuerStand = true;
+    einst = {...eF, ...standard, selbst, tank: Object.values(tank).sort((a, c) => a.name.localeCompare(c.name, "de"))};
+  }
+  einst = bsSettingsBereinigen({...einst, v: BS_VERSION, stand: neuerStand ? new Date(Math.max(Date.now(), fernZeit + 1)).toISOString() : einst.stand});
+  herde = {...liste, mapping, einstellungen: einst};
+  bsSettings = JSON.parse(JSON.stringify(einst));
+  bsStandard = bsStandardTeil(bsSettings);
+  try { localStorage.setItem(BS_SETTINGS_KEY, JSON.stringify(bsSettings)); } catch(e) {}
+  bsLokalAnwenden();   // eigene (noch nicht gespeicherte) Änderungen auf diesem Gerät bleiben
+  zeigeQuoten();
+  if (document.getElementById("gewichtListe")) renderGewichte();
+  bullensucheAusEinstellungen();
+  ergaenzeMapping(herde); speichereHerde();
+  hsBasisMerken(fern);
+  return neuerStand;
+}
+
+// Immer nur ein Speichern gleichzeitig; kommt währenddessen etwas dazu, wird danach nochmal gespeichert
+let hsSpeichertGerade = null, hsSpeichernNochmal = false;
+function hsSpeichern(){
+  if (hsSpeichertGerade){ hsSpeichernNochmal = true; return hsSpeichertGerade; }
+  hsSpeichertGerade = (async () => {
+    try { do { hsSpeichernNochmal = false; await hsSpeichernLauf(); } while (hsSpeichernNochmal); }
+    finally { hsSpeichertGerade = null; }
+  })();
+  return hsSpeichertGerade;
+}
+async function hsSpeichernLauf(){
   if (!HOF_SPEICHER_URL || !hsZugang || !herde) return;
   if (!darf("zucht")){ hsStatus = {zustand: "ok", text: `Verbunden – Liste vom ${fmtDatum(herde.hochgeladen)} (nur ansehen)`}; renderHofSpeicher(); return; }
   hsStatus = {zustand: "verbinde", text: "Speichere die Liste für alle Geräte …"}; renderHofSpeicher();
   try {
-    const umschlag = await hsVerschluesseln(herde);
-    umschlag.stand = new Date(herdeStand(herde)).toISOString();     // Liste oder Einstellungen – was neuer ist
-    const j = await hsAnfrage({aktion: "speichern", schluessel: hsZugang.auth, daten: umschlag, bekannt: hsHerdeStand().version});
-    if (!j.ok) throw new Error(j.fehler || "Fehler");
-    if (j.version) lsSchreiben(HS_HERDE_STAND_KEY, {version: j.version, stand: new Date(umschlag.stand).getTime()});
+    let j = null;
+    for (let versuch = 0; versuch < 5; versuch++){
+      const anfrage = {aktion: "speichern", schluessel: hsZugang.auth, bekannt: hsHerdeStand().version};
+      if (HS_MODUS === "github"){
+        // Erst schauen, ob ein anderes Gerät inzwischen etwas gespeichert hat – dann beides zusammenführen
+        const l = await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth, bekannt: anfrage.bekannt, nurWennNeu: true});
+        if (!l.ok) throw new Error(l.fehler || "Fehler");
+        if (!l.unveraendert && l.daten){
+          const fern = await hsEntschluesseln(l.daten), fernZeit = zeitZahl(l.daten.stand || l.daten.hochgeladen);
+          if (!herde) return;
+          hsZusammenfuehren(fern, fernZeit); herdeAltlastenWeg(herde); speichereHerde();
+          renderHerdeStatus(); werteAus();
+        }
+        anfrage.erwarteteVersion = l.version || null;
+      }
+      const kopie = JSON.parse(JSON.stringify(herde)), umschlag = await hsVerschluesseln(kopie);
+      umschlag.stand = new Date(herdeStand(kopie)).toISOString();     // Liste oder Einstellungen – was neuer ist
+      j = await hsAnfrage({...anfrage, daten: umschlag});
+      if (j.konflikt){ await new Promise(r => setTimeout(r, 300 * (versuch + 1))); continue; }   // anderes Gerät war schneller → neu laden, nochmal
+      if (!j.ok) throw new Error(j.fehler || "Fehler");
+      if (j.version) lsSchreiben(HS_HERDE_STAND_KEY, {version: j.version, stand: zeitZahl(umschlag.stand)});
+      hsBasisMerken(kopie);
+      break;
+    }
+    if (!j || !j.ok) throw new Error((j && j.fehler) || "Fehler");
+    hsSpeichernLauf.fehler = 0;
     hsStatus = {zustand: "ok", text: `Für alle Geräte gespeichert (Liste vom ${fmtDatum(herde.hochgeladen)})`};
   } catch(e) {
-    hsStatus = {zustand: "fehler", text: `Konnte nicht für alle Geräte speichern (${e.message}) – die Liste gilt vorerst nur auf diesem Gerät.`};
+    hsStatus = {zustand: "fehler", text: `Konnte nicht für alle Geräte speichern (${e.message}) – ist auf diesem Gerät gesichert, neuer Versuch in Kürze.`};
+    hsSpeichernLauf.fehler = (hsSpeichernLauf.fehler || 0) + 1;
+    clearTimeout(hsAbgleichen.nochmal);
+    hsAbgleichen.nochmal = setTimeout(() => { if (hsZugang && navigator.onLine !== false) hsAbgleichen(); }, Math.min(20000 * 2 ** (hsSpeichernLauf.fehler - 1), 300000));
   }
   renderHofSpeicher();
 }
@@ -4799,17 +4894,24 @@ async function hsAbgleichen(){
     if (j.unveraendert){
       // Im Hof-Speicher liegt noch genau der Stand, den dieses Gerät kennt
       if (herde && (lokalZeit > (gemerkt.stand || 0) || herdeAufgeraeumt)){ herdeAufgeraeumt = false; await hsSpeichern(); return; }
+      if (!lsLesen(HS_HERDE_BASIS_KEY)) hsBasisMerken(herde);
       hsStatus = {zustand: "ok", text: `Verbunden – alle Geräte haben die Liste vom ${fmtDatum(herde.hochgeladen)}`};
       renderHofSpeicher(); return;
     }
     const fern = j.daten;
     const fernZeit = fern ? new Date(fern.stand || fern.hochgeladen).getTime() : 0;
+    if (fern && herde){   // beide haben einen Stand → zusammenführen, nichts geht verloren
+      const klar = await hsEntschluesseln(fern), nochSpeichern = hsZusammenfuehren(klar, fernZeit), aufgeraeumt = herdeAltlastenWeg(herde);
+      lsSchreiben(HS_HERDE_STAND_KEY, j.version ? {version: j.version, stand: fernZeit} : null);
+      speichereHerde(); renderHerdeStatus(); werteAus();
+      if (nochSpeichern || aufgeraeumt || herdeAufgeraeumt){ herdeAufgeraeumt = false; await hsSpeichern(); return; }
+      hsStatus = {zustand: "ok", text: `Neueste Liste geladen (vom ${fmtDatum(herde.hochgeladen)}) – auf allen Geräten gleich`};
+      renderHerdeStatus(); return;
+    }
     lsSchreiben(HS_HERDE_STAND_KEY, j.version ? {version: j.version, stand: fernZeit} : null);
     if (fern && fernZeit > lokalZeit){
-      const neu = await hsEntschluesseln(fern);   // neuere Liste/Einstellungen von einem anderen Gerät
-      // Liste unverändert, nur Einstellungen neu? Dann die (evtl. hier angepasste) Spaltenzuordnung behalten
-      if (herde && neu.hochgeladen === herde.hochgeladen) neu.mapping = {...neu.mapping, ...herde.mapping};
-      herde = neu;
+      herde = await hsEntschluesseln(fern);   // dieses Gerät hatte noch keine Liste
+      hsBasisMerken(herde);
       const aufgeraeumt = herdeAltlastenWeg(herde);
       ergaenzeMapping(herde); speichereHerde();
       bsSettingsAusHerde();
@@ -4899,7 +5001,7 @@ const FB_MANDANT_FELDER = ["Kurzname", "Name", "Andere Namen", "Straße", "PLZ O
 const FB_STANDARD_LISTEN = {
   "Tätigkeiten": ["Pflügen", "Grubbern", "Eggen", "Striegeln", "Walzen", "Mulchen", "Säen", "Düngen", "Kalken", "Gülle fahren", "Mist streuen",
                   "Pflanzenschutz", "Mähen", "Kreiseln", "Schwaden", "Häckseln", "Pressen", "Ballen fahren", "Dreschen", "Transport", "Silo walzen",
-                  "Maschinenmiete", "Sonstiges"],
+                  "Maschinenmiete", "Verkauf", "Tierverkauf", "Maschinenverkauf", "Sonstiges"],
   "Kulturen": ["Mais", "Winterweizen", "Triticale", "Wintergerste", "Sommergerste", "Getreide", "Dinkel", "Roggen", "Hafer", "Raps", "Grünland",
                "Kleegras", "Silphie", "Zwischenfrucht", "Zuckerrüben", "Kartoffeln", "Sonstige"],
   "Einheiten": ["ha", "m³", "h", "Ballen", "t", "dt", "Ztr", "l", "kg", "Wagen", "Fass", "Stück", "pauschal"],
@@ -5016,7 +5118,7 @@ function fbRechnungAnwenden(d, a){
     if (z.Rechnung) z["Rechnung vorher"] = [z["Rechnung vorher"], z.Rechnung + (z["Rechnung Firma"] ? " (" + z["Rechnung Firma"] + ")" : "")].filter(Boolean).join(", ");
     z.Rechnung = nr; z["Rechnung Firma"] = a.firma;
     if (z.Mandant !== a.mandant){ z["Mandant (vorher)"] = z.Mandant; z.Mandant = a.mandant; }   // stand unter falschem Namen
-    if (gs || !p.taetigkeit || !p.einheit) return;   // Kaufpreis (Gutschrift) ist kein Preis für die Lohnarbeit
+    if (gs || !p.taetigkeit || !p.einheit || fbIstVerkauf(p.taetigkeit)) return;   // Verkaufspreise gelten nur einmal (jede Kuh kostet anders)   // Kaufpreis (Gutschrift) ist kein Preis für die Lohnarbeit
     const alt = d.preise.find(x => x["Tätigkeit"] === p.taetigkeit && x.Einheit === p.einheit && x.Mandant === a.mandant);
     if (alt) Object.assign(alt, {"Preis (€)": p.preis, "MwSt (%)": p.mwst, Stand: a.zeit});
     else d.preise.push({"Tätigkeit": p.taetigkeit, Einheit: p.einheit, Mandant: a.mandant, "Preis (€)": p.preis, "MwSt (%)": p.mwst, Stand: a.zeit});
@@ -5535,6 +5637,7 @@ function fbRenderVerbindung(){
 // kann in den Feldern korrigiert werden.
 const fbW = src => new RegExp(`(?<![\\p{L}])(?:${src})`, "iu");
 const FB_TAETIGKEIT_REGELN = [
+  [fbW("(?:tier|vieh|kuh|kälber|bullen|stroh|heu|ballen|maschinen|holz)?verkauf(?:t|en)?(?![\\p{L}])"), "Verkauf"],   // zuerst: „Strohballen verkauft“ ist kein Pressen
   [fbW("silo\\s*(ge)?walz|silo\\s*(fest)?(ge)?fahr|silo\\s*fest"), "Silo walzen"],
   [fbW("ballen\\s*(ge)?(holt|hol|fahr|gefahren|heim|einge|abge|lad|geladen|transport)|ballen\\s*(rein|heim)"), "Ballen fahren"],
   [fbW("gülle|güll|gegüllt|güllet|gärrest|garrest|jauche|odel|odl|schleppschlauch|schlitzger"), "Gülle fahren"],
@@ -5577,7 +5680,7 @@ const FB_EINHEIT_WOERTER = [
   ["kubikmetern?|kubik|cbm|m3|m³|qbm", "m³"], ["hektaren?|hektar|ha", "ha"],
   ["kilogramm|kilos?|kg", "kg"], ["litern?|l", "l"], ["tonnen?|to|t", "t"],
   ["stunden|stunde|stund|std|h", "h"], ["minuten|min", "min"],
-  ["rundballen|quaderballen|ballen", "Ballen"], ["fässern|fässer|fass|fässle", "Fass"],
+  ["(?:rund|quader|stroh|heu|silage|silo|heulage|gras|groß|klein)ballen|ballen", "Ballen"], ["fässern|fässer|fass|fässle", "Fass"],
   ["wagen|hänger|anhänger|fuhren|fuhre|ladungen|ladung|kipper", "Wagen"], ["stück", "Stück"],
 ];
 const FB_MENGEN_VORRANG = ["ha", "m³", "Ballen", "Wagen", "Fass", "Stück", "t", "Ztr", "dt", "kg", "l"];
@@ -5934,6 +6037,12 @@ function fbTeilVerstehen(roh, k){
   }
   if (!f["Mandant"]){
     if (/(?<![\p{L}])(eigen\p{L}*|bei uns|für uns|unser\p{L}*|selber|daheim|dahoim|zuhause)(?![\p{L}])/iu.test(roh)) f["Mandant"] = "Eigen";
+    else if (fbIstVerkauf((FB_TAETIGKEIT_REGELN.find(([rx]) => rx.test(t)) || [])[1])){
+      // Verkauf an jemand Neuen: „an Müller“, „an den Hans Müller verkauft“
+      if ((m = roh.match(/(?<![\p{L}])an\s+(?:(?:den|die|dem|das|herrn?|frau|familie|firma|landwirt|bauer)\s+)*(\p{Lu}[\p{L}-]+(?:\s+\p{Lu}[\p{L}-]+(?=\s*(?:$|[,.;]|\d|verkauf|für|mit|ohrmarke)))?)/u)) && !FB_KEINE_NAMEN.has(m[1].toLowerCase())){
+        f["Mandant"] = m[1]; f.__mandantNeu = true;
+      }
+    }
     else if ((m = roh.match(/(?<![\p{L}])(?:für|bei|beim)\s+(?:dem\s+|der\s+|den\s+|herrn?\s+|frau\s+|familie\s+)?([A-ZÄÖÜ][\p{L}-]{2,})/u)) && !FB_KEINE_NAMEN.has(m[1].toLowerCase())){
       f["Mandant"] = m[1]; f.__mandantNeu = true;
     }
@@ -5979,6 +6088,62 @@ function fbTeilVerstehen(roh, k){
   return f;
 }
 
+// --- Verkauf (Tier, Stroh, Maschine …) ------------------------------------------
+// „Tier mit Ohrmarke 122345678 an Nagel verkauft“ → Mandant, Datum und Tätigkeit in ihre Felder,
+// alles andere wörtlich in die Bemerkung (die kann auf die Rechnung übernommen werden).
+const fbIstVerkauf = taet => /verkauf$/i.test(String(taet || "").trim());
+const FB_VERKAUF_WARE = /(?<!\p{L})(stroh|heu|silage|\p{L}*ballen|\p{L}*futter|mist|gülle|kompost|holz|brennholz|getreide|weizen|winterweizen|gerste|wintergerste|sommergerste|mais|silomais|körnermais|triticale|roggen|hafer|dinkel|raps|kartoffeln?|gras|kleegras|milch|saatgut)(?!\p{L})/iu;
+const FB_VERKAUF_TIER = /(?<!\p{L})(tiere?n?|\p{L}*(?:kuh|kühe|kühen|rind|rinder|rindern|bulle|bullen|kalb|kälber|kälbern|färse|färsen|kalbin|kalbinnen|ochsen?|stier|stiere|vieh|ferkel|schweine?|schafe?|ziegen?|pferde?|hühner|huhn)|ohrmarken?n?r?)(?!\p{L})/iu;
+const FB_VERKAUF_MASCHINE = /(?<!\p{L})(\p{L}*(?:maschinen?|schlepper|traktor|traktoren|trecker|pflug|grubber|egge|mähwerk|schwader|kreisler|wender|presse|spritze|fass|frontlader|radlader|hoflader|bagger|drescher|häcksler|walze|mulcher|streuer|kipper|anhänger|ladewagen|roboter|auto|transporter|quad))(?!\p{L})/iu;
+// MwSt bei Verkäufen: Tiere und landwirtschaftliche Erzeugnisse ermäßigt, Maschinen und Sonstiges voll – nur ein Vorschlag, bleibt änderbar
+function fbVerkaufMwst(a){
+  const was = `${a.Bemerkung || ""} ${a.Kultur || ""}`;
+  if (a["Tätigkeit"] === "Tierverkauf") return /(?<!\p{L})(\p{L}*pferde?n?|ponys?|fohlen|stuten?|hengste?|wallach)(?!\p{L})/iu.test(was) ? 19 : 7;   // Pferde stehen nicht in Anlage 2 UStG
+  if (/(?<!\p{L})(?!brennholz)\p{L}*holz(?!\p{L})/iu.test(was)) return 19;   // nur Brennholz ist ermäßigt
+  return a["Tätigkeit"] !== "Maschinenverkauf" && (a.Einheit === "Ballen" || FB_VERKAUF_WARE.test(was)) ? 7 : 19;
+}
+function fbVerkaufBemerkung(text, mandant, k){
+  let t = " " + text + " ";
+  const M = k.mandanten.find(m => m.Kurzname === mandant);
+  const namen = (M ? [M.Kurzname, M.Name, M["Andere Namen"]] : [fbIstEigen(mandant) ? "" : mandant]).flatMap(n => String(n || "").split(/[\s,]+/)).filter(w => w.length >= 2);
+  const heisst = w => namen.some(n => fbNorm(n) === fbNorm(w) || (w.length >= 4 && /^\p{Lu}/u.test(w) && fbAehnlich(w, n)));
+  const anrede = /^(den|die|der|dem|das|herrn?|frau|familie|firma|fa\.?|landwirt|bauer|kollegen?)$/i;
+  // „an den Klaus Nagel“ → weg; „für 800 Euro“ bleibt
+  const w = t.trim().split(/\s+/), weg = new Set(), kern = x => String(x || "").replace(/^[^\p{L}]+|[^\p{L}.-]+$/gu, "");
+  w.forEach((x, i) => {
+    if (!namen.length || !heisst(kern(x))) return;
+    weg.add(i);
+    let j = i - 1;
+    while (j >= 0 && (weg.has(j) || anrede.test(kern(w[j])))) weg.add(j--);
+    if (j >= 0 && /^(an|für|bei|beim|von|vom)$/i.test(w[j])) weg.add(j);
+  });
+  t = " " + w.filter((x, i) => !weg.has(i)).join(" ") + " ";
+  const tag = `(?:${FB_WOCHENTAGE.join("|")})s?`, monat = `(?:${FB_MONATE.join("|")})`;
+  [`(?:vorvorgestern|vorgestern|gestern|heute|heut|vorhin|gerade eben|grad eben)(?:\\s+(?:morgen|früh|vormittag|mittag|nachmittag|abend))?`,
+   `vor\\s+\\S+\\s+(?:tag|tagen|woche|wochen)`, `(?:letzte[nr]?|vorige[nr]?|vergangene[nr]?)\\s+woche(?:\\s+(?:am\\s+)?${tag})?`,
+   `(?:am\\s+)?(?:(?:vor)?letzte[nr]?\\s+|vorige[nr]?\\s+|vergangene[nr]?\\s+)?${tag}`,
+   `(?:(?:am|den|vom)\\s+)?\\d{1,2}\\.\\s?\\d{1,2}\\.(?:\\d{4}|\\d{2})?(?!\\d)`, `(?:(?:am|den|vom)\\s+)?(?:\\d{1,2}\\.?|\\p{L}+(?:ten|te))\\s+${monat}(?:\\s+20\\d{2})?`,
+   `(?:tier|vieh|maschinen)?verkauf(?:t|en)?`, `(?:ich|wir)\\s+(?:habe?n?|hab)`, `(?:habe?n?|hab)\\s+(?:ich|wir)`, `(?:wurden?|worden)`]
+    .forEach(r => { t = t.replace(new RegExp(`(?<![\\p{L}\\d])(?:${r})(?![\\p{L}])`, "giu"), " "); });
+  t = t.replace(/\s+/g, " ").replace(/\s+([,.;:!?])/g, "$1").replace(/^[\s,.;:!?–-]+|[\s,;:–-]+$/g, "").replace(/\.$/, "").replace(/^(und|haben?|hab)\s+/i, "").replace(/\s+(und|haben?|hab)$/i, "").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+// Felder eines Verkaufs: Art, Anzahl (ohne Angabe: 1 Stück), Rest in die Bemerkung
+function fbVerkaufFelder(f, text, k){
+  const bem = fbVerkaufBemerkung(text, f["Mandant"], k), ware = FB_VERKAUF_WARE.test(bem), ohr = /ohrmarke/i.test(bem);
+  const art = ohr || (!ware && FB_VERKAUF_TIER.test(bem)) || /(tier|vieh)verkauf/i.test(text) ? "Tierverkauf" : !ware && FB_VERKAUF_MASCHINE.test(bem) || /maschinenverkauf/i.test(text) ? "Maschinenverkauf" : "Verkauf";
+  const neu = {"Tätigkeit": art, Bemerkung: bem};
+  ["Datum", "Mandant", "__mandantNeu", "__mandantUnsicher"].forEach(n => { if (n in f) neu[n] = f[n]; });
+  // Ohrmarken-Ziffern sind keine Menge
+  const n = fbEinheitenNormalisieren(fbZahlenNormalisieren(bem.replace(/(ohrmarken?(?:nummern?)?|nummer|nr\.?)\s*:?\s*(?:DE\s*)?\d[\d .\-]*/giu, "$1 ").replace(/(?<!\p{L})DE[\s\d.\-]{6,}/gu, " ")));
+  const menge = [...n.matchAll(/(\d+(?:,\d+)?)\s*(ha|m³|Ballen|Wagen|Fass|Stück|t|Ztr|dt|kg|l)(?![\p{L}\d\/])/gu)].map(x => ({wert: x[1], einheit: x[2]}));
+  const haupt = art === "Verkauf" ? FB_MENGEN_VORRANG.map(e => menge.find(x => x.einheit === e)).find(Boolean) : menge.find(x => x.einheit === "Stück");
+  const anzahl = n.match(/(?<![\d,.])(\d{1,3})\s+(?:\p{Ll}+e[nrs]?\s+)?(?!(?:Euro|Cent|Prozent|Jahre?n?|Monaten?|Wochen?|Tagen?|Uhr|PS|Liter|Kilo\p{L}*|Kilometer|Stunden|Betriebsstunden)(?!\p{L}))\p{Lu}\p{L}+/u);
+  if (haupt){ neu.Menge = haupt.wert; neu.Einheit = haupt.einheit; }
+  else if (art !== "Verkauf" || anzahl){ neu.Menge = anzahl ? anzahl[1] : "1"; neu.Einheit = "Stück"; }
+  return neu;
+}
+
 function fbVerstehen(text){
   const sauber = String(text || "").replace(FB_FUELLWOERTER, " ").replace(/\s+/g, " ").trim();
   const f = {}, hinweise = [];
@@ -6018,6 +6183,10 @@ function fbVerstehen(text){
     const arten = [...new Set(zwei)];
     if (arten.length > 1) hinweise.push(`Zwei Arbeiten genannt (${arten.join(" und ")}) – eingetragen wird nur ${f["Tätigkeit"] || arten[0]}. Die andere bitte danach einzeln eintragen`);
   }
+  if (fbIstVerkauf(f["Tätigkeit"])){
+    const v = fbVerkaufFelder(f, richtig, k);
+    Object.keys(f).forEach(n => delete f[n]); Object.assign(f, v);
+  }
   let angenommen = false;
   if (!f["Mandant"]){ f["Mandant"] = "Eigen"; angenommen = true; }
   if (f.__mandantNeu){ hinweise.push(`„${f["Mandant"]}“ ist noch kein Mandant – Name richtig?`); }
@@ -6027,7 +6196,7 @@ function fbVerstehen(text){
 }
 
 // --- Eintragen ---------------------------------------------------------
-let fbHinweise = [], fbMandantAngenommen = false;
+let fbHinweise = [], fbMandantAngenommen = false, fbBemerkungAuto = "";
 function fbFormularSetzen(felder, markieren){
   const form = $fb("fbForm");
   FB_FELDER.forEach(name => {
@@ -6041,7 +6210,7 @@ function fbFormularLeeren(){
   form.reset();
   form.elements["Datum"].value = fbHeuteIso();
   form.querySelectorAll(".geaendert").forEach(x => x.classList.remove("geaendert"));
-  $fb("fbText").value = ""; fbGehoert = null;
+  $fb("fbText").value = ""; fbGehoert = null; fbBemerkungAuto = "";
   fbPsFelderZeigen();
   fbHinweise = []; fbMandantAngenommen = false;
   fbRenderVorschau();
@@ -6054,6 +6223,11 @@ function fbTextAuswerten(){
   form.querySelectorAll(".geaendert").forEach(x => x.classList.remove("geaendert"));
   // Nicht Erkanntes leeren, damit kein alter Wert stehen bleibt
   FB_FELDER.filter(n => n !== "Bemerkung" && n !== "Anwender").forEach(n => { if (!(n in felder) && form.elements[n]) form.elements[n].value = n === "Datum" ? fbHeuteIso() : ""; });
+  // Bemerkung kommt nur bei Verkäufen aus der Sprache; selbst Getipptes bleibt stehen
+  const bem = form.elements["Bemerkung"];
+  if (bem.value && bem.value !== fbBemerkungAuto) delete felder.Bemerkung;
+  else if (!("Bemerkung" in felder)) bem.value = "";
+  fbBemerkungAuto = felder.Bemerkung || "";
   fbFormularSetzen(felder, true);
   // „8 Hektar wie letztes Mal“ → fehlende Felder von der letzten eigenen Arbeit
   if (FB_WIE_LETZTES_MAL.test($fb("fbText").value)){ const v = fbZuletztVorlagen()[0]; if (v){ if (fbMandantAngenommen) form.elements["Mandant"].value = ""; fbVorlageUebernehmen(v, true); return; } }
@@ -6065,6 +6239,7 @@ const FB_WIE_LETZTES_MAL = /wie\s+(beim\s+)?(letzte[snm]?\s*mal|zuletzt|immer|vo
 function fbPsFelderZeigen(){
   const form = $fb("fbForm");
   const ps = FB_PS_TAETIGKEITEN.includes((form.elements["Tätigkeit"].value || "").trim());
+  form.elements["Bemerkung"].placeholder = fbIstVerkauf(form.elements["Tätigkeit"].value) ? "z. B. Kuh, Ohrmarke … / 20 Strohballen / Maschine" : "z. B. Spritverbrauch";
   $fb("fbPsFelder").hidden = !ps;
   if (ps && !form.elements["Anwender"].value) form.elements["Anwender"].value = fbDokuAnwenderStandard();
 }
@@ -6086,7 +6261,7 @@ const FB_VORLAGE_FELDER = ["Mandant", "Tätigkeit", "Kultur", "Ort / Schlag", "E
 function fbZuletztVorlagen(){
   const eigen = !!(hsZugang && hsZugang.konto), gesehen = new Set(), out = [];
   for (const a of fbNeuesteArbeiten()){
-    if (eigen && !fbEigenerEintrag(a)) continue;
+    if ((eigen && !fbEigenerEintrag(a)) || fbIstVerkauf(a["Tätigkeit"])) continue;   // jeder Verkauf ist anders
     const key = [a.Mandant, a["Tätigkeit"], a.Kultur, a["Ort / Schlag"]].map(x => String(x || "").trim().toLowerCase()).join("|");
     if (gesehen.has(key)) continue;
     gesehen.add(key); out.push(a);
@@ -6142,7 +6317,7 @@ function fbRenderVorschau(){
   const tag = d && !isNaN(d) ? `${FB_TAG_KURZ[d.getDay()]} ${fbDatumAnzeige(e.Datum)}` : "–";
   const teil = (wert, leer) => wert ? `<b>${esc(wert)}</b>` : `<span class="fehlt">${leer}</span>`;
   const menge = [e.Menge ? `${e.Menge} ${e.Einheit || ""}`.trim() : "", e.Stunden ? `${e.Stunden} Std.` : ""].filter(Boolean).join(" · ");
-  const warnungen = [...fbHinweise];
+  const warnungen = [...fbHinweise], verkauf = fbIstVerkauf(e["Tätigkeit"]);
   const mandanten = ((fbDaten && fbDaten.mandanten) || []).map(m => m.Kurzname);
   if (!e["Tätigkeit"]) warnungen.push("Tätigkeit fehlt");
   if (!fbIstEigen(e.Mandant) && !e.Menge && !e.Stunden) warnungen.push("Für die Rechnung fehlt Menge oder Stunden");
@@ -6152,14 +6327,15 @@ function fbRenderVorschau(){
   box.innerHTML = `<div class="fb-vorschau-titel">Wird so eingetragen:</div>
     <div class="fb-vorschau-satz">
       <span>📅 ${tag}</span>
-      <span>🚜 ${teil(e["Tätigkeit"], "Tätigkeit?")}${e.Kultur ? " · " + esc(e.Kultur) : ""}</span>
+      <span>${verkauf ? "💶" : "🚜"} ${teil(e["Tätigkeit"], "Tätigkeit?")}${e.Kultur ? " · " + esc(e.Kultur) : ""}</span>
       <span>📏 ${menge ? `<b>${esc(menge)}</b>` : `<span class="fehlt">keine Menge</span>`}</span>
-      <span>${fbIstEigen(e.Mandant) ? "🏠 eigene Fläche" : `🤝 für <b>${esc(e.Mandant)}</b>`}</span>
+      <span>${fbIstEigen(e.Mandant) ? verkauf ? `🤝 <span class="fehlt">an wen verkauft?</span>` : "🏠 eigene Fläche" : `🤝 ${verkauf ? "an" : "für"} <b>${esc(e.Mandant)}</b>`}</span>
       ${e["Ort / Schlag"] ? `<span>📍 ${esc(e["Ort / Schlag"])}</span>` : ""}
       ${e["Mittel / Dünger"] ? `<span>🧪 ${esc(e["Mittel / Dünger"])}</span>` : ""}
+      ${verkauf && e.Bemerkung ? `<span>📝 ${esc(e.Bemerkung)}</span>` : ""}
       ${e.BBCH ? `<span>🌱 BBCH ${esc(e.BBCH)}</span>` : ""}${e.Uhrzeit ? `<span>🕗 ${esc(e.Uhrzeit)} Uhr</span>` : ""}
     </div>
-    ${fbIstEigen(e.Mandant) && fbMandantAngenommen ? `<div class="fb-vorschau-mandant">Kein Mandant genannt → <b>eigene Fläche</b>. Für jemand anderen?
+    ${fbIstEigen(e.Mandant) && fbMandantAngenommen ? `<div class="fb-vorschau-mandant">${verkauf ? "Kein Käufer genannt. An wen verkauft?" : "Kein Mandant genannt → <b>eigene Fläche</b>. Für jemand anderen?"}
       <div class="fb-schnell">${fbLetzteMandanten().map(n => `<button class="btn small" type="button" data-schnell="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""}
     ${!e["Tätigkeit"] ? `<div class="fb-vorschau-mandant">Was wurde gemacht?
       <div class="fb-schnell">${fbHaeufigeArbeiten().map(n => `<button class="btn small" type="button" data-arbeit="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""}
@@ -6264,6 +6440,28 @@ function fbMikroStopp(hinweis){
   if (fbHatErgebnis || $fb("fbText").value.trim()) fbTextAuswerten();   // ohne Ergebnis nichts überschreiben
 }
 const FB_TASTATUR_HINWEIS = "Notfalls das <b>🎤 Mikrofon der Tastatur</b> benutzen (iPhone: unten neben der Leertaste · Samsung/Android: oben in der Tastaturleiste oder lange auf die Komma-Taste drücken) – das geht auch ohne Netz.";
+// Mikrofon gesperrt: Eine Web-App darf nach „Nicht erlauben“ nicht selbst nochmal fragen – nur Handy bzw. Browser können das.
+// Darum genau die Schritte für dieses Gerät zeigen.
+function fbMikroGeraet(ua = navigator.userAgent, app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, touch = navigator.maxTouchPoints){
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touch > 1);
+  return ios ? app ? "ios-app" : "ios-safari" : /Android/i.test(ua) ? app ? "android-app" : "android" : "pc";
+}
+function fbMikroHilfe(geraet = fbMikroGeraet()){
+  const schritte = {
+    "ios-app": ["Poolehof <b>ganz schließen</b>: vom unteren Rand nach oben wischen und halten, dann die App nach oben wegschieben.", "App neu öffnen, <b>🎤 Sprechen</b> antippen und <b>„Erlauben“</b> wählen.",
+      "Fragt es immer noch nicht: iPhone-<b>Einstellungen → Datenschutz &amp; Sicherheit</b> → <b>Mikrofon</b> und <b>Spracherkennung</b> → bei Safari bzw. Poolehof einschalten."],
+    "ios-safari": ["In Safari links neben der Adresse auf das <b>Seitenmenü</b> tippen → <b>Website-Einstellungen</b> → <b>Mikrofon: Erlauben</b>. Dann fragt es auch nicht mehr jedes Mal.", "Seite neu laden und <b>🎤 Sprechen</b> antippen.",
+      "Geht es noch nicht: iPhone-<b>Einstellungen → Apps → Safari → Mikrofon</b> auf <b>Fragen</b> oder <b>Erlauben</b> stellen."],
+    "android-app": ["Diese Seite in <b>Chrome</b> öffnen, links neben der Adresse auf das <b>Symbol</b> tippen → <b>Berechtigungen → Mikrofon: Zulassen</b>.", "Poolehof ganz schließen, neu öffnen und <b>🎤 Sprechen</b> antippen.",
+      "Geht es noch nicht: Handy-<b>Einstellungen → Apps → Chrome → Berechtigungen → Mikrofon</b> erlauben."],
+    "android": ["Links neben der Adresse auf das <b>Symbol</b> tippen → <b>Berechtigungen → Mikrofon: Zulassen</b>.", "Seite neu laden und <b>🎤 Sprechen</b> antippen.",
+      "Geht es noch nicht: Handy-<b>Einstellungen → Apps → Chrome → Berechtigungen → Mikrofon</b> erlauben."],
+    "pc": ["Links neben der Adresse auf das <b>Symbol</b> klicken → <b>Mikrofon: Zulassen</b>.", "Seite neu laden und <b>🎤 Sprechen</b> anklicken."],
+  }[geraet];
+  return `<b>🎤 Das Mikrofon ist auf diesem Gerät gesperrt</b> („Nicht erlauben“ wurde angetippt). So geht es wieder:<ol class="fb-hilfe-liste">${schritte.map(x => `<li>${x}</li>`).join("")}</ol>` +
+    `<button class="btn small" type="button" data-mikro-neu>↻ App neu laden und nochmal fragen</button><p style="margin:8px 0 0">${FB_TASTATUR_HINWEIS}</p>`;
+}
+$fb("fbSprachHinweis").addEventListener("click", e => { if (e.target.closest("[data-mikro-neu]")) location.reload(); });
 function fbMikroKlick(){
   if (fbErkenner){ fbMikroStopp(); return; }
   if (!FbSprache){
@@ -6297,9 +6495,8 @@ function fbMikroKlick(){
   };
   erk.onerror = ev => {
     if (fbErkenner !== erk) return;
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){ fbMikroStopp(fbMikroHilfe()); return; }
     const texte = {
-      "not-allowed": "Das Mikrofon ist für diese Seite gesperrt (Einstellungen → Safari → Mikrofon). ",
-      "service-not-allowed": "Die Spracherkennung ist auf diesem Gerät gesperrt. ",
       "network": "📵 Keine Verbindung zur Spracherkennung. ",
       "no-speech": "Nichts gehört – nochmal versuchen, näher ans Handy. ",
       "audio-capture": "Kein Mikrofon gefunden. ",
@@ -6654,6 +6851,7 @@ function fbMwstVorschlag(taetigkeit, einheit, mandant){
   return genau ? fbZahl(genau["MwSt (%)"]) : 19;
 }
 function fbPreisVorschlag(taetigkeit, einheit, mandant){
+  if (fbIstVerkauf(taetigkeit)) return null;   // jeder Verkauf hat seinen eigenen Preis
   const preise = (fbDaten && fbDaten.preise) || [];
   const passend = preise.filter(p => p["Tätigkeit"] === taetigkeit && p.Einheit === einheit);
   // 1. zuletzt bei genau diesem Mandanten  2. Standardpreis aus den Stammdaten  3. zuletzt bei irgendwem
@@ -6820,14 +7018,15 @@ function fbRenderRePositionen(){
       text: gs ? (a.Kultur || "Ernte") + " ab Feld" + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "")
                : [a["Tätigkeit"], a.Kultur].filter(Boolean).join(" ") + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "") + (a["Mittel / Dünger"] ? " (" + a["Mittel / Dünger"] + ")" : ""),
       menge: menge === null ? "" : fbZahlText(menge, 2), preis: gs ? "" : fbZahlText(fbPreisVorschlag(a["Tätigkeit"], einheit, mandant), 2),
-      mwst: gs ? "7,8" : fbZahlText(fbMwstVorschlag(a["Tätigkeit"], einheit, mandant), 1),
+      mwst: gs ? "7,8" : fbZahlText(fbIstVerkauf(a["Tätigkeit"]) ? fbVerkaufMwst(a) : fbMwstVorschlag(a["Tätigkeit"], einheit, mandant), 1),
+      bem: String(a.Bemerkung || "").trim(), bemAn: false,
     };
   });
   // Oben nur, was in die Rechnung kommt; alle übrigen offenen Arbeiten zugeklappt darunter
   const zeile = a => { const p = fbRe.positionen[a.ID]; return `<tr data-id="${esc(a.ID)}" class="${p.an ? "" : "aus"}">
       <td><input type="checkbox" data-k="an" ${p.an ? "checked" : ""} aria-label="in die Rechnung"></td>
       <td class="num">${esc(fbDatumAnzeige(p.datum))}${a.Mandant !== mandant ? `<br><small class="fb-umschreiben">stand bei „${esc(fbIstEigen(a.Mandant) ? "eigen" : a.Mandant)}“</small>` : ""}${a.Rechnung ? `<br><small class="fb-umschreiben fb-schon">⚠ schon in Rechnung ${esc(a.Rechnung)}</small>` : ""}</td>
-      <td><input data-k="text" value="${esc(p.text)}"></td>
+      <td><input data-k="text" value="${esc(p.text)}">${p.bem ? `<button type="button" class="fb-bem" data-bem aria-pressed="${!!p.bemAn}">${p.bemAn ? "✓ Bemerkung übernommen" : "+ Bemerkung übernehmen"}: <i>${esc(p.bem)}</i></button>` : ""}</td>
       <td><input class="klein" data-k="menge" inputmode="decimal" value="${esc(p.menge)}" placeholder="Menge" aria-label="Menge"></td>
       <td><input class="klein" data-k="einheit" list="fbListeEinheiten" value="${esc(p.einheit)}" placeholder="Einheit" aria-label="Einheit"></td>
       <td><input class="klein" data-k="preis" inputmode="decimal" value="${esc(p.preis)}" placeholder="Preis €" aria-label="Preis je Einheit"></td>
@@ -6841,6 +7040,18 @@ function fbRenderRePositionen(){
     + (weitere.length ? `<details class="fb-re-weitere" id="fbReWeitere" ${fbRe.weitereOffen ? "open" : ""}>
         <summary>Weitere noch nicht abgerechnete Arbeiten von ${esc(fbIstEigen(mandant) ? "eigen" : mandant)} <b>(${weitere.length})</b> – zum Hinzufügen aufklappen</summary>
         <div class="table-scroll"><table class="fb-pos">${kopf}<tbody>${weitere.map(zeile).join("")}</tbody></table></div></details>` : "");
+  // Bemerkung aus der Feldliste auf die Rechnung – aus, bis man es antippt
+  const mitBem = drin.filter(a => fbRe.positionen[a.ID].bem);
+  if (mitBem.length > 1){
+    const alleAn = mitBem.every(a => fbRe.positionen[a.ID].bemAn);
+    $fb("fbRePositionen").insertAdjacentHTML("afterbegin", `<button type="button" class="btn small fb-bem-alle" id="fbBemAlle" aria-pressed="${alleAn}">📝 ${alleAn ? "Alle Bemerkungen wieder weg" : `Alle ${mitBem.length} Bemerkungen übernehmen`}</button>`);
+    $fb("fbBemAlle").addEventListener("click", () => { mitBem.forEach(a => fbBemerkungUebernehmen(fbRe.positionen[a.ID], !alleAn)); fbRenderRePositionen(); });
+  }
+  $fb("fbRePositionen").querySelectorAll("[data-bem]").forEach(b => b.addEventListener("click", () => {
+    const p = fbRe.positionen[b.closest("tr").dataset.id];
+    if (p) fbBemerkungUebernehmen(p, !p.bemAn);
+    fbRenderRePositionen();
+  }));
   const weitBox = $fb("fbReWeitere");
   if (weitBox) weitBox.addEventListener("toggle", () => { fbRe.weitereOffen = weitBox.open; });
   $fb("fbRePositionen").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
@@ -6856,6 +7067,14 @@ function fbRenderRePositionen(){
     fbRenderReSumme();
   }));
   fbRenderReSumme();
+}
+// Verkauf: „Tierverkauf: Kuh, Ohrmarke …“ · Feldarbeit: „Mähen, Hinterfeld – Bemerkung“. Eigene Änderungen am Text bleiben.
+function fbBemerkungUebernehmen(p, an){
+  if (!p.bem || !!p.bemAn === an) return;
+  const zusatz = (fbIstVerkauf(p.taetigkeit) ? ": " : " – ") + p.bem;
+  if (an) p.text = String(p.text || "").trim() + zusatz;
+  else if (String(p.text).includes(zusatz)) p.text = p.text.replace(zusatz, "");
+  p.bemAn = an;
 }
 // Positionen der Rechnung: offene Arbeiten des Mandanten + aus der Liste ausgewählte unter anderem Namen
 function fbRePosListe(){
@@ -7569,19 +7788,19 @@ function fbRenderAuswertung(){
   const kachel = (wert, text) => `<div class="fb-kachel"><b>${wert}</b><small>${text}</small></div>`;
   $fb("fbAwInhalt").innerHTML = `
     <div class="fb-kacheln">
-      ${kachel(fbZahlText(summe(() => true, "ha"), 1) + " ha", "Fläche bearbeitet (alle Arbeiten)")}
+      ${kachel(fbZahlText(summe(a => !fbIstVerkauf(a["Tätigkeit"]), "ha"), 1) + " ha", "Fläche bearbeitet (alle Arbeiten)")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Gülle fahren", "m³"), 0) + " m³", "Gülle gefahren")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Pflanzenschutz", "ha"), 1) + " ha", "gespritzt")}
       ${kachel(fbZahlText(summe(a => a["Tätigkeit"] === "Pressen", "Ballen"), 0), "Ballen gepresst")}
       ${kachel(fbZahlText(arbeiten.reduce((s, a) => s + (fbZahl(a.Stunden) || 0), 0), 1) + " Std.", "Stunden")}
-      ${alles ? kachel(Object.values(fremd).reduce((s, f) => s + f.offen, 0), "Lohnarbeiten noch nicht abgerechnet") : kachel(arbeiten.length, "Arbeiten eingetragen")}
+      ${alles ? kachel(Object.values(fremd).reduce((s, f) => s + f.offen, 0), "noch nicht abgerechnet") : kachel(arbeiten.length, "Arbeiten eingetragen")}
     </div>
     <h3 class="fb-zwischen">Nach Tätigkeit und Kultur</h3>
     <div class="table-scroll"><table class="fb-aw"><thead><tr><th>Tätigkeit</th><th>Kultur</th><th class="num">Einträge</th><th class="num">ha</th><th class="num">m³</th><th class="num">Ballen</th><th class="num">t</th><th class="num">Stunden</th></tr></thead><tbody>
       ${Object.values(gruppen).sort((a, b) => a.taet.localeCompare(b.taet, "de") || a.kultur.localeCompare(b.kultur, "de")).map(g => `<tr><td>${esc(g.taet)}</td><td>${esc(g.kultur)}</td>
         <td class="num">${g.n}</td><td class="num">${g.ha ? fbZahlText(g.ha, 1) : ""}</td><td class="num">${g.m3 ? fbZahlText(g.m3, 0) : ""}</td><td class="num">${g.ballen ? fbZahlText(g.ballen, 0) : ""}</td><td class="num">${g.t ? fbZahlText(g.t, 1) : ""}</td><td class="num">${g.h ? fbZahlText(g.h, 1) : ""}</td></tr>`).join("")}
     </tbody></table></div>
-    <h3 class="fb-zwischen">Lohnarbeit nach Mandant</h3>
+    <h3 class="fb-zwischen">Lohnarbeit und Verkauf nach Mandant</h3>
     <div class="table-scroll"><table class="fb-aw"><thead><tr><th>Mandant</th><th class="num">Einträge</th><th class="num">ha</th><th class="num">Stunden</th><th class="num">nicht abgerechnet</th></tr></thead><tbody>
       ${Object.entries(fremd).sort((a, b) => b[1].n - a[1].n).map(([m, f]) => `<tr><td>${esc(m)}</td><td class="num">${f.n}</td><td class="num">${f.ha ? fbZahlText(f.ha, 1) : ""}</td><td class="num">${f.h ? fbZahlText(f.h, 1) : ""}</td><td class="num">${f.offen || ""}</td></tr>`).join("")}
     </tbody></table></div>
@@ -8560,7 +8779,7 @@ function fbRenderStartKarte(){
   el.classList.remove("bald");
   const offen = fbArbeiten().filter(fbAbzurechnen).length;
   el.querySelector("small").textContent = fbDaten
-    ? !darf("feldAlles") ? `${fbSichtbar().length} eigene ${fbSichtbar().length === 1 ? "Eintrag" : "Einträge"}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}` : `${fbArbeiten().length} Feldarbeiten · ${offen} Lohnarbeiten offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
+    ? !darf("feldAlles") ? `${fbSichtbar().length} eigene ${fbSichtbar().length === 1 ? "Eintrag" : "Einträge"}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}` : `${fbArbeiten().length} Feldarbeiten · ${offen} offen zum Abrechnen${(() => { const n = ((fbDaten && fbDaten.rechnungen) || []).filter(r => !r._box && fbZahlStatus(r).art === "ueberfaellig").length; return n ? ` · ⚠ ${n} Rechnung${n === 1 ? "" : "en"} überfällig` : ""; })()}${fbOps.length ? ` · ${fbOps.length} warten auf Übertragung` : ""}`
     : "Eintragen per Sprache, Rechnungen per Klick";
 }
 // Wird gerade in diesem Reiter getippt oder gibt es ungespeicherte Eingaben in einer

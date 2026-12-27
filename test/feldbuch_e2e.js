@@ -869,6 +869,37 @@
     pruef("Anderes Gerät übernimmt Einstellungen aus dem Hof-Speicher", bsSettings.gewichte.ptam === 50 && bsSettings.quoteMelkend === 30 && document.querySelector('#gewichtListe [data-gewicht="ptam"]').value === "50" && document.getElementById("quoteMelkend").value === "30", JSON.stringify(bsSettings));
     pruef("Anderes Gerät übernimmt Bullensuche-Kriterien + Milch-Filter + Häkchen", state.criteria[0].de.value === 145 && JSON.parse(localStorage.getItem(CRITERIA_STORAGE_KEY))[0].de.value === 145 &&
       /1\.500 lbs/.test(document.getElementById("milchBtn").textContent) && bsSettings.melkendExtra === true && document.getElementById("melkendExtra").checked, JSON.stringify(state.criteria[0]));
+    // Zwei Geräte gleichzeitig: nichts überschreibt sich (27.12.)
+    {
+      await hsSpeichern();
+      const holen = async () => hsEntschluesseln((await hsAnfrage({aktion: "laden", schluessel: hsZugang.auth})).daten);
+      const vonAnderem = async aendern => { const h = await holen(); aendern(h); h.einstellungen.stand = new Date(Date.now() + 5).toISOString(); const u = await hsVerschluesseln(h); u.stand = new Date(herdeStand(h)).toISOString(); return hsAnfrage({aktion: "speichern", schluessel: hsZugang.auth, daten: u}); };
+      const [A, B, C] = ["0812345671", "0812345672", "0812345673"], tankVorher = JSON.stringify(tank()), selbstVorher = JSON.stringify(bsSettings.selbst);
+      await vonAnderem(h => { h.einstellungen.selbst[A] = "bb"; });
+      bsSettings.selbst = {...bsSettings.selbst, [B]: "ho"}; speichereBsSettings(); clearTimeout(bsSettingsTimer); await hsSpeichern();
+      let f = await holen();
+      pruef("Zwei Geräte stellen verschiedene Kühe um: beide Entscheidungen bleiben", f.einstellungen.selbst[A] === "bb" && f.einstellungen.selbst[B] === "ho" && bsSettings.selbst[A] === "bb" && bsSettings.selbst[B] === "ho", JSON.stringify(f.einstellungen.selbst));
+      // anderes Gerät spielt eine neue Liste ein, dieses (alter Stand) stellt danach noch eine Kuh um
+      const neuDatum = new Date(Date.now() + 1000).toISOString();
+      await vonAnderem(h => { h.hochgeladen = neuDatum; h.datei = "Neue Liste.csv"; });
+      bsSettings.selbst = {...bsSettings.selbst, [C]: "bb"}; speichereBsSettings(); clearTimeout(bsSettingsTimer); await hsSpeichern(); f = await holen();
+      pruef("Neue Liste vom anderen Gerät wird nicht zurückgedreht, alle Entscheidungen bleiben", f.datei === "Neue Liste.csv" && herde.datei === "Neue Liste.csv" && [A, B, C].every(x => f.einstellungen.selbst[x] && bsSettings.selbst[x]), f.datei + JSON.stringify(f.einstellungen.selbst));
+      // zurückgenommen bleibt zurückgenommen (auch wenn das andere Gerät es noch kennt)
+      delete bsSettings.selbst[A]; speichereBsSettings(); clearTimeout(bsSettingsTimer);
+      await vonAnderem(h => { h.einstellungen.tank = h.einstellungen.tank.filter(b => b.name !== "Halbbruder"); });
+      await hsAbgleichen(); f = await holen();
+      pruef("Zurückgenommene Umstellung kommt nicht wieder; entfernter Bulle bleibt weg", !(A in f.einstellungen.selbst) && !(A in bsSettings.selbst) && f.einstellungen.selbst[B] === "ho" && !tank().some(b => b.name === "Halbbruder") && !f.einstellungen.tank.some(b => b.name === "Halbbruder"), JSON.stringify([f.einstellungen.selbst, tank().map(b => b.name)]));
+      // zwei Speicherungen auf einmal
+      bsSettings.selbst[A] = "ho"; speichereBsSettings(); clearTimeout(bsSettingsTimer);
+      const p1 = hsSpeichern(); bsSettings.selbst[C] = "ho"; speichereBsSettings(); clearTimeout(bsSettingsTimer); const p2 = hsSpeichern(); await Promise.all([p1, p2]); f = await holen();
+      pruef("Schnell hintereinander umgestellt: letzter Stand ist gespeichert", f.einstellungen.selbst[A] === "ho" && f.einstellungen.selbst[C] === "ho", JSON.stringify(f.einstellungen.selbst));
+      // neue Liste hier einspielen: Entscheidungen bleiben
+      const zeilen = [herde.header, ...herde.rows].map(r => r.map(x => x === null || x === undefined ? "" : String(x)));
+      const vor = JSON.stringify(bsSettings.selbst); uebernehmeTabelle(zeilen, "Zuchtwerte neu.csv"); await hsSpeichern(); f = await holen();
+      pruef("Neue Zuchtwert-Liste: eigene Entscheidungen bleiben und wirken", JSON.stringify(bsSettings.selbst) === vor && einteilen().map.get(B).rec === "ho" && einteilen().map.get(B).selbst && f.datei === "Zuchtwerte neu.csv" && f.einstellungen.selbst[B] === "ho", JSON.stringify(f.einstellungen.selbst));
+      bsSettings.selbst = JSON.parse(selbstVorher); bsSettings.tank = JSON.parse(tankVorher); hlMeldungText = ""; speichereBsSettings(); clearTimeout(bsSettingsTimer); await hsSpeichern(); werteAus();
+      document.getElementById("herdeErsetzt").hidden = true;
+    }
     // alte Kuhnummern (Lely) im Hof-Speicher → werden beim Abgleich gelöscht, hier und im Hof-Speicher
     pruef("Alte Kuhnummern: Aufräumen", (() => { const h = {kuhnummern: {a: 1}, kuhnummernStand: "x", rows: []}; return herdeAltlastenWeg(h) && !("kuhnummern" in h) && !("kuhnummernStand" in h) && !herdeAltlastenWeg(h); })());
     herde.kuhnummern = {"0812345670": "70"}; herde.kuhnummernStand = new Date().toISOString(); herde.einstellungen.stand = new Date().toISOString(); bsSettings.stand = herde.einstellungen.stand;
@@ -1325,6 +1356,79 @@
     pruef("Nur Max: 7 ha Fläche, 0 Ballen, 3 Std.", kach.some(k => /^7 ha Fläche/.test(k)) && kach.some(k => /^0 Ballen/.test(k)) && kach.some(k => /^3 Std\./.test(k)), kach.join(" / "));
     $fb("fbAwPerson").value = "alle"; fbRenderAuswertung();
     await fbAendern({typ: "loeschen", id: "AW-1"}); await fbAendern({typ: "loeschen", id: "AW-2"});
+  });
+  await schritt("Verkauf einsprechen, Bemerkung auf die Rechnung, Mikrofon-Hilfe", async () => {
+    const F = [
+      ["Tier mit Ohrmarke 122345678 an Nagel verkauft", {"Tätigkeit": "Tierverkauf", Mandant: "Nagel", Menge: "1", Einheit: "Stück", Bemerkung: "Tier mit Ohrmarke 122345678"}],
+      ["gestern an den Klaus Nagel eine Kuh mit Ohrmarke DE 08 123 45678 für 1200 Euro verkauft", {"Tätigkeit": "Tierverkauf", Mandant: "Nagel", Menge: "1", Bemerkung: "Eine Kuh mit Ohrmarke DE 08 123 45678 für 1200 Euro"}],
+      ["heute 20 Strohballen an Nagel verkauft", {"Tätigkeit": "Verkauf", Mandant: "Nagel", Menge: "20", Einheit: "Ballen", Bemerkung: "20 Strohballen"}],
+      ["wir haben am Montag zwei Kälber an Nagel verkauft", {"Tätigkeit": "Tierverkauf", Mandant: "Nagel", Menge: "2", Einheit: "Stück", Bemerkung: "Zwei Kälber"}],
+      ["alten Schwader an Nagel verkauft", {"Tätigkeit": "Maschinenverkauf", Mandant: "Nagel", Menge: "1", Einheit: "Stück", Bemerkung: "Alten Schwader"}],
+      ["an Müller 15 Tonnen Weizen verkauft", {"Tätigkeit": "Verkauf", Mandant: "Müller", Menge: "15", Einheit: "t", Bemerkung: "15 Tonnen Weizen"}],
+      ["Pflug an den Hans Müller verkauft", {"Tätigkeit": "Maschinenverkauf", Mandant: "Hans Müller", Bemerkung: "Pflug"}],
+      ["5 Rundballen Heu verkauft an Nagel für 40 Euro pro Ballen", {"Tätigkeit": "Verkauf", Mandant: "Nagel", Menge: "5", Einheit: "Ballen", Bemerkung: "5 Rundballen Heu für 40 Euro pro Ballen"}],
+      ["Verkauf Zuchtbulle Ohrmarke 0812345678 am 3. Dezember an Ebersteinhof", {"Tätigkeit": "Tierverkauf", Mandant: "Nagel", Bemerkung: "Zuchtbulle Ohrmarke 0812345678"}],
+    ];
+    F.forEach(([text, soll]) => {
+      const f = fbVerstehen(text).felder, falsch = Object.entries(soll).filter(([k, v]) => String(f[k] || "") !== v);
+      pruef("Verkauf: " + text, !falsch.length && !f.Kultur && !f["Mittel / Dünger"] && !f["Ort / Schlag"], JSON.stringify(f));
+    });
+    pruef("Feldarbeit bleibt Feldarbeit, ohne Bemerkung", (() => { const f = fbVerstehen("heute 20 Strohballen gepresst bei Nagel").felder; return f["Tätigkeit"] === "Pressen" && f.Menge === "20" && f.Einheit === "Ballen" && !f.Bemerkung; })());
+    pruef("Datum beim Verkauf", fbVerstehen("gestern Kuh an Nagel verkauft").felder.Datum === fbIsoVon(new Date(Date.now() - 86400000)));
+    geheZu("feld"); fbZeigeTab("eintragen"); fbFormularLeeren();
+    const f = $fb("fbForm").elements;
+    pruef("Bemerkung: Beispiel „z. B. Spritverbrauch“, Feld selbst leer", f.Bemerkung.placeholder === "z. B. Spritverbrauch" && f.Bemerkung.value === "");
+    $fb("fbText").value = "Kuh mit Ohrmarke 555 verkauft"; fbTextAuswerten();
+    pruef("Ohne Käufer: Vorschau fragt „An wen verkauft?“", /An wen verkauft/.test($fb("fbErkannt").innerText), $fb("fbErkannt").innerText);
+    $fb("fbText").value = "heute 3 Hektar gemulcht"; fbTextAuswerten();
+    pruef("Danach Feldarbeit: alte Verkaufs-Bemerkung ist weg", f.Bemerkung.value === "" && f["Tätigkeit"].value === "Mulchen");
+    f.Bemerkung.value = "40 l Diesel"; $fb("fbText").value = "heute 4 Hektar gemulcht"; fbTextAuswerten();
+    pruef("Selbst getippte Bemerkung bleibt beim Sprechen stehen", f.Bemerkung.value === "40 l Diesel" && f.Menge.value === "4");
+    fbFormularLeeren();
+    // ganzer Weg: sprechen → speichern → Rechnung
+    const vor = new Set(fbArbeiten().map(a => a.ID)), preiseVor = JSON.stringify(fbDaten.preise || []);
+    $fb("fbText").value = "Tier mit Ohrmarke 122345678 an Nagel verkauft"; fbTextAuswerten(); $fb("fbForm").requestSubmit(); await warte(500);
+    const v = fbArbeiten().find(a => !vor.has(a.ID));
+    pruef("Verkauf gespeichert mit Bemerkung", v && v["Tätigkeit"] === "Tierverkauf" && v.Mandant === "Nagel" && v.Bemerkung === "Tier mit Ohrmarke 122345678", JSON.stringify(v));
+    await fbAendern({typ: "neu", eintrag: {ID: "VK-FELD", Datum: fbHeuteIso(), Mandant: "Nagel", "Tätigkeit": "Mulchen", Menge: "3", Einheit: "ha", Bemerkung: "30 l Diesel", ...fbErfasser()}});
+    fbAuswahlMerken = null; fbRe.vorauswahl = null; fbRe.positionen = {}; fbRe.mandant = "Nagel"; fbReModusSetzen("feld"); fbZeigeTab("rechnung"); fbRe.art = "rechnung"; $fb("fbReArt").value = "rechnung"; fbRenderRechnung();
+    const tr = () => $fb("fbRePositionen").querySelector(`tr[data-id="${v.ID}"]`), txt = () => tr().querySelector('[data-k="text"]').value;
+    pruef("Rechnung: Bemerkung steht standardmäßig NICHT im Text, MwSt Tier 7 %, Preis leer", txt() === "Tierverkauf" && tr().querySelector('[data-k="mwst"]').value === "7" && tr().querySelector('[data-k="preis"]').value === "" && tr().querySelector("[data-bem]").getAttribute("aria-pressed") === "false", txt());
+    tr().querySelector("[data-bem]").click();
+    pruef("Antippen: Ohrmarke steht in der Rechnung", txt() === "Tierverkauf: Tier mit Ohrmarke 122345678" && fbReAuswahl().find(p => p.id === v.ID).text.includes("122345678"), txt());
+    pruef("… nur bei dieser Zeile, der Diesel nicht", !$fb("fbRePositionen").querySelector('tr[data-id="VK-FELD"] [data-k="text"]').value.includes("Diesel"));
+    tr().querySelector("[data-bem]").click();
+    pruef("Nochmal antippen: wieder weg", txt() === "Tierverkauf");
+    $fb("fbBemAlle").click();
+    pruef("„Alle Bemerkungen übernehmen“", txt().includes("122345678") && $fb("fbRePositionen").querySelector('tr[data-id="VK-FELD"] [data-k="text"]').value.includes(" – 30 l Diesel"));
+    $fb("fbBemAlle").click();
+    pruef("MwSt-Vorschlag: Stroh 7 %, Maschine 19 %", fbVerkaufMwst({"Tätigkeit": "Verkauf", Einheit: "Ballen", Bemerkung: "20 Strohballen"}) === 7 && fbVerkaufMwst({"Tätigkeit": "Maschinenverkauf", Bemerkung: "Schwader"}) === 19 && fbVerkaufMwst({"Tätigkeit": "Verkauf", Bemerkung: "Reifen"}) === 19);
+    pruef("MwSt-Vorschlag: Pferd 19 %, Stammholz 19 %, Brennholz 7 %", fbVerkaufMwst({"Tätigkeit": "Tierverkauf", Bemerkung: "Ein Pferd"}) === 19 && fbVerkaufMwst({"Tätigkeit": "Verkauf", Bemerkung: "10 Festmeter Stammholz"}) === 19 && fbVerkaufMwst({"Tätigkeit": "Verkauf", Bemerkung: "5 Ster Brennholz"}) === 7);
+    pruef("„Wie zuletzt“ schlägt keine Verkäufe vor", !fbZuletztVorlagen().some(a => fbIstVerkauf(a["Tätigkeit"])));
+    F.forEach(([text]) => { const h = fbHoerfehler(text); pruef("Hörfehler-Korrektur lässt Verkauf in Ruhe: " + text, h.text === text && !h.geraten.length, h.text); });
+    pruef("Feldarbeit mit ähnlichen Wörtern ist kein Verkauf", ["heute 5 Hektar Maisstroh gemulcht", "Kuhweide gemäht 3 Hektar", "Stroh gepresst 40 Ballen bei Nagel"].every(t => !fbIstVerkauf(fbVerstehen(t).felder["Tätigkeit"])));
+    // wirklich abrechnen: Ohrmarke steht auf dem Blatt und in der E-Rechnungs-Datei
+    tr().querySelector("[data-bem]").click();
+    const an = tr().querySelector('input[type="checkbox"]'), feld = $fb("fbRePositionen").querySelector('tr[data-id="VK-FELD"] input[type="checkbox"]');
+    const pr = tr().querySelector('[data-k="preis"]'); pr.value = "1200"; pr.dispatchEvent(new Event("input"));
+    feld.checked = false; feld.dispatchEvent(new Event("input")); feld.dispatchEvent(new Event("change"));
+    const reVor = fbDaten.rechnungen.length; await fbRechnungErstellen("pdf"); await warte(400);
+    const re = fbDaten.rechnungen[fbDaten.rechnungen.length - 1];
+    pruef("Rechnung über den Verkauf: 1 Position, 1.284 € brutto, Ohrmarke auf dem Blatt und in der E-Rechnung", fbDaten.rechnungen.length === reVor + 1 && re.Positionen.length === 1 && Math.abs(re.Brutto - 1284) < 0.001
+      && $fb("rechnungDruck").innerText.includes("Ohrmarke 122345678") && fbXRechnungXml(fbBelegAusSpeicher(re)).includes("Tierverkauf: Tier mit Ohrmarke 122345678"), JSON.stringify(re));
+    pruef("Verkauf ist danach abgerechnet", fbArbeiten().find(a => a.ID === v.ID).Rechnung === re["Rechnungs-Nr."]);
+    $fb("reZu").click(); await warte(200);
+    await fbSofort({typ: "storno", nr: re["Rechnungs-Nr."], firma: re.Firma, datum: fbHeuteIso()});
+    if (!$fb("rechnungDruck").hidden) $fb("reZu").click();
+    pruef("Verkaufspreis wird nicht als Vorschlag gemerkt", fbPreisVorschlag("Tierverkauf", "Stück", "Nagel") === null && JSON.stringify(fbDaten.preise || []) === preiseVor);
+    fbRe.positionen = {};
+    await fbAendern({typ: "loeschen", id: v.ID}); await fbAendern({typ: "loeschen", id: "VK-FELD"});
+    // Mikrofon gesperrt
+    pruef("Gerät erkannt: iPhone-App, Safari, Android, PC", fbMikroGeraet("iPhone", true, 5) === "ios-app" && fbMikroGeraet("iPhone", false, 5) === "ios-safari" && fbMikroGeraet("Linux; Android 15", true, 5) === "android-app" && fbMikroGeraet("Linux; Android 15", false, 5) === "android" && fbMikroGeraet("Windows NT", false, 0) === "pc");
+    ["ios-app", "ios-safari", "android-app", "android", "pc"].forEach(g => pruef("Mikrofon-Hilfe " + g, /Mikrofon/.test(fbMikroHilfe(g)) && /<li>/.test(fbMikroHilfe(g)) && /data-mikro-neu/.test(fbMikroHilfe(g))));
+    fbZeigeTab("eintragen"); const hinweisVor = $fb("fbSprachHinweis").innerHTML; fbMikroStopp(fbMikroHilfe("ios-app"));
+    pruef("Hilfe erscheint mit Schritten und Knopf", $fb("fbSprachHinweis").querySelectorAll("li").length === 3 && !!$fb("fbSprachHinweis").querySelector("[data-mikro-neu]"));
+    $fb("fbSprachHinweis").innerHTML = hinweisVor; fbFormularLeeren();
   });
   await schritt("Eintragen: „Wie zuletzt“-Knöpfe und „wie letztes Mal“", async () => {
     await fbAendern({typ: "neu", eintrag: {ID: "ZL-1", Datum: fbHeuteIso(), Mandant: "Nagel", "Tätigkeit": "Grubbern", Kultur: "", "Ort / Schlag": "Hinterfeld", Menge: "7", Einheit: "ha", ...fbErfasser()}});
