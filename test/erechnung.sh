@@ -4,7 +4,8 @@
 T="${0:A:h}"; R="${T:h}"; W="$T/.werkzeuge"; P="$(mktemp -d)"; O="$(mktemp -d)"
 if [ ! -f "$W/validator-standalone.jar" ]; then
   mkdir -p "$W/jre" "$W/conf"
-  curl -sL -o "$W/jre.tar.gz" "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13_9.tar.gz" && tar -xzf "$W/jre.tar.gz" -C "$W/jre"
+  case "$(uname -s)-$(uname -m)" in Linux-x86_64) A=x64_linux;; Linux-*) A=aarch64_linux;; *) A=aarch64_mac;; esac
+  curl -sL -o "$W/jre.tar.gz" "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_${A}_hotspot_21.0.13_9.tar.gz" && tar -xzf "$W/jre.tar.gz" -C "$W/jre"
   curl -sL -o "$W/validator-standalone.jar" "https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar"
   curl -sL -o "$W/conf.zip" "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip" && unzip -q -o "$W/conf.zip" -d "$W/conf"
 fi

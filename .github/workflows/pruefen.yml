@@ -18,15 +18,22 @@ concurrency:
   group: pruefen-und-veroeffentlichen
   cancel-in-progress: false
 
-env:
-  BROWSER: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-
 jobs:
   pruefen:
-    runs-on: macos-15   # macos-latest (macOS 26) bekommt seit Dez. 2026 oft keinen Rechner
+    # Linux, weil GitHub oft keinen freien Mac-Rechner hat. Zurück auf Mac, ohne etwas zu ändern:
+    #   gh variable set PRUEF_RECHNER --body macos-15      (wieder Linux: gh variable delete PRUEF_RECHNER)
+    runs-on: ${{ vars.PRUEF_RECHNER || 'ubuntu-24.04' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - name: Rechner vorbereiten (Browser, zsh)
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            command -v zsh >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q zsh; }
+            echo "BROWSER=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            echo "BROWSER=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+          fi
       - name: App-Gesamttest (PC + Handy, alle Bereiche)
         run: zsh test/start.sh
       - name: Auto-Update beim Öffnen (neue Version, angefangene Eingabe, ohne Netz)

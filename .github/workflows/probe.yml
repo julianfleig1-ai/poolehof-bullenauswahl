@@ -1,0 +1,39 @@
+name: Probe Linux
+on:
+  push:
+    branches: [linux-probe]
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    # Linux, weil GitHub oft keinen freien Mac-Rechner hat. Zurück auf Mac, ohne etwas zu ändern:
+    #   gh variable set PRUEF_RECHNER --body macos-15      (wieder Linux: gh variable delete PRUEF_RECHNER)
+    runs-on: ${{ vars.PRUEF_RECHNER || 'ubuntu-24.04' }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rechner vorbereiten (Browser, zsh)
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            command -v zsh >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q zsh; }
+            echo "BROWSER=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            echo "BROWSER=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+          fi
+      - name: App-Gesamttest (PC + Handy, alle Bereiche)
+        run: zsh test/start.sh
+      - name: Auto-Update beim Öffnen (neue Version, angefangene Eingabe, ohne Netz)
+        run: zsh test/update.sh
+      - name: E-Rechnung (amtliches KoSIT-Prüfprogramm)
+        run: zsh test/erechnung.sh
+      - name: iPhone / Safari
+        run: zsh test/safari.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bullen-Abruf (Semex-Spalten, Plausibilität der Kataloge)
+        run: pip install beautifulsoup4 && python test/abruf_test.py
+      - name: Wächter (Wiederholen, E-Mail erst nach 2 Tagen)
+        run: python test/nochmal_test.py
+      - name: Live-Kurztest
+        run: zsh test/live.sh
