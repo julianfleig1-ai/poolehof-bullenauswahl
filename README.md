@@ -131,5 +131,8 @@ zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
   nur bei Bullen ohne TPI der RZR der deutschen Seite.
 - **Skala:** Hat ein Bulle einen TPI, zählen nur amerikanische Werte, nie deutsche.
   „Mbk“ in der Liste ist lbs/min (Feld `mbk_st`), nicht die MBK von WWS/Semex.
+- **Milking Speed:** Grenze 6,8 lbs/min (Feld `mbk`: WWS nennt sie „MBK“, Semex „Milking
+  Speed“; Durchschnitt 7,0). CRI, AI Total und Prismagen: 100er-Skala, über 100. Alte
+  gespeicherte Kriterien (7,2) stellt `kriterienAktualisieren` einmal um.
 - Bei Semex haben 4 von 54 Bullen (ganz junge genomische) noch kein
   Linearprofil auf der Detailseite – dort steht in der Spalte „–“.

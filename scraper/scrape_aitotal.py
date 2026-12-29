@@ -176,13 +176,13 @@ def aus_liste(aktuell: list[dict], liste: dict) -> list[dict]:
             continue
         b = {"name": e["name"], "naab": e["naab"], "zws_datum": liste["zws_datum"]}
         b.update({k: e[k] for k in LISTEN_FELDER if e.get(k) is not None})
-        hinweis = f"Nur Leistungswerte aus der AI-Total-Liste vom {t}. Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Melkbarkeit bitte im Datenblatt nachsehen"
+        hinweis = f"Nur Leistungswerte aus der AI-Total-Liste vom {t}. Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Milking Speed bitte im Datenblatt nachsehen"
         if re.search(r"non.?eu", e["name"], re.I):
             hinweis = "Laut AI Total nicht für die EU. " + hinweis
         kategorie = "AI Total (nur Leistungswerte)"
         if blatt := e.get("blatt"):      # Datenblatt von Hand abgelesen
             b.update(blatt)
-            fehlt = [n for k, n in (("scs", "Zellzahl"), ("dpr", "Fruchtbarkeit"), ("rzd", "Melkbarkeit"),
+            fehlt = [n for k, n in (("scs", "Zellzahl"), ("dpr", "Fruchtbarkeit"), ("rzd", "Milking Speed"),
                                     ("staerke_us", "Stärke"), ("strichlaenge_us", "Strichlänge")) if k not in blatt]
             kategorie = "AI Total"
             hinweis = f"{', '.join(fehlt)} bitte im Datenblatt nachsehen" if fehlt else ""

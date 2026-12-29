@@ -1484,9 +1484,9 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
     <div class="src-grid" id="srcGrid"></div>
     <p><b>Automatik:</b> Ein GitHub-Workflow ruft alle sechs Quellen automatisch jeden Montag neu ab – komplett unabhängig, ohne Claude. Der Button „Jetzt aktualisieren“ oben rechts lädt zuverlässig den aktuell veröffentlichten Stand neu. Jedes Ergebnis wird vor der Übernahme geprüft (genug Bullen? haben sie Zuchtwerte? kein plötzlicher Einbruch?). Fällt eine Quelle aus, bleiben deren alte Daten stehen, hier oben erscheint eine Warnung und der Abruf wird täglich wiederholt. Klappt es 2 Tage hintereinander nicht, schickt GitHub eine E-Mail – ein stiller Ausfall kann also nicht passieren. <a href="https://github.com/julianfleig1-ai/poolehof-bullenauswahl/actions/workflows/refresh.yml" target="_blank" rel="noopener">Neuen Abruf manuell auf GitHub anstoßen ↗</a> (Login nötig, normalerweise nicht erforderlich).</p>
     <p><b>Wichtig zu Semex:</b> Der deutsche Semex-Katalog ist nur als gescanntes Bilder-Flipbook veröffentlicht (keine Tabelle). Die Semex-Bullen hier stammen vom internationalen semex.com Sire-Directory (US-Skala) – ob genau diese auch über Semex Deutschland bestellbar sind, im Zweifel dort nachfragen.</p>
-    <p><b>Wichtig zu AI Total:</b> Die Liste ist auf der Website gegen automatischen Abruf geschützt, sie wurde deshalb von Hand übernommen (Stand 29.12.2026). Alle Werte gibt es nur bei Bullen, die AI Total auf seinen Seiten selbst verlinkt. Bei den übrigen („nur Leistungswerte“) fehlen Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Melkbarkeit – die stehen im Datenblatt auf ai-total.com. Mit der nächsten Zuchtwertschätzung fallen diese Bullen wieder weg, bis eine neue Liste da ist. „Non EU“ heißt: nicht für die EU. Ob ein Bulle in Deutschland lieferbar ist, dort nachfragen. Manche gibt es auch über Prismagen oder CRI.</p>
+    <p><b>Wichtig zu AI Total:</b> Die Liste ist auf der Website gegen automatischen Abruf geschützt, sie wurde deshalb von Hand übernommen (Stand 29.12.2026). Alle Werte gibt es nur bei Bullen, die AI Total auf seinen Seiten selbst verlinkt. Bei den übrigen („nur Leistungswerte“) fehlen Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Milking Speed – die stehen im Datenblatt auf ai-total.com. Mit der nächsten Zuchtwertschätzung fallen diese Bullen wieder weg, bis eine neue Liste da ist. „Non EU“ heißt: nicht für die EU. Ob ein Bulle in Deutschland lieferbar ist, dort nachfragen. Manche gibt es auch über Prismagen oder CRI.</p>
     <p><b>Fruchtbarkeit bei Prismagen:</b> Der Katalog nennt keine DPR. Bei Bullen mit amerikanischen Zuchtwerten zählt deshalb die CCR (Konzeptionsrate der Kühe). CCR über 1,4 ist etwa so streng wie DPR über 0,5.</p>
-    <p><b>Amerikanisch oder deutsch:</b> Hat ein Bulle amerikanische Zuchtwerte (TPI), zählen nur die amerikanischen, auch wenn deutsche dabeistehen. Deutsche Werte zählen nur bei Bullen ohne TPI. Melkbarkeit: WWS und Semex nennen sie in lbs/min (MBK), CRI, AI Total und Prismagen als „Milking Speed“ mit 100 als Durchschnitt.</p>
+    <p><b>Amerikanisch oder deutsch:</b> Hat ein Bulle amerikanische Zuchtwerte (TPI), zählen nur die amerikanischen, auch wenn deutsche dabeistehen. Deutsche Werte zählen nur bei Bullen ohne TPI. Milking Speed ist die amerikanische Melkbarkeit: WWS (dort „MBK“) und Semex nennen sie in Pfund Milch pro Minute (lbs/min, Durchschnitt 7,0), CRI, AI Total und Prismagen auf einer Skala mit 100 als Durchschnitt.</p>
     <p><b>Strichlänge &amp; Stärke:</b> bei allen sechs Quellen vorhanden (außer AI Total „nur Leistungswerte“) – diese Einzelmerkmale stehen nicht in den Übersichtslisten, sondern nur auf der jeweiligen Bull-Detailseite, die pro Bulle mit abgerufen wird. RBW und die deutschen Bullen von Prismagen und CRI haben sie auf RZ-Skala (&gt;100 = überdurchschnittlich), WWS, Semex, AI Total und die US-Bullen auf der amerikanischen Linearskala (&gt;0,0). Die Spalte zeigt jeweils mit „DE“/„US“ an, welche Skala gilt.</p>
     <p style="margin-top:10px"><b>Kriterien werden nur in diesem Browser gespeichert</b> (nicht auf dem Server) – auf einem anderen Gerät siehst du wieder die Standard-Kriterien, bis du sie dort auch anpasst.</p>
   </footer>
@@ -1657,7 +1657,7 @@ const DEFAULT_CRITERIA = [
   {id:"milch", label:"Milchmenge", help:"Erwartete Mehr-/Minderleistung der Töchter.", de:{field:"milch_kg",op:">",value:1500,unit:"kg"}, us:{field:"milch_lbs",op:">",value:1500,unit:"lbs"}},
   {id:"strichlaenge", label:"Strichlänge", help:"Für Melkroboter/-technik relevant.", de:{field:"strichlaenge_de",op:">",value:100,unit:""}, us:{field:"strichlaenge_us",op:">",value:0,unit:""}},
   {id:"staerke", label:"Stärke", help:"Körperstärke/Rahmen der Töchter.", de:{field:"staerke_de",op:">",value:100,unit:""}, us:{field:"staerke_us",op:">",value:0,unit:""}},
-  {id:"melkbarkeit", label:"Melkbarkeit", help:"Wie schnell/leicht sich die Töchter melken lassen.", de:{field:"rzd",op:">",value:100,unit:""}, us:{field:"mbk",op:">",value:7.2,unit:""}},
+  {id:"melkbarkeit", label:"Milking Speed / Melkbarkeit", help:"Wie schnell/leicht sich die Töchter melken lassen.", de:{field:"rzd",op:">",value:100,unit:""}, us:{field:"mbk",op:">",value:6.8,unit:""}, fassung:2},
   {id:"fruchtbarkeit", label:"Töchterfruchtbarkeit", help:"Wie leicht die Töchter tragend werden.", de:{field:"rzr",op:">",value:100,unit:""}, us:{field:"dpr",op:">",value:0.5,unit:""}},
   // RZS ist wie alle RZ-Werte so gepolt, dass >100 besser ist (= WENIGER Zellen);
   // beim US-SCS ist dagegen niedriger besser.
@@ -1682,10 +1682,27 @@ const FIELD_LABELS = {
   rzg:"RZG", tpi:"TPI", milch_kg:"Milch (kg)", milch_lbs:"Milch (lbs)",
   strichlaenge_de:"Strichlänge", strichlaenge_us:"Strichlänge",
   staerke_de:"Stärke", staerke_us:"Stärke",
-  rzd:"RZD", mbk:"MBK (Melkbk.)", rzr:"RZR", dpr:"DPR", rzs:"RZS", scs:"SCS",
-  ccr:"CCR", milking_speed:"Milking Speed",
+  rzd:"RZD", mbk:"Milking Speed (lbs/min)", rzr:"RZR", dpr:"DPR", rzs:"RZS", scs:"SCS",
+  ccr:"CCR", milking_speed:"Milking Speed (100er-Skala)",
 };
 function feldLabel(feld){ return FIELD_LABELS[feld] || (feld||"").toUpperCase(); }
+
+// Julian 29.12.2026: Milking Speed über 6,8 statt „Melkbarkeit“/MBK über 7,2. Schon gespeicherte Kriterien werden EINMAL
+// umgestellt (Merker „fassung“) – wer danach selbst wieder 7,2 einstellt, behält das. Eigene andere Werte bleiben.
+function kriterienAktualisieren(krit){
+  const neu = JSON.parse(JSON.stringify(krit)), m = neu.find(c => c && c.id === "melkbarkeit");
+  if (m && !(m.fassung >= 2)){
+    if (m.label === "Melkbarkeit") m.label = DEFAULT_CRITERIA.find(c => c.id === "melkbarkeit").label;
+    if (m.us && m.us.field === "mbk" && Number(m.us.value) === 7.2) m.us.value = 6.8;
+    m.fassung = 2;
+  }
+  return neu;
+}
+// Beim einzelnen Bullen steht nur der passende Name: amerikanisch „Milking Speed“, deutsch „Melkbarkeit“
+function kritName(c, bull){
+  if (c.id !== "melkbarkeit" || c.label !== DEFAULT_CRITERIA.find(x => x.id === "melkbarkeit").label) return c.label;
+  return istUsBulle(bull) ? "Milking Speed" : "Melkbarkeit";
+}
 
 let state = {
   bulls: [],
@@ -1703,7 +1720,7 @@ function loadStoredCriteria(){
   try {
     const raw = localStorage.getItem(CRITERIA_STORAGE_KEY);
     if (raw){
-      const krit = JSON.parse(raw);
+      const krit = kriterienAktualisieren(JSON.parse(raw));
       // Korrektur (Okt. 2026): Die alte Standardeinstellung "RZS unter 100" war
       // falsch herum – RZS über 100 bedeutet weniger Zellen. Gespeicherte
       // Kriterien mit diesem alten Wert werden einmalig umgedreht.
@@ -1773,7 +1790,7 @@ function cmp(v, op, t){
 // Hat ein Bulle amerikanische Zuchtwerte (TPI), zählen NUR die amerikanischen – nie deutsche dazwischen (Julian 29.12.2026)
 function istUsBulle(b){ return b.tpi !== undefined && b.tpi !== null && b.tpi !== ""; }
 // Zweiter amerikanischer Wert, wenn eine Firma den ersten nicht nennt: CCR statt DPR (Prismagen), Milking Speed um 100
-// statt MBK in lbs/min (Prismagen, CRI, AI Total). DPR 0,5 entspricht etwa CCR 1,4 (88 Bullen mit beiden Werten).
+// statt in lbs/min (Prismagen, CRI, AI Total; lbs/min steht im Feld mbk: WWS, Semex). DPR 0,5 entspricht etwa CCR 1,4 (88 Bullen mit beiden Werten).
 function us2Von(c){
   if (c.us2) return c.us2;
   if (c.us?.field === "dpr") return {field: "ccr", op: ">", value: 1.4, unit: ""};
@@ -2146,13 +2163,13 @@ document.getElementById("tableBody").addEventListener("keydown", e=>{
 // --- Detail-Dialog -------------------------------------------------------
 // Zeigt pro Bulle jedes Kriterium einzeln: erfüllt, verfehlt (mit Abstand zum
 // Schwellenwert) oder "keine Daten" - sortiert, damit die Verfehlten oben stehen.
-function critZeile(c, e){
-  const scaleTxt = e.scale === "DE" ? "deutsche RZ-Skala" : "US-Skala" + (e.field === "ccr" ? " (CCR)" : e.field === "milking_speed" ? " (Milking Speed)" : "");
+function critZeile(c, e, bull){
+  const scaleTxt = e.scale === "DE" ? "deutsche RZ-Skala" : "US-Skala" + (e.field === "ccr" ? " (CCR)" : e.field === "mbk" ? " (lbs/min)" : e.field === "milking_speed" ? " (100 = Durchschnitt)" : "");
   if (e.na){
     const felder = (e.felder || []).join(" / ");
     return `<div class="crit-check na">
       <div class="mark">?</div>
-      <div class="body"><div class="t">${esc(c.label)}</div>
+      <div class="body"><div class="t">${esc(kritName(c, bull))}</div>
         <div class="d">Die Quelle liefert für diesen Bullen keinen Wert${felder?` (${esc(felder)})`:""} – weder dafür noch dagegen gewertet.</div></div>
     </div>`;
   }
@@ -2163,7 +2180,7 @@ function critZeile(c, e){
     `<div class="miss">${fehltText(e)}${istKnapp(e) ? " – knapp" : ""}</div>`;
   return `<div class="crit-check ${e.pass?"ok":"fail"}">
     <div class="mark">${e.pass?"✓":"✗"}</div>
-    <div class="body"><div class="t">${esc(c.label)}</div>
+    <div class="body"><div class="t">${esc(kritName(c, bull))}</div>
       <div class="d"><span class="ist">${fmtVal(e.value, e.unit)}</span> · gefordert: ${ziel} · ${scaleTxt}</div></div>
     ${fehlt}
   </div>`;
@@ -2188,7 +2205,7 @@ function openBullDialog(bull){
   ].filter(Boolean).join('<span class="sep">·</span>');
 
   const block = (titel, eintraege) => eintraege.length
-    ? `<div class="dlg-section-title">${titel}</div>` + eintraege.map(([c,e]) => critZeile(c,e)).join("")
+    ? `<div class="dlg-section-title">${titel}</div>` + eintraege.map(([c,e]) => critZeile(c,e,bull)).join("")
     : "";
 
   dlg.innerHTML = `
@@ -2983,7 +3000,7 @@ function selbstBereinigen(x){
 // Bullensuche: Kriterien + Milch-Filter (gelten auf allen Geräten)
 function bullensucheBereinigen(b){
   b = b || {};
-  const kriterien = Array.isArray(b.kriterien) && b.kriterien.length && b.kriterien.every(c => c && typeof c.id === "string" && typeof c.label === "string") ? b.kriterien : null;
+  const kriterien = Array.isArray(b.kriterien) && b.kriterien.length && b.kriterien.every(c => c && typeof c.id === "string" && typeof c.label === "string") ? kriterienAktualisieren(b.kriterien) : null;
   return {kriterien, milch: {an: !!(b.milch && b.milch.an === true)}};   // Grenzen stehen im Kriterium „Milchmenge“
 }
 function ladeBsSettings(){

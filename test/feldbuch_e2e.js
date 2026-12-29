@@ -573,7 +573,7 @@
       pruef("Fehlt der amerikanische Wert: keine Daten statt deutschem Wert; CRI/AI Total: Milking Speed; DPR vor CCR", evalCriterion(bb, melk).na && evalCriterion(bb, frucht).na && evalCriterion(bb, frucht).felder.join() === "DPR,CCR" &&
         evalCriterion({...bb, firma: "CRI", rzd: 103}, melk).field === "milking_speed" && evalCriterion({...bb, dpr: 0.6, ccr: 0.1}, frucht).pass && !evalCriterion({...bb, ccr: 1.4}, frucht).pass && istKnapp(evalCriterion({...bb, ccr: 1.4}, frucht)) && !istKnapp(evalCriterion({...bb, ccr: 0.8}, frucht)));
       openBullDialog({...bb, name: "Mustermann", ccr: 1.8, milking_speed: 102, quelle_url: "#"}); const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close();
-      pruef("Detail: „US-Skala (CCR)“, „US-Skala (Milking Speed)“, nichts Deutsches", /\+1[.,]80? · gefordert: über 1[.,]40? · US-Skala \(CCR\)/.test(t) && /\+102 · gefordert: über 100 · US-Skala \(Milking Speed\)/.test(t) && !/deutsche RZ/.test(t), t.slice(0, 500));
+      pruef("Detail: „US-Skala (CCR)“, Milking Speed „US-Skala (100 = Durchschnitt)“, nichts Deutsches", /\+1[.,]80? · gefordert: über 1[.,]40? · US-Skala \(CCR\)/.test(t) && /Milking Speed\s+\+102 · gefordert: über 100 · US-Skala \(100 = Durchschnitt\)/.test(t) && !/Melkbarkeit/.test(t) && !/deutsche RZ/.test(t), t.slice(0, 500));
       const vorK = state.criteria; state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); state.editingCriteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); renderCriteria();
       const i = DEFAULT_CRITERIA.indexOf(frucht), feld = document.querySelector(`#critList input[data-idx="${i}"][data-k="us2.value"]`), vorS = JSON.stringify(bsSettings), vorL = sessionStorage.getItem(BS_LOKAL_KEY), start = feld && feld.value;
       if (feld){ feld.value = "1"; feld.dispatchEvent(new Event("input", {bubbles: true})); }
@@ -581,6 +581,21 @@
       pruef("Kriterien-Editor: CCR-Grenze 1,4 ist da und änderbar, Rest der Regel bleibt", start === "1.4" && neu.value === 1 && neu.field === "ccr" && neu.op === ">" && state.criteria[i].us2.value === 1 && document.querySelectorAll('#critList [data-k="us2.value"]').length === 2, JSON.stringify([start, neu]));
       state.editingCriteria = null; state.criteria = vorK; bsSettings = JSON.parse(vorS); vorL === null ? sessionStorage.removeItem(BS_LOKAL_KEY) : sessionStorage.setItem(BS_LOKAL_KEY, vorL); renderAll();
       pruef("Kriterien-Anzeige nennt die CCR", /DPR über 0[.,]50? · sonst CCR über 1[.,]40?/.test(document.getElementById("critList").innerText), document.getElementById("critList").innerText.slice(0, 600)); }
+    { // Julian 29.12.: „Bei den US-Zuchtwerten gilt Milking Speed, nicht Melkbarkeit … 6,8“
+      const m = DEFAULT_CRITERIA.find(c => c.id === "melkbarkeit"), alt = () => { const k = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)), x = k.find(c => c.id === "melkbarkeit"); x.label = "Melkbarkeit"; x.us.value = 7.2; delete x.fassung; return k; };
+      const mk = k => k.find(c => c.id === "melkbarkeit"), us = {name: "M", firma: "WWS", tpi: 3300, quelle_url: "#"};
+      pruef("Milking Speed: über 6,8 lbs/min erfüllt, 6,8 nicht, 100er-Skala bleibt über 100", evalCriterion({...us, mbk: 6.81}, m).pass && !evalCriterion({...us, mbk: 6.8}, m).pass && !evalCriterion({...us, firma: "CRI", rzd: 100}, m).pass && evalCriterion({...us, firma: "CRI", rzd: 101}, m).pass);
+      const text = b => { openBullDialog(b); const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close(); return t; };
+      const tU = text({...us, mbk: 7.1}), tD = text({name: "D", firma: "RBW", rzg: 150, rzd: 104, quelle_url: "#"}), tL = text(us);
+      pruef("Detail: US-Bulle „Milking Speed … lbs/min“, deutscher Bulle „Melkbarkeit“", /Milking Speed\s+\+7[.,]10? · gefordert: über 6[.,]80? · US-Skala \(lbs\/min\)/.test(tU) && !/Melkbarkeit|MBK/.test(tU + tL) && /Melkbarkeit\s+\+104 · gefordert: über 100 · deutsche RZ-Skala/.test(tD) && !/Milking Speed/.test(tD), tU.slice(0, 300) + tD.slice(0, 300));
+      const g = bullensucheBereinigen({kriterien: alt()}).kriterien, eigen = alt(); mk(eigen).us.value = 7; mk(eigen).label = "Melken"; const e2 = bullensucheBereinigen({kriterien: eigen}).kriterien;
+      pruef("Gespeicherter alter Standard (Melkbarkeit 7,2) wird auf Milking Speed 6,8 umgestellt, alles andere bleibt", mk(g).us.value === 6.8 && mk(g).label === m.label && JSON.stringify(g.filter(c => c.id !== "melkbarkeit")) === JSON.stringify(alt().filter(c => c.id !== "melkbarkeit")), JSON.stringify(mk(g)));
+      pruef("Eigene Grenze und eigener Name bleiben bei der Umstellung", mk(e2).us.value === 7 && mk(e2).label === "Melken" && kritName(mk(e2), us) === "Melken");
+      mk(g).us.value = 7.2; pruef("Danach selbst auf 7,2 gestellt: bleibt 7,2", mk(bullensucheBereinigen({kriterien: g}).kriterien).us.value === 7.2);
+      const vorL = localStorage.getItem(CRITERIA_STORAGE_KEY); localStorage.setItem(CRITERIA_STORAGE_KEY, JSON.stringify(alt())); const l = mk(loadStoredCriteria());
+      vorL === null ? localStorage.removeItem(CRITERIA_STORAGE_KEY) : localStorage.setItem(CRITERIA_STORAGE_KEY, vorL);
+      pruef("Auch die nur im Browser gespeicherten Kriterien werden umgestellt", l.us.value === 6.8 && l.label === m.label);
+      pruef("Tabelle und Kriterien zeigen „Milking Speed“ über 6,80, nirgends mehr MBK 7,2", /Milking Speed/i.test(document.getElementById("tableHead").innerText) && /Milking Speed \(lbs\/min\) über 6[.,]80? · sonst Milking Speed \(100er-Skala\) über 100/.test(document.getElementById("critList").innerText) && !/MBK/.test(document.getElementById("critList").innerText), document.getElementById("critList").innerText.slice(0, 700)); }
     openBullDialog(state.bulls[0]);
     pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();
@@ -595,8 +610,8 @@
     pruef("SCS 2,82 statt unter 2,80 = knapp verfehlt, 3,2 nicht", rk.verfehlt === 1 && rk.knapp === 1 && rw.verfehlt === 1 && rw.knapp === 0 && rk.rang < rw.rang && rk.rang > bewerte(kBasis).rang, JSON.stringify([rk, rw]));
     pruef("Knapp-Grenzen je Skala (RZ 2 Punkte, TPI 50, Milch 100)", knappGrenze("rzs", 100) === 2 && knappGrenze("tpi", 3300) === 50 && knappGrenze("milch_kg", 1500) === 100 && knappGrenze("strichlaenge_us", 0) === 0.15);
     // Genau auf der Grenze (Julian 29.12.: RZR 100 bei „über 100“ stand nicht als knapp da, Stärke −0,09 schon)
-    { const g = bewerte({...kBasis, rzr: 100}), u = bewerte({...kBasis, rzd: null, mbk: 7.2}), w = bewerte({...kBasis, rzr: 97});
-      pruef("Genau auf der Grenze = knapp verfehlt (RZR 100, MBK 7,2), RZR 97 nicht", g.verfehlt === 1 && g.knapp === 1 && u.verfehlt === 1 && u.knapp === 1 && w.verfehlt === 1 && w.knapp === 0, JSON.stringify([g, u, w]));
+    { const g = bewerte({...kBasis, rzr: 100}), u = bewerte({...kBasis, rzd: null, mbk: 6.8}), w = bewerte({...kBasis, rzr: 97});
+      pruef("Genau auf der Grenze = knapp verfehlt (RZR 100, Milking Speed 6,8), RZR 97 nicht", g.verfehlt === 1 && g.knapp === 1 && u.verfehlt === 1 && u.knapp === 1 && w.verfehlt === 1 && w.knapp === 0, JSON.stringify([g, u, w]));
       openBullDialog({...kBasis, rzr: 100, staerke_de: null, staerke_us: -0.09, quelle_url: "#"});
       const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close();
       pruef("Detail: „genau auf der Grenze – knapp“, „0,09 zu wenig – knapp“ ohne doppeltes Minus", /genau auf der Grenze – knapp/.test(t) && /(^|[^−-])0[.,]09 zu wenig – knapp/m.test(t) && !/−0[.,]09 zu wenig/.test(t), t.slice(0, 400));
