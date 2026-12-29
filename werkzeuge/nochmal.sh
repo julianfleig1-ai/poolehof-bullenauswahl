@@ -1,11 +1,11 @@
 #!/bin/bash
-# Hat GitHub für einen Lauf keinen freien Rechner gefunden, diesen Ablauf später nochmal starten.
-# Aufruf: nochmal.sh <Lauf-Nummer>   (von .github/workflows/nochmal.yml)
-# Echte Fehler (Test rot, Bullen-Quelle kaputt) werden NICHT wiederholt.
+# Einen Ablauf starten und warten, bis er fertig ist. Hat GitHub keinen freien Rechner: später nochmal starten.
+# Aufruf: nochmal.sh <Ablauf.yml>   (von .github/workflows/waechter.yml)
+# Echte Fehler (Test rot, Bullen-Quelle kaputt) werden hier NICHT wiederholt.
 # Gestartet wird immer der neueste Stand von main – nie eine alte Version.
 set -u
-R=$GITHUB_REPOSITORY; LAUF=$1
-PAUSE=${PAUSE:-3000}; TAKT=${TAKT:-30}; VERSUCHE=${VERSUCHE:-5}
+R=$GITHUB_REPOSITORY; WF=$1
+PAUSE=${PAUSE:-3000}; TAKT=${TAKT:-30}; VERSUCHE=${VERSUCHE:-4}
 
 kein_rechner(){   # Lauf → ja, wenn ein Auftrag nie einen Rechner bekommen hat
   local j
@@ -48,14 +48,11 @@ versuche(){
   return 1
 }
 
-if ! kein_rechner "$LAUF"; then echo "Rechner war da – nichts zu wiederholen."; exit 0; fi
-WF=$(gh api "repos/$R/actions/runs/$LAUF" -q '.path'); WF=${WF%%@*}; WF=${WF##*/}
-echo "Kein Rechner frei für $WF (Lauf $LAUF)"
-LETZTER=$LAUF
-versuche "$WF" "$LAUF" "$PAUSE"; ERG=$?
+LAUF=$(neuester "$WF"); LETZTER=$LAUF
+versuche "$WF" "$LAUF" 0; ERG=$?
 # Neue Bullendaten müssen danach noch geprüft und veröffentlicht werden
 if [ "$WF" = refresh.yml ] && [ "$LETZTER" -gt "$LAUF" ]; then
-  sleep $((TAKT * 4))
+  sleep $((TAKT * 4)); VERSUCHE=2
   if [ "$(neuester pruefen.yml)" -lt "$LETZTER" ]; then versuche pruefen.yml "$(neuester pruefen.yml)" 0 || ERG=1; fi
 fi
 exit $ERG

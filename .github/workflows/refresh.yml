@@ -1,12 +1,9 @@
 name: Bullendaten aktualisieren
 
 on:
-  schedule:
-    # Jeden Montag, 06:00 UTC. Wöchentlich statt monatlich, damit neue Bullen
-    # und vor allem eine neue Zuchtwertschätzung (Anfang April/August/Dezember)
-    # spätestens nach einer Woche in der App sind – die App erinnert dann
-    # automatisch daran, die Netrind-Liste der eigenen Kühe neu hochzuladen.
-    - cron: "0 6 * * 1"
+  # Jeden Montag gestartet von waechter.yml. Wöchentlich statt monatlich, damit neue Bullen und vor allem
+  # eine neue Zuchtwertschätzung (Anfang April/August/Dezember) spätestens nach einer Woche in der App sind –
+  # die App erinnert dann automatisch daran, die Netrind-Liste der eigenen Kühe neu hochzuladen.
   workflow_dispatch: {}  # manueller "Run workflow"-Knopf im Actions-Tab
 
 permissions:
@@ -34,7 +31,7 @@ jobs:
       - name: Chromium für Playwright installieren
         run: python -m playwright install chromium  # --with-deps nur unter Linux nötig
 
-      # refresh.py holt alle 5 Quellen, prüft jedes Ergebnis auf
+      # refresh.py holt alle Quellen, prüft jedes Ergebnis auf
       # Plausibilität und schreibt nur geprüfte Daten. Kaputte Quellen
       # behalten ihren alten Stand. Exit-Code 1, wenn etwas kaputt ist -
       # dieser Schritt wird trotzdem nicht abgebrochen, damit die heilen
@@ -62,7 +59,7 @@ jobs:
           fi
 
       # Lässt den Lauf rot werden, wenn eine Quelle kaputt war.
-      # GitHub schickt dem Repo-Besitzer dann automatisch eine E-Mail.
+      # Der Wächter versucht es dann täglich; E-Mail erst nach 2 Tagen hintereinander.
       - name: Bei kaputter Quelle Alarm schlagen
         if: steps.refresh.outcome == 'failure'
         run: |

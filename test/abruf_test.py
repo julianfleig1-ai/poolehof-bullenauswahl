@@ -10,6 +10,7 @@ R = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(R / "scraper"))
 import refresh
 import scrape_semex
+import scrape_aitotal
 
 ok = fehler = 0
 def pruef(name, bedingung, info=""):
@@ -53,9 +54,35 @@ pruef("Semex: Spalten in anderer Reihenfolge trotzdem richtig", len(b) == 1 and 
 ohne = [l for l in LABELS if l != "Somatic Cell Score"]
 pruef("Semex: fehlt SCS-Spalte → keine Daten statt falscher", scrape_semex.parse(semex_html(ohne, [zeile(ohne)]), "Test") == [])
 
+# --- AI Total: Datenblatt (erfundener Bulle) -------------------------------
+def zeile_at(titel, kurz, wert):
+    return f'<div class="eb2-body_table_content_element"><div>{titel} <strong>{kurz}</strong></div><div>{wert}</div></div>'
+def linear_at(titel, wert):
+    return f'<tr><td class="eb2-exterieur--title">{titel}</td><td class="eb2-exterieur--value">{wert}</td></tr>'
+def blatt_at(name="Testbulle Red", tpi="+3111", stand="12/2026"):
+    return f'''<span class="eb2-head_name"> {name} </span><span class="eb2-head_name_long"><span>Xy {name}</span></span>
+<div class="eb2-head_rowelement"><span>NAAB</span> 999HO00001 </div><div class="eb2-head_rowelement"><span>Kappa Casein:</span> BB </div>
+<div class="eb2-head-pedigree_line"><div class="eb2-head-pedigree_text">Sire</div><span><strong>Testvater</strong></span></div>
+<div class="eb2-head-pedigree_line"><div class="eb2-head-pedigree_text">MGS</div><span><strong>Testmv</strong></span></div>
+<div class="eb2-body_cdcb"><span>CDCB Genetics Evaluation</span> <span>({stand})</span><strong>GTPI {tpi}</strong></div>
+<div class="eb2-body_production"><div class="eb2-body_table_header">Production Rel. 80% <strong>Net Merit $</strong> -25</div>''' + "".join([
+        zeile_at("", "PTAM", "-139").replace("</strong>", "</strong> (Milk)"), zeile_at("", "Fat", "+0.1% / +20"), zeile_at("", "Protein", "-0.05% / -9"),
+        zeile_at("Dairy Wellness Profit", "DWP$", ""), zeile_at("Sire Calving Ease", "SCE", "+1.2%"), 
+        zeile_at("Fertility Index", "FI", "+2.7"), zeile_at("Daughter Pregnancy Rate", "DPR", "+1.0"), zeile_at("Somatic Cell Score", "SCS", "2.78"),
+        '<div class="eb2-body_table_content_element_full_row"><div>Milking Speed</div><div>104</div></div>']) + '</div><div class="eb2-body_type"><div class="eb2-body_table_header">Type Rel. 79% <strong>PTAT</strong> +0.86</div></div>' + "<table>" + linear_at("Strength", "-0.17") + linear_at("Teat Length", "+0.11") + "</table>"
+b = scrape_aitotal.parse(blatt_at())
+soll = {"name": "Testbulle Red", "farbe": "Rotbunt", "naab": "999HO00001", "kappa_casein": "BB", "vater": "Testvater", "mv": "Testmv", "tpi": 3111.0, "nm_usd": -25.0,
+        "milch_lbs": -139.0, "fett_pct": 0.1, "fett_lbs": 20.0, "eiweiss_pct": -0.05, "eiweiss_lbs": -9.0, "sce": 1.2, "ptat": 0.86, "dpr": 1.0,
+        "scs": 2.78, "rzd": 104.0, "staerke_us": -0.17, "strichlaenge_us": 0.11, "zws_datum": "2026-12-01"}
+pruef("AI Total: Datenblatt richtig gelesen (DPR ist nicht der Fruchtbarkeits-Index)", b and all(b.get(k) == v for k, v in soll.items()), json.dumps(b, ensure_ascii=False))
+pruef("AI Total: Seite ohne Bulle oder ohne TPI → nichts", scrape_aitotal.parse("<h1>Holstein</h1>") is None and scrape_aitotal.parse(blatt_at(tpi="")) is None)
+pruef("AI Total: veraltete Zuchtwerte fliegen raus", [x["name"] for x in scrape_aitotal.nur_neueste([scrape_aitotal.parse(blatt_at("Neu")), scrape_aitotal.parse(blatt_at("Alt", stand="8/2026"))])] == ["Neu"])
+pruef("AI Total: fehlt ein Pflichtwert (z. B. PTAT) → Abruf wird abgelehnt", scrape_aitotal.fehlende_felder([b]) == [] and scrape_aitotal.fehlende_felder([{k: v for k, v in b.items() if k != "ptat"}]) == ["ptat"])
+pruef("AI Total: findet nur Holstein-Links", scrape_aitotal.bullen_links('<a href="en/bulls/holstein/test-red-77.html?id=12&amp;type=easybull"><a href="nl/stieren/holstein-nvi/dr.-x-360.html?id=34&x"><a href="en/bulls/jersey/j-84.html?id=56&x">') == {"12": "test-red", "34": "dr.-x"})
+
 # --- Plausibilität ------------------------------------------------------
 QUELLE = {"name": "Test", "min_bulls": 20, "min_scored": 0.8}
-for datei in ["wws_bulls.json", "prismagen_bulls.json", "rbw_bulls.json", "cri_bulls.json", "semex_bulls.json"]:
+for datei in ["wws_bulls.json", "prismagen_bulls.json", "rbw_bulls.json", "cri_bulls.json", "semex_bulls.json", "aitotal_bulls.json"]:
     pfad = R / "docs" / "data" / datei
     if not pfad.exists():
         continue

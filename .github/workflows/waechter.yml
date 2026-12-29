@@ -1,0 +1,62 @@
+name: Wächter
+
+# Startet alle Prüfungen und entscheidet, wann Julian eine E-Mail bekommt.
+#   jeden Tag:     Gesundheitscheck; montags (und nach einem Fehlschlag täglich) die Bullendaten
+#   jede Änderung: prüfen und veröffentlichen
+# GitHub mailt nur dem, der einen Lauf ausgelöst hat. Die Prüfungen startet deshalb dieser Ablauf (nicht Julian):
+# Klappt etwas einmal nicht (meist kein freier Mac-Rechner), wird es still wiederholt.
+# Erst wenn etwas 2 Tage hintereinander nicht geklappt hat, wird der Auftrag „alarm“ rot → eine E-Mail,
+# danach höchstens einmal pro Woche, solange es kaputt bleibt.
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  aenderung:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash werkzeuge/nochmal.sh pruefen.yml || true
+
+  gesundheit:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash werkzeuge/nochmal.sh gesundheit.yml || true
+
+  bullendaten:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          WF=$(python3 werkzeuge/alarm.py faellig) || true
+          [ -z "$WF" ] || bash werkzeuge/nochmal.sh "$WF" || true
+
+  alarm:
+    needs: [gesundheit, bullendaten]
+    if: always() && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hat etwas 2 Tage hintereinander nicht geklappt?
+        run: python3 werkzeuge/alarm.py

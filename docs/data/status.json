@@ -41,6 +41,14 @@
       "vorher": 105,
       "stand": "2026-12-28",
       "mit_strichlaenge": 105
+    },
+    "AI Total": {
+      "ok": true,
+      "meldung": "40 Bullen, 100% mit Gesamtzuchtwert",
+      "anzahl": 40,
+      "vorher": 40,
+      "stand": "2026-12-29",
+      "mit_strichlaenge": 39
     }
   },
   "alles_ok": true,

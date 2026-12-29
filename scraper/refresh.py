@@ -17,8 +17,8 @@ Was passiert:
   4. docs/data/status.json bekommt für jede Quelle den Status. Die
      Web-App zeigt das oben an, damit ein stiller Ausfall auffällt.
   5. Ist mindestens eine Quelle kaputt, endet das Skript mit Exit-Code 1.
-     In der GitHub Action färbt sich der Lauf dadurch rot und GitHub
-     schickt automatisch eine Mail an den Repo-Besitzer.
+     In der GitHub Action färbt sich der Lauf dadurch rot; der Wächter
+     (waechter.yml) versucht es täglich und mailt nach 2 Tagen.
 
 Damit fällt auch der Fall auf, den man sonst übersieht: Die Website
 antwortet noch, liefert aber plötzlich Bullen ohne Zuchtwerte.
@@ -49,6 +49,8 @@ SOURCES = [
     {"name": "Semex",     "script": "scrape_semex.py",     "file": "semex_bulls.json",     "min_bulls": 20, "min_scored": 0.8, "timeout": 1800},
     {"name": "RBW",       "script": "scrape_rbw.py",       "file": "rbw_bulls.json",       "min_bulls": 50, "min_scored": 0.8, "timeout": 2400},
     {"name": "CRI",       "script": "scrape_cri.py",       "file": "cri_bulls.json",       "min_bulls": 40, "min_scored": 0.8, "timeout": 2400},
+    # nur eine Auswahl (offen verlinkte Bullen), siehe scrape_aitotal.py
+    {"name": "AI Total",  "script": "scrape_aitotal.py",   "file": "aitotal_bulls.json",   "min_bulls": 20, "min_scored": 0.8, "timeout": 1200},
 ]
 
 # Ein Bulle "hat Zuchtwerte", wenn eines dieser Gesamtzuchtwert-Felder da ist.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüft werkzeuge/nochmal.sh mit einem nachgebauten GitHub (kein Netz)."""
+"""Prüft den Wächter: werkzeuge/nochmal.sh (nachgebautes GitHub, kein Netz) und werkzeuge/alarm.py."""
 import json, os, subprocess, sys, tempfile
 HIER = os.path.dirname(os.path.abspath(__file__))
 FAKE = '''#!%s
@@ -26,23 +26,46 @@ def pruef(name, ok, info=""):
     global gut, schlecht
     if ok: gut += 1
     else: schlecht += 1; print("✗", name, info)
-def spiele(laeufe, plan, lauf):
+def spiele(laeufe, plan, wf):
     with tempfile.TemporaryDirectory() as d:
         gh, stand = os.path.join(d, "gh"), os.path.join(d, "stand.json")
         open(gh, "w").write(FAKE); os.chmod(gh, 0o755)
         json.dump({"laeufe": [dict(zip(("id", "wf", "erg"), x)) for x in laeufe], "plan": plan, "starts": []}, open(stand, "w"))
-        e = subprocess.run(["bash", os.path.join(HIER, "..", "werkzeuge", "nochmal.sh"), str(lauf)], capture_output=True, text=True, timeout=60,
+        e = subprocess.run(["bash", os.path.join(HIER, "..", "werkzeuge", "nochmal.sh"), wf], capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PATH": d + ":" + os.environ["PATH"], "FAKE_STAND": stand, "GITHUB_REPOSITORY": "x/y", "PAUSE": "0", "TAKT": "0"})
         return e.returncode, json.load(open(stand))["starts"], e.stdout + e.stderr
 P, B, G = "pruefen.yml", "refresh.yml", "gesundheit.yml"
-rc, st, aus = spiele([(1, P, "keiner")], {P: ["keiner", "gut"]}, 1)
-pruef("Kein Rechner → wiederholt, bis es klappt, immer mit neuestem Stand", rc == 0 and st == [[P, "main"]] * 2, aus)
-rc, st, aus = spiele([(1, P, "rot")], {}, 1); pruef("Test wirklich rot → nicht wiederholen", rc == 0 and not st, aus)
-rc, st, aus = spiele([(1, P, "abgebrochen")], {}, 1); pruef("Von Hand abgebrochen → nicht wiederholen", rc == 0 and not st, aus)
-rc, st, aus = spiele([(1, G, "keiner")], {}, 1); pruef("Nie ein Rechner → nach 5 Versuchen Schluss und Alarm", rc == 1 and len(st) == 5, aus)
-rc, st, aus = spiele([(1, P, "keiner"), (2, P, "gut")], {}, 1); pruef("Neuerer Lauf war schon erfolgreich → nichts starten", rc == 0 and not st, aus)
-rc, st, aus = spiele([(1, P, "keiner")], {P: ["rot"]}, 1); pruef("Wiederholung findet echten Fehler → Alarm, kein weiterer Versuch", rc == 1 and len(st) == 1, aus)
-rc, st, aus = spiele([(1, P, "gut"), (2, B, "keiner")], {B: ["gut"], P: ["keiner", "gut"]}, 2)
-pruef("Bullendaten: danach auch prüfen und veröffentlichen", rc == 0 and [x[0] for x in st] == [B, P, P], aus)
-print(f"Nochmal versuchen: {gut} bestanden, {schlecht} fehlgeschlagen")
+rc, st, aus = spiele([(1, P, "gut")], {P: ["gut"]}, P); pruef("Startet den Ablauf einmal, immer mit neuestem Stand", rc == 0 and st == [[P, "main"]], aus)
+rc, st, aus = spiele([(1, P, "gut")], {P: ["keiner", "keiner", "gut"]}, P); pruef("Kein Rechner → wiederholt, bis es klappt", rc == 0 and st == [[P, "main"]] * 3, aus)
+rc, st, aus = spiele([(1, P, "gut")], {P: ["rot"]}, P); pruef("Test wirklich rot → nicht sofort wiederholen", rc == 1 and len(st) == 1, aus)
+rc, st, aus = spiele([(1, G, "gut")], {}, G); pruef("Nie ein Rechner → nach 4 Versuchen Schluss für heute", rc == 1 and len(st) == 4, aus)
+rc, st, aus = spiele([(1, P, "gut"), (2, B, "gut")], {B: ["keiner", "gut"], P: ["keiner", "gut"]}, B)
+pruef("Bullendaten: danach auch prüfen und veröffentlichen", rc == 0 and [x[0] for x in st] == [B, B, P, P], aus)
+rc, st, aus = spiele([(1, P, "gut"), (2, B, "gut")], {B: ["rot"], P: ["gut"]}, B)
+pruef("Eine Quelle kaputt: die heilen Quellen gehen trotzdem live", rc == 1 and [x[0] for x in st] == [B, P], aus)
+
+# --- Wann kommt eine E-Mail? ---
+sys.path.insert(0, os.path.join(HIER, "..", "werkzeuge"))
+import alarm
+from datetime import datetime, timedelta, timezone
+MO = datetime(2026, 12, 28, 14, 0, tzinfo=timezone.utc)   # ein Montag
+def L(*x): return [{"created_at": (MO + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ"), "conclusion": c} for h, c in sorted(x, reverse=True)]
+def mail(laeufe, stunde, alarme=(), hoechstens=None):
+    jetzt = MO + timedelta(hours=stunde); seit = alarm.kaputt_seit(laeufe, hoechstens)
+    return alarm.melden(seit, jetzt, [MO + timedelta(hours=a) for a in alarme])
+pruef("Alles gut → keine Mail", not mail(L((-24, "success"), (0, "success")), 1))
+pruef("1. Tag kaputt (auch nach allen Wiederholungen) → keine Mail", not mail(L((-24, "success"), (0, "failure"), (1, "failure"), (3, "cancelled")), 6))
+pruef("1. Tag kaputt, Wiederholung klappt → keine Mail, zählt nicht für morgen", not mail(L((0, "failure"), (1, "success"), (24, "failure")), 25))
+pruef("2 Tage hintereinander kaputt → Mail", mail(L((-24, "success"), (0, "failure"), (24, "cancelled")), 25))
+pruef("Tag dazwischen gut → keine Mail", not mail(L((0, "failure"), (24, "success"), (48, "failure")), 49))
+pruef("Schon gemeldet → nicht jeden Tag wieder", not mail(L((-24, "success"), (0, "failure"), (48, "failure")), 49, [25]))
+pruef("Nach einer Woche immer noch kaputt → erinnern", mail(L((-24, "success"), (0, "failure"), (192, "failure")), 193, [25]))
+pruef("Neues Problem kurz nach einer anderen Mail wird trotzdem gemeldet", mail(L((0, "success"), (24, "failure"), (48, "failure")), 49, [25]))
+pruef("Läuft gar nicht mehr (kein Lauf seit Tagen) → Mail", mail(L((-24 * 5, "success")), 0, (), timedelta(days=3)) and not mail(L((-24, "success")), 0, (), timedelta(days=3)))
+gut_, rot_ = L((-1, "success")), L((-30, "success"), (-1, "failure"))
+DI = MO + timedelta(days=1)
+pruef("Bullendaten: montags fällig, dienstags nicht", alarm.faellig(gut_, gut_, MO) == B and alarm.faellig(gut_, gut_, DI) == "")
+pruef("Bullendaten: nach Fehlschlag täglich, nach verpasstem Montag nachholen", alarm.faellig(rot_, gut_, DI) == B and alarm.faellig(L((-24 * 7, "success")), gut_, DI) == B)
+pruef("Veröffentlichen hat nicht geklappt → am nächsten Tag nochmal", alarm.faellig(gut_, rot_, DI) == P)
+print(f"Wächter: {gut} bestanden, {schlecht} fehlgeschlagen")
 sys.exit(1 if schlecht else 0)

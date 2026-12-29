@@ -1,7 +1,7 @@
 # Poolehof Bullenauswahl
 
-Filtert Bullenkataloge von **WWS, RBW, Prismagen (STG Germany), Semex und
-CRI Genetics** nach Julians Zuchtkriterien – deutsche (RZ-Skala) und
+Filtert Bullenkataloge von **WWS, RBW, Prismagen (STG Germany), Semex,
+CRI Genetics und AI Total (Auswahl)** nach Julians Zuchtkriterien – deutsche (RZ-Skala) und
 amerikanische (TPI-Skala) Werte nebeneinander. Läuft komplett unabhängig,
 ohne Claude: eine kostenlose GitHub Action holt die Daten monatlich neu,
 die Web-Seite liegt kostenlos auf GitHub Pages.
@@ -56,7 +56,8 @@ docs/               Die eigentliche Web-App (GitHub Pages Quelle)
   index.html            liest docs/data/*.json, keine Datenbank nötig
   data/*.json           von der GitHub Action aktuell gehalten
 
-.github/workflows/refresh.yml   die automatische monatliche Aktualisierung
+.github/workflows/refresh.yml   die automatische Aktualisierung (montags)
+.github/workflows/waechter.yml  startet alle Prüfungen, E-Mail erst nach 2 Tagen Fehlschlag
 ```
 
 ## Einmalige Einrichtung (GitHub)
@@ -75,8 +76,8 @@ docs/               Die eigentliche Web-App (GitHub Pages Quelle)
 4. In `docs/index.html` die Zeile mit `renderRefreshLine()` einmal auf
    den echten Repo-Namen anpassen (aktuell ein Platzhalter).
 5. Fertig – ab jetzt läuft alles von selbst:
-   - **Automatisch:** am 1. jeden Monats aktualisiert die Action alle
-     5 Quellen und veröffentlicht die neuen Daten.
+   - **Automatisch:** jeden Montag aktualisiert die Action alle
+     6 Quellen und veröffentlicht die neuen Daten.
    - **Manuell:** GitHub → Reiter "Actions" → "Bullendaten aktualisieren"
      → "Run workflow" – sofort neu abrufen, egal von welchem Gerät.
    - **Ansehen:** Die Pages-URL einfach im Browser öffnen (auch am
@@ -102,6 +103,7 @@ deshalb dauert ein Durchlauf ein paar Minuten).
 | Prismagen | RZ + US (beide Ansichten) | Detailseite je `?zuchtwerte=de/us` |
 | WWS | US-Linear (>0,0) | Detailseite, Linearprofil |
 | Semex | US-Linear (>0,0) | Detailseite, "Teat Length" / "Strength" |
+| AI Total | US-Linear (>0,0) | Datenblatt, "Teat Length" / "Strength" |
 
 Die Skala wird am Betrag erkannt (RZ-Werte liegen um 100, US-Linearwerte
 zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
@@ -113,5 +115,8 @@ zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
   hier kommen stattdessen vom internationalen semex.com Sire-Directory –
   im Zweifel bei Semex Deutschland nachfragen, ob genau diese Bullen auch
   dort bestellbar sind.
+- **AI Total:** nur eine Auswahl. Die komplette Liste ist gegen automatischen
+  Abruf geschützt (AltCha) und wird nicht angefasst; gelesen werden nur die
+  offen verlinkten Datenblätter.
 - Bei Semex haben 4 von 54 Bullen (ganz junge genomische) noch kein
   Linearprofil auf der Detailseite – dort steht in der Spalte „–“.

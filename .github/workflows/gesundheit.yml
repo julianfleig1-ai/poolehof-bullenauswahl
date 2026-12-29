@@ -1,11 +1,9 @@
 name: Täglicher Gesundheitscheck
 
-# Jeden Morgen um ca. 6:30 Uhr: die echte Seite am PC und am Handy durchklicken
+# Einmal am Tag (gestartet von waechter.yml): die echte Seite am PC und am Handy durchklicken
 # (lädt alles, nichts ragt über den Rand, keine versteckten Fehler, Daten nicht öffentlich).
-# Geht etwas schief, schickt GitHub eine E-Mail.
+# E-Mail erst, wenn es 2 Tage hintereinander nicht klappt – das entscheidet der Wächter.
 on:
-  schedule:
-    - cron: "30 5 * * *"
   workflow_dispatch: {}
 
 permissions:

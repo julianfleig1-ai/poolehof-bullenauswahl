@@ -549,6 +549,11 @@
     const deDatum = /\d{2}\.\d{2}\.\d{4}/, isoDatum = /\d{4}-\d{2}-\d{2}/;
     pruef("Bullensuche: Stand mit deutschem Datum (oben + Datenquellen)", deDatum.test(document.getElementById("refreshLine").textContent) && !isoDatum.test(document.getElementById("refreshLine").textContent) &&
       deDatum.test(document.getElementById("srcGrid").innerText) && !isoDatum.test(document.getElementById("srcGrid").innerText), document.getElementById("refreshLine").textContent);
+    pruef("Bullensuche: jeder Katalog ist geladen und hat Knopf + Quellen-Karte (auch AI Total)", Object.keys(DATA_FILES).every(f => state.bulls.some(x => x.firma === f) && [...document.querySelectorAll("#firmaFilter .firma-btn")].some(k => k.dataset.firma === f)) &&
+      document.querySelectorAll("#srcGrid .src-card").length === Object.keys(DATA_FILES).length && document.getElementById("tabBtnBullen").innerText.includes(Object.keys(DATA_FILES).length + " Katalogen") && /Auswahl/.test(document.getElementById("srcGrid").innerText));
+    { const at = state.bulls.find(x => x.firma === "AI Total" && x.dpr != null); openBullDialog(at);
+      const dlg = document.querySelector("dialog[open]"); pruef("AI-Total-Bulle: Detailfenster mit Datenblatt-Link", !!dlg && dlg.innerText.includes(at.name) && !!dlg.querySelector('a[href^="https://www.ai-total.com/en/bulls/holstein/"]')); dlg && dlg.close();
+      pruef("AI-Total-Bulle lässt sich mit US-Werten in den Tank übernehmen", tankKomplett(bullAusKatalog(at)) && bullAusKatalog(at).werte.dpr === at.dpr); }
     openBullDialog(state.bulls[0]);
     pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();
@@ -900,6 +905,28 @@
       const zeilen = [herde.header, ...herde.rows].map(r => r.map(x => x === null || x === undefined ? "" : String(x)));
       const vor = JSON.stringify(bsSettings.selbst); uebernehmeTabelle(zeilen, "Zuchtwerte neu.csv"); await hsSpeichern(); f = await holen();
       pruef("Neue Zuchtwert-Liste: eigene Entscheidungen bleiben und wirken", JSON.stringify(bsSettings.selbst) === vor && einteilen().map.get(B).rec === "ho" && einteilen().map.get(B).selbst && f.datei === "Zuchtwerte neu.csv" && f.einstellungen.selbst[B] === "ho", JSON.stringify(f.einstellungen.selbst));
+      // neue Liste, gleiche Kühe: andere Werte, andere Reihenfolge, Ohrmarken anders geschrieben, eine Kuh fehlt zwischendurch
+      {
+        const herdeVor = JSON.parse(JSON.stringify(herde)), iOhr = herde.mapping.ohr, iMilch = herde.mapping.ptam;
+        const entschieden = {[A]: "ho", [B]: "bb", [C]: "ho"};
+        bsSettings.selbst = {...entschieden}; speichereBsSettings(); clearTimeout(bsSettingsTimer); await hsSpeichern();
+        const kuehe = herde.rows.map(r => r.map(x => x === null || x === undefined ? "" : String(x)));
+        const anders = kuehe.map((r, i) => r.map((x, j) => j === iOhr ? "DE " + ohrKey(x).replace(/(\d{2})(\d{3})(\d{5})$/, "$1 $2 $3") : j === iMilch ? String(3000 - i * 137) : x)).reverse();
+        const wirkt = () => [A, B, C].every(k => { const t = einteilen().map.get(k); return t && t.selbst && t.rec === entschieden[k]; });
+        const werteVor = einteilen().map.get(A).werte.ptam;
+        uebernehmeTabelle([herde.header, ...anders], "Zuchtwerte April.csv"); await hsSpeichern();
+        pruef("Neue Zuchtwerte bei gleichen Kühen (andere Reihenfolge + Schreibweise): eigene Entscheidungen bleiben und wirken", wirkt() && einteilen().map.get(A).werte.ptam !== werteVor && herdenTiere().length === kuehe.length, JSON.stringify([bsSettings.selbst, [A, B, C].map(k => (einteilen().map.get(k) || {}).rec)]));
+        uebernehmeTabelle([herde.header, ...anders.filter(r => ohrKey(r[iOhr]) !== A)], "ohne eine Kuh.csv"); await hsSpeichern();
+        const weg = !einteilen().map.get(A);
+        uebernehmeTabelle([herde.header, ...anders], "wieder alle.csv"); await hsSpeichern();
+        pruef("Kuh fehlt in einer Liste und kommt später wieder: Entscheidung ist noch da", weg && wirkt());
+        bsSettings = ladeBsSettings(); werteAus();
+        pruef("App neu geöffnet: Entscheidungen noch da", wirkt(), JSON.stringify(bsSettings.selbst));
+        localStorage.removeItem(BS_SETTINGS_KEY); localStorage.removeItem(HS_HERDE_BASIS_KEY); bsSettings = ladeBsSettings();
+        herde = {...herdeVor, hochgeladen: new Date(Date.now() - 3600000).toISOString(), einstellungen: {stand: new Date(0).toISOString()}}; speichereHerde(); await hsAbgleichen();
+        pruef("Anderes Gerät: bekommt neue Liste und alle Entscheidungen", herde.datei === "wieder alle.csv" && wirkt(), herde.datei + JSON.stringify(bsSettings.selbst));
+        uebernehmeTabelle([herdeVor.header, ...kuehe], herdeVor.datei); await hsSpeichern();
+      }
       bsSettings.selbst = JSON.parse(selbstVorher); bsSettings.tank = JSON.parse(tankVorher); hlMeldungText = ""; speichereBsSettings(); clearTimeout(bsSettingsTimer); await hsSpeichern(); werteAus();
       document.getElementById("herdeErsetzt").hidden = true;
     }

@@ -28,6 +28,7 @@
   --teal:#2E6E77; --teal-soft:#DCEBEC;
   --indigo:#4A4E86; --indigo-soft:#E2E2F0;
   --moss:#5B7A3A; --moss-soft:#E4EBD8;
+  --plum:#7A3F73; --plum-soft:#F0E0ED;
   --warn:#A85234; --warn-soft:#F1E0D8;
   --chip:#E7E4D6; --focus:#2F6FED;
   --shadow: 0 1px 2px rgba(31,42,60,.06), 0 6px 20px rgba(31,42,60,.06);
@@ -42,6 +43,7 @@
     --teal:#7FC2CB; --teal-soft:#1E3538;
     --indigo:#A6A9E0; --indigo-soft:#2B2C42;
     --moss:#9FBE7C; --moss-soft:#2A331F;
+    --plum:#D79ECF; --plum-soft:#38263A;
     --warn:#D98F6C; --warn-soft:#3A2A20;
     --chip:#2C2F26; --focus:#6FA0FF;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.35);
@@ -75,6 +77,7 @@ header.top .sub{color:var(--ink-dim);font-size:14.5px;margin-top:6px;max-width:5
 .chip.prismagen{background:var(--teal-soft);color:var(--teal);border-color:transparent}
 .chip.semex{background:var(--indigo-soft);color:var(--indigo);border-color:transparent}
 .chip.cri{background:var(--moss-soft);color:var(--moss);border-color:transparent}
+.chip.aitotal{background:var(--plum-soft);color:var(--plum);border-color:transparent}
 .chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
 .refresh-line{font-size:12.5px;color:var(--ink-dim);display:flex;align-items:center;gap:10px}
 .refresh-line a{color:var(--ink-dim);text-decoration:underline}
@@ -179,6 +182,7 @@ tbody tr.pass td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .badge-firma.prismagen{background:var(--teal-soft);color:var(--teal)}
 .badge-firma.semex{background:var(--indigo-soft);color:var(--indigo)}
 .badge-firma.cri{background:var(--moss-soft);color:var(--moss)}
+.badge-firma.aitotal{background:var(--plum-soft);color:var(--plum)}
 .val-cell{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .val-cell.pass{color:var(--accent);font-weight:600}
 .val-cell.fail{color:var(--warn)}
@@ -1085,7 +1089,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
     <div class="home-grid">
       <a class="home-card zucht-link" href="#bullen">
         <span class="home-card-icon">🐂</span>
-        <span class="home-card-text"><b>Bullensuche</b><small id="homeBullen">Bullen aus 5 Katalogen filtern</small></span>
+        <span class="home-card-text"><b>Bullensuche</b><small id="homeBullen">Bullen aus 6 Katalogen filtern</small></span>
         <span class="home-card-pfeil">›</span>
       </a>
       <a class="home-card zucht-link" href="#besamung">
@@ -1396,7 +1400,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <div>
         <div class="kicker">Poolehof</div>
         <h1>Zuchtplanung</h1>
-        <p class="sub">Bullen aus den Katalogen von WWS, RBW, Prismagen, Semex und CRI Genetics finden – und entscheiden, welche Tiere Holstein und welche Fleischrasse bekommen.</p>
+        <p class="sub">Bullen aus den Katalogen von WWS, RBW, Prismagen, Semex, CRI Genetics und AI Total finden – und entscheiden, welche Tiere Holstein und welche Fleischrasse bekommen.</p>
       </div>
     </div>
     <div class="top-actions" id="bullenActions">
@@ -1411,7 +1415,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
   <!-- Zwei klar getrennte Werkzeuge: Bullensuche und Holstein/Fleischrasse-Entscheidung -->
   <nav class="tabs" role="tablist" aria-label="Werkzeug wählen">
     <button class="tab" role="tab" data-tab="bullen" id="tabBtnBullen" aria-controls="tabBullen">
-      <span class="tab-icon">🐂</span><span><b>Bullensuche</b><small>Bullen aus 5 Katalogen filtern</small></span>
+      <span class="tab-icon">🐂</span><span><b>Bullensuche</b><small>Bullen aus 6 Katalogen filtern</small></span>
     </button>
     <button class="tab" role="tab" data-tab="besamung" id="tabBtnBesamung" aria-controls="tabBesamung">
       <span class="tab-icon">🐄</span><span><b>Holstein oder Fleischrasse</b><small>Welche Tiere bekommen Holstein?</small></span>
@@ -1478,9 +1482,10 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
   <footer class="notes">
     <h3>Datenquellen &amp; Stand</h3>
     <div class="src-grid" id="srcGrid"></div>
-    <p><b>Automatik:</b> Ein GitHub-Workflow ruft alle fünf Quellen automatisch jeden Montag neu ab – komplett unabhängig, ohne Claude. Der Button „Jetzt aktualisieren“ oben rechts lädt zuverlässig den aktuell veröffentlichten Stand neu. Jedes Ergebnis wird vor der Übernahme geprüft (genug Bullen? haben sie Zuchtwerte? kein plötzlicher Einbruch?). Fällt eine Quelle aus, bleiben deren alte Daten stehen, hier oben erscheint eine Warnung und GitHub schickt eine Fehlermail – ein stiller Ausfall kann also nicht passieren. <a href="https://github.com/julianfleig1-ai/poolehof-bullenauswahl/actions/workflows/refresh.yml" target="_blank" rel="noopener">Neuen Abruf manuell auf GitHub anstoßen ↗</a> (Login nötig, normalerweise nicht erforderlich).</p>
+    <p><b>Automatik:</b> Ein GitHub-Workflow ruft alle sechs Quellen automatisch jeden Montag neu ab – komplett unabhängig, ohne Claude. Der Button „Jetzt aktualisieren“ oben rechts lädt zuverlässig den aktuell veröffentlichten Stand neu. Jedes Ergebnis wird vor der Übernahme geprüft (genug Bullen? haben sie Zuchtwerte? kein plötzlicher Einbruch?). Fällt eine Quelle aus, bleiben deren alte Daten stehen, hier oben erscheint eine Warnung und der Abruf wird täglich wiederholt. Klappt es 2 Tage hintereinander nicht, schickt GitHub eine E-Mail – ein stiller Ausfall kann also nicht passieren. <a href="https://github.com/julianfleig1-ai/poolehof-bullenauswahl/actions/workflows/refresh.yml" target="_blank" rel="noopener">Neuen Abruf manuell auf GitHub anstoßen ↗</a> (Login nötig, normalerweise nicht erforderlich).</p>
     <p><b>Wichtig zu Semex:</b> Der deutsche Semex-Katalog ist nur als gescanntes Bilder-Flipbook veröffentlicht (keine Tabelle). Die Semex-Bullen hier stammen vom internationalen semex.com Sire-Directory (US-Skala) – ob genau diese auch über Semex Deutschland bestellbar sind, im Zweifel dort nachfragen.</p>
-    <p><b>Strichlänge &amp; Stärke:</b> bei allen fünf Quellen vorhanden – diese Einzelmerkmale stehen nicht in den Übersichtslisten, sondern nur auf der jeweiligen Bull-Detailseite, die pro Bulle mit abgerufen wird. RBW, Prismagen (deutsche Bullen) und CRI liefern sie auf RZ-Skala (&gt;100 = überdurchschnittlich), WWS, Semex und die US-Bullen auf der amerikanischen Linearskala (&gt;0,0). Die Spalte zeigt jeweils mit „DE“/„US“ an, welche Skala gilt.</p>
+    <p><b>Wichtig zu AI Total:</b> Das ist eine Auswahl, nicht das ganze Angebot. Die komplette Liste ist auf der Website gegen automatischen Abruf geschützt. Hier stehen die Bullen, die AI Total auf seinen Seiten selbst verlinkt, mit den amerikanischen Zuchtwerten aus dem offenen Datenblatt. Ob ein Bulle in Deutschland lieferbar ist, dort nachfragen. Manche gibt es auch über Prismagen oder CRI.</p>
+    <p><b>Strichlänge &amp; Stärke:</b> bei allen sechs Quellen vorhanden – diese Einzelmerkmale stehen nicht in den Übersichtslisten, sondern nur auf der jeweiligen Bull-Detailseite, die pro Bulle mit abgerufen wird. RBW, Prismagen (deutsche Bullen) und CRI liefern sie auf RZ-Skala (&gt;100 = überdurchschnittlich), WWS, Semex, AI Total und die US-Bullen auf der amerikanischen Linearskala (&gt;0,0). Die Spalte zeigt jeweils mit „DE“/„US“ an, welche Skala gilt.</p>
     <p style="margin-top:10px"><b>Kriterien werden nur in diesem Browser gespeichert</b> (nicht auf dem Server) – auf einem anderen Gerät siehst du wieder die Standard-Kriterien, bis du sie dort auch anpasst.</p>
   </footer>
   </div><!-- /tabBullen -->
@@ -1642,6 +1647,7 @@ const DATA_FILES = {
   Prismagen: "data/prismagen_bulls.json",
   Semex: "data/semex_bulls.json",
   CRI: "data/cri_bulls.json",
+  "AI Total": "data/aitotal_bulls.json",
 };
 
 const DEFAULT_CRITERIA = [
@@ -1662,6 +1668,7 @@ const FIRMA_META = {
   Prismagen:{cls:"prismagen", label:"Prismagen"},
   Semex:{cls:"semex", label:"Semex"},
   CRI:{cls:"cri", label:"CRI Genetics"},
+  "AI Total":{cls:"aitotal", label:"AI Total"},
 };
 
 const CRITERIA_STORAGE_KEY = "poolehof-bullenauswahl-kriterien-v1";
@@ -2192,6 +2199,7 @@ function renderSourceFootnotes(){
   const prismagen = state.bulls.filter(b=>b.firma==="Prismagen");
   const semex = state.bulls.filter(b=>b.firma==="Semex");
   const cri = state.bulls.filter(b=>b.firma==="CRI");
+  const aitotal = state.bulls.filter(b=>b.firma==="AI Total");
   const stand = arr => { const s = arr.map(b=>b.stand).filter(Boolean).sort().reverse()[0]; return s ? fmtDatum(s) : "–"; };
   const vollst = arr => arr.filter(b=>b.vollstaendig).length;
   const strich = arr => arr.filter(b=>b.strichlaenge_de!=null || b.strichlaenge_us!=null).length;
@@ -2201,6 +2209,7 @@ function renderSourceFootnotes(){
     <div class="src-card"><div class="t">Prismagen (STG Germany)</div>${prismagen.length} Bullen · Stand ${stand(prismagen)} · Strichlänge/Stärke bei ${strich(prismagen)} Bullen<br><a href="https://stggermany.de/bullen/holstein/" target="_blank" rel="noopener">stggermany.de/bullen/holstein ↗</a></div>
     <div class="src-card"><div class="t">Semex</div>${semex.length} Bullen (US-Skala) · Stand ${stand(semex)} · vom internationalen Sire-Directory<br><a href="https://www.semex.com/us/i?view=list&breed=HO" target="_blank" rel="noopener">semex.com/us ↗</a></div>
     <div class="src-card"><div class="t">CRI Genetics</div>${cri.length} Bullen · Stand ${stand(cri)} · Strichlänge/Stärke bei ${strich(cri)} Bullen<br><a href="https://www.cri-genetics.de/bullenangebot/holstein-6.html" target="_blank" rel="noopener">cri-genetics.de ↗</a></div>
+    <div class="src-card"><div class="t">AI Total (Niederlande)</div>${aitotal.length} Bullen (US-Skala) · Stand ${stand(aitotal)} · Auswahl, nicht das ganze Angebot<br><a href="https://www.ai-total.com/en/bulls/holstein-77.html" target="_blank" rel="noopener">ai-total.com ↗</a></div>
   `;
 }
 
@@ -3552,7 +3561,7 @@ function renderStart(){
   const bullen = (typeof state !== "undefined" && state.bulls) ? state.bulls : [];
   if (bullen.length){
     const stand = bullen.map(b => b.stand).filter(Boolean).sort().pop();
-    document.getElementById("homeBullen").textContent = `${bullen.length} Bullen aus 5 Katalogen · Stand ${fmtDatum(stand)}`;
+    document.getElementById("homeBullen").textContent = `${bullen.length} Bullen aus ${Object.keys(DATA_FILES).length} Katalogen · Stand ${fmtDatum(stand)}`;
   }
   document.getElementById("homeHerde").textContent = herde
     ? `${herdenTiere().length} Tiere · Zuchtwerte vom ${fmtDatum(herde.hochgeladen)}`

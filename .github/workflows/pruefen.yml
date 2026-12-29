@@ -2,10 +2,8 @@ name: Prüfen und veröffentlichen
 
 # Jede Änderung (auch die wöchentlichen Bullendaten) wird erst komplett getestet.
 # Nur wenn ALLES grün ist, geht die neue Version live. Ist ein Test rot, bleibt die alte Version
-# online und GitHub schickt eine E-Mail.
+# online. Gestartet wird bei jeder Änderung von waechter.yml – der meldet sich, wenn es 2 Tage nicht klappt.
 on:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["Bullendaten aktualisieren"]
     types: [completed]
@@ -42,7 +40,7 @@ jobs:
           python-version: "3.11"
       - name: Bullen-Abruf (Semex-Spalten, Plausibilität der Kataloge)
         run: pip install beautifulsoup4 && python test/abruf_test.py
-      - name: Automatisches Wiederholen (kein Rechner frei)
+      - name: Wächter (Wiederholen, E-Mail erst nach 2 Tagen)
         run: python test/nochmal_test.py
 
   veroeffentlichen:
