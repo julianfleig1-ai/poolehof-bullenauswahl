@@ -176,9 +176,16 @@ def aus_liste(aktuell: list[dict], liste: dict) -> list[dict]:
         hinweis = f"Nur Leistungswerte aus der AI-Total-Liste vom {t}. Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Melkbarkeit bitte im Datenblatt nachsehen"
         if re.search(r"non.?eu", e["name"], re.I):
             hinweis = "Laut AI Total nicht für die EU. " + hinweis
+        kategorie = "AI Total (nur Leistungswerte)"
+        if blatt := e.get("blatt"):      # Datenblatt von Hand abgelesen
+            b.update(blatt)
+            fehlt = [n for k, n in (("scs", "Zellzahl"), ("dpr", "Fruchtbarkeit"), ("rzd", "Melkbarkeit"),
+                                    ("staerke_us", "Stärke"), ("strichlaenge_us", "Strichlänge")) if k not in blatt]
+            kategorie = "AI Total"
+            hinweis = f"{', '.join(fehlt)} bitte im Datenblatt nachsehen" if fehlt else ""
         b.update(farbe="Rotbunt" if re.search(r"\bred\b", e["name"], re.I) else "Schwarzbunt",
-                 firma=FIRMA, rasse="Holstein", kategorie="AI Total (nur Leistungswerte)", hinweis=hinweis,
-                 nur_liste=True, vollstaendig=False, quelle_url=QUELLE_URL, stand=liste["stand"], id=f"aitotal-{_naab(e).lower()}")
+                 firma=FIRMA, rasse="Holstein", kategorie=kategorie, hinweis=hinweis,
+                 nur_liste=True, vollstaendig=all(k in b for k in ("scs", "dpr", "rzd")), quelle_url=QUELLE_URL, stand=liste["stand"], id=f"aitotal-{_naab(e).lower()}")
         neu.append(b)
     return neu
 

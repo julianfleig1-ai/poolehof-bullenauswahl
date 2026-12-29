@@ -90,6 +90,8 @@ nl = scrape_aitotal.aus_liste([b], LISTE)
 pruef("AI-Total-Liste: Bulle mit Datenblatt wird nicht doppelt aufgenommen", [x["naab"] for x in nl] == ["999HO00002", "999HO00003"], nl)
 pruef("AI-Total-Liste: nur Leistungswerte, nichts dazuerfunden", nl[0]["tpi"] == 3300 and nl[0]["nur_liste"] and not any(k in nl[0] for k in ("scs", "dpr", "rzd", "staerke_us", "strichlaenge_us")) and "Nur Leistungswerte" in nl[0]["hinweis"])
 pruef("AI-Total-Liste: Non EU wird erklärt", "nicht für die EU" in nl[1]["hinweis"] and "nicht für die EU" not in nl[0]["hinweis"])
+hand = scrape_aitotal.aus_liste([b], {**LISTE, "bullen": [{"name": "Hand", "naab": "999HO00004", "tpi": 3000.0, "blatt": {"scs": 2.9, "rzd": 99.0, "staerke_us": .1, "strichlaenge_us": -.6}}]})[0]
+pruef("AI-Total-Liste: von Hand abgelesenes Datenblatt, fehlender Wert wird genannt", hand["scs"] == 2.9 and "dpr" not in hand and not hand["vollstaendig"] and hand["hinweis"] == "Fruchtbarkeit bitte im Datenblatt nachsehen", hand)
 pruef("AI-Total-Liste: gibt es neuere Zuchtwerte, fällt die alte Liste weg", scrape_aitotal.aus_liste([{**b, "zws_datum": "2027-04-01"}], LISTE) == [])
 pruef("Wegfallende Liste: kein Fehlalarm und nicht als „nicht mehr gelistet“ behalten", refresh.zaehle([b] + nl) == 1 and refresh.behalte_verschwundene([{"name": "Neu", "kategorie": "AI Total"}], nl, "2027-01-05") == 0)
 echte = json.loads((R / "scraper" / "aitotal_liste.json").read_text(encoding="utf-8"))["bullen"]

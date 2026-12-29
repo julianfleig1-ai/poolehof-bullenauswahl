@@ -2210,7 +2210,7 @@ function renderSourceFootnotes(){
     <div class="src-card"><div class="t">Prismagen (STG Germany)</div>${prismagen.length} Bullen · Stand ${stand(prismagen)} · Strichlänge/Stärke bei ${strich(prismagen)} Bullen<br><a href="https://stggermany.de/bullen/holstein/" target="_blank" rel="noopener">stggermany.de/bullen/holstein ↗</a></div>
     <div class="src-card"><div class="t">Semex</div>${semex.length} Bullen (US-Skala) · Stand ${stand(semex)} · vom internationalen Sire-Directory<br><a href="https://www.semex.com/us/i?view=list&breed=HO" target="_blank" rel="noopener">semex.com/us ↗</a></div>
     <div class="src-card"><div class="t">CRI Genetics</div>${cri.length} Bullen · Stand ${stand(cri)} · Strichlänge/Stärke bei ${strich(cri)} Bullen<br><a href="https://www.cri-genetics.de/bullenangebot/holstein-6.html" target="_blank" rel="noopener">cri-genetics.de ↗</a></div>
-    <div class="src-card"><div class="t">AI Total (Niederlande)</div>${aitotal.length} Bullen (US-Skala) · Stand ${stand(aitotal)} · ${aitotal.filter(b=>!b.nur_liste).length} mit allen Werten, ${aitotal.filter(b=>b.nur_liste).length} nur mit Leistungswerten<br><a href="https://www.ai-total.com/en/bulls/holstein-77.html" target="_blank" rel="noopener">ai-total.com ↗</a></div>
+    <div class="src-card"><div class="t">AI Total (Niederlande)</div>${aitotal.length} Bullen (US-Skala) · Stand ${stand(aitotal)} · ${aitotal.filter(b=>b.scs!=null).length} mit Datenblatt, ${aitotal.filter(b=>b.scs==null).length} nur mit Leistungswerten<br><a href="https://www.ai-total.com/en/bulls/holstein-77.html" target="_blank" rel="noopener">ai-total.com ↗</a></div>
   `;
 }
 

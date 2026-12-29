@@ -3,8 +3,8 @@
  "stand": "2026-12-29",
  "zws_datum": "2026-12-01",
  "bullen": [
-  {"name": "Sweet Boy", "naab": "515HO00667", "tpi": 3504.0, "nm_usd": 900.0, "ptat": 1.02, "milch_lbs": 1686.0, "fett_pct": 0.11, "eiweiss_pct": 0.04, "fett_lbs": 100.0, "eiweiss_lbs": 67.0},
-  {"name": "Sunday", "naab": "515HO00652", "tpi": 3486.0, "nm_usd": 883.0, "ptat": 1.63, "milch_lbs": 1501.0, "fett_pct": 0.16, "eiweiss_pct": 0.06, "fett_lbs": 106.0, "eiweiss_lbs": 66.0},
+  {"name": "Sweet Boy", "naab": "515HO00667", "tpi": 3504.0, "nm_usd": 900.0, "ptat": 1.02, "milch_lbs": 1686.0, "fett_pct": 0.11, "eiweiss_pct": 0.04, "fett_lbs": 100.0, "eiweiss_lbs": 67.0, "blatt": {"vater": "Genosource SWEET DREAMS-ET", "mv": "Matcrest Arc HOBBS-ET", "beta_casein": "A2A2", "kappa_casein": "BB", "scs": 2.93, "pl": 3.1, "rzd": 99.0, "sce": 1.5, "udc": 1.16, "flc": 0.47, "groesse_us": 0.89, "staerke_us": 0.18, "strichlaenge_us": -0.61}},
+  {"name": "Sunday", "naab": "515HO00652", "tpi": 3486.0, "nm_usd": 883.0, "ptat": 1.63, "milch_lbs": 1501.0, "fett_pct": 0.16, "eiweiss_pct": 0.06, "fett_lbs": 106.0, "eiweiss_lbs": 66.0, "blatt": {"vater": "Pen-Col BARKEEP", "mv": "Ladys-Manor OUT-THERE", "beta_casein": "A2A2", "kappa_casein": "AB", "scs": 2.84, "dpr": 0.5, "pl": 2.4, "rzd": 103.0, "sce": 1.6, "udc": 0.8, "flc": 0.89, "groesse_us": 2.0, "staerke_us": 0.69, "strichlaenge_us": -0.26}},
   {"name": "Cubby", "naab": "515HO00631", "tpi": 3475.0, "nm_usd": 835.0, "ptat": 0.74, "milch_lbs": 1387.0, "fett_pct": 0.13, "eiweiss_pct": 0.1, "fett_lbs": 92.0, "eiweiss_lbs": 73.0},
   {"name": "Edward", "naab": "515HO00635", "tpi": 3460.0, "nm_usd": 925.0, "ptat": 1.17, "milch_lbs": 1604.0, "fett_pct": 0.08, "eiweiss_pct": 0.05, "fett_lbs": 88.0, "eiweiss_lbs": 67.0},
   {"name": "Magnate", "naab": "515HO00597", "tpi": 3430.0, "nm_usd": 893.0, "ptat": 1.49, "milch_lbs": 831.0, "fett_pct": 0.2, "eiweiss_pct": 0.05, "fett_lbs": 90.0, "eiweiss_lbs": 42.0},
