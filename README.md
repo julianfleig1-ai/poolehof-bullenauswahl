@@ -127,7 +127,9 @@ zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
   `scraper/aitotal_liste.json` (von Hand übernommen, nur TPI, NM$, PTAT und
   Leistung) und fallen weg, sobald neuere Zuchtwerte da sind.
 - **Prismagen:** Der Katalog nennt keine DPR, nur den Fruchtbarkeitsindex
-  (FI, Feld `fi`). Für die Fruchtbarkeit zählt der RZR der deutschen Seite.
+  (FI, Feld `fi`). Für die Fruchtbarkeit zählt bei US-Bullen die CCR (über 1,4),
+  nur bei Bullen ohne TPI der RZR der deutschen Seite.
+- **Skala:** Hat ein Bulle einen TPI, zählen nur amerikanische Werte, nie deutsche.
   „Mbk“ in der Liste ist lbs/min (Feld `mbk_st`), nicht die MBK von WWS/Semex.
 - Bei Semex haben 4 von 54 Bullen (ganz junge genomische) noch kein
   Linearprofil auf der Detailseite – dort steht in der Spalte „–“.
