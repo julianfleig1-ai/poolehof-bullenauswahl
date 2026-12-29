@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -124,6 +125,36 @@ def pruefe(bulls, quelle) -> tuple[bool, str]:
     return True, f"{len(bulls)} Bullen, {anteil:.0%} mit Gesamtzuchtwert"
 
 
+# Merkmale, nach denen die App Bullen bewertet
+WERTE = ("milch_kg", "milch_lbs", "rzr", "dpr", "rzs", "scs", "rzd", "mbk",
+         "staerke_de", "staerke_us", "strichlaenge_de", "strichlaenge_us")
+
+
+def werteverlust(neu: list, alt: list) -> list[str]:
+    """Merkmale, die vorher die meisten Bullen hatten und jetzt vielen fehlen. Dann ist die Website
+    umgebaut oder war gestört → alte Daten bleiben stehen, statt Lücken zu veröffentlichen."""
+    def anteil(bulls, feld):
+        echte = [b for b in bulls if not b.get("nur_liste")]
+        return sum(b.get(feld) is not None for b in echte) / len(echte) if echte else 0
+    return [f"{f}: vorher {anteil(alt, f):.0%}, jetzt {anteil(neu, f):.0%}" for f in WERTE
+            if anteil(alt, f) >= 0.5 and anteil(neu, f) < 0.7 * anteil(alt, f)]
+
+
+def ergaenze_luecken(neu: list, alt: list) -> int:
+    """War die Seite eines einzelnen Bullen gerade nicht lesbar, fehlen ihm Werte. Sind seine Gesamtzuchtwerte
+    unverändert (= dieselbe Zuchtwertschätzung), gelten die Werte vom letzten Abruf weiter. Gibt die Zahl der Bullen zurück."""
+    vorher = {b.get("id"): b for b in alt if b.get("id")}
+    n = 0
+    for b in neu:
+        a = vorher.get(b.get("id"))
+        gleich = a and any(b.get(f) is not None for f in SCORE_FIELDS) and all(a.get(f) == b.get(f) for f in SCORE_FIELDS + ("zws_datum",))
+        fehlt = [f for f in WERTE if gleich and b.get(f) is None and a.get(f) is not None]
+        for f in fehlt:
+            b[f] = a[f]
+        n += bool(fehlt)
+    return n
+
+
 def zaehle(bulls) -> int:
     """Bullen, die wirklich abgerufen wurden. Die von Hand gelieferte AI-Total-Liste zählt nicht:
     Wenn sie mit neuen Zuchtwerten wegfällt, ist das kein Einbruch."""
@@ -218,8 +249,15 @@ def hole_quelle(quelle) -> dict:
         return {"ok": False, "anzahl": len(bulls),
                 "meldung": f"Einbruch von {vorher} auf {len(bulls)} Bullen - alte Daten bleiben stehen"}
 
+    alt = alte_daten(quelle["file"])
+    if weg := werteverlust(bulls, alt):
+        return {"ok": False, "anzahl": len(bulls),
+                "meldung": "vielen Bullen fehlen Werte - alte Daten bleiben stehen: " + "; ".join(weg)}
+    if n := ergaenze_luecken(bulls, alt):
+        print(f"Hinweis: bei {n} Bullen fehlende Werte vom letzten Abruf übernommen", flush=True)
+
     # ganze Kategorie verschwunden (z. B. WWS NxGen)? -> letzte Werte behalten, mit Hinweis
-    behalten = behalte_verschwundene(bulls, alte_daten(quelle["file"]))
+    behalten = behalte_verschwundene(bulls, alt)
     if behalten:
         print(f"Hinweis: {behalten} Bullen aus verschwundenen Kategorien vom letzten Abruf behalten", flush=True)
         meldung += f" (+{behalten} vom letzten Abruf, Kategorie gerade nicht gelistet)"
@@ -238,6 +276,19 @@ def hole_quelle(quelle) -> dict:
             "mit_strichlaenge": mit_strich}
 
 
+PAUSE_ZWEITER_VERSUCH = 120   # Sekunden
+
+
+def hole_mit_wiederholung(quelle) -> dict:
+    """Klappt eine Quelle nicht, nach einer Pause genau einmal wiederholen (kurze Störung der Website)."""
+    ergebnis = hole_quelle(quelle)
+    if not ergebnis["ok"] and "Zeitüberschreitung" not in ergebnis["meldung"]:
+        print(f"{quelle['name']} fehlgeschlagen ({ergebnis['meldung']}) – zweiter Versuch …", flush=True)
+        time.sleep(PAUSE_ZWEITER_VERSUCH)
+        ergebnis = hole_quelle(quelle)
+    return ergebnis
+
+
 def main() -> int:
     nur = sys.argv[1:] or None  # z.B. "python3 refresh.py WWS RBW"
     status = {"lauf": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -254,7 +305,7 @@ def main() -> int:
     for quelle in SOURCES:
         if nur and quelle["name"] not in nur:
             continue
-        ergebnis = hole_quelle(quelle)
+        ergebnis = hole_mit_wiederholung(quelle)
         status["quellen"][quelle["name"]] = ergebnis
         if not ergebnis["ok"]:
             kaputt.append(quelle["name"])

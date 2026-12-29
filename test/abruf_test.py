@@ -160,5 +160,55 @@ pruef("Nach 120 Tagen nicht mehr behalten (Werte zu alt)", refresh.behalte_versc
 neu4 = [{"name": "A", "kategorie": "Holstein Genomisch", "stand": "2026-12-20"}, {"name": "NX9", "kategorie": "NxGen", "stand": "2026-12-20"}]
 pruef("Kategorie wieder da: nur neue Daten", refresh.behalte_verschwundene(neu4, copy.deepcopy(neu), heute="2026-12-20") == 0 and len(neu4) == 2)
 
+# --- Zuverlässigkeit: Wiederholen, Lücken, umgebaute Seiten --------------------
+import io, tempfile, urllib.error
+import netz
+class Antwort(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+def netz_spielt(*folge):
+    """urlopen nachgebaut: Fehler werden geworfen, Texte geliefert. Gibt (Ergebnis oder Fehler, Zahl der Versuche) zurück."""
+    folge, n, echt, stumm = list(folge), [0], netz.urllib.request.urlopen, sys.stderr
+    def urlopen(req, timeout):
+        n[0] += 1; x = folge.pop(0)
+        if isinstance(x, Exception): raise x
+        return Antwort(x.encode())
+    netz.urllib.request.urlopen, sys.stderr = urlopen, io.StringIO()
+    try: return netz.hole("http://test", pause=0), n[0]
+    except Exception as e: return e, n[0]
+    finally: netz.urllib.request.urlopen, sys.stderr = echt, stumm
+pruef("Netz: kurzer Aussetzer → nochmal versucht", netz_spielt(TimeoutError(), OSError(), "Seite") == ("Seite", 3))
+pruef("Netz: dreimal gescheitert → Fehler, nicht still leer", isinstance(netz_spielt(OSError(), OSError(), OSError())[0], OSError))
+e404 = lambda: urllib.error.HTTPError("http://test", 404, "weg", {}, None)
+pruef("Netz: gelöschte Seite wird nicht sinnlos wiederholt", netz_spielt(e404(), "x")[1] == 1)
+
+vor = [{"id": str(i), "tpi": 3000 + i, "zws_datum": "2026-12-01", "scs": 2.8, "dpr": 1.0, "strichlaenge_us": .1} for i in range(10)]
+jetzt = copy.deepcopy(vor); del jetzt[3]["scs"]; del jetzt[4]["dpr"]; jetzt[4]["tpi"] = 3100; jetzt[5]["zws_datum"] = "2027-04-01"; jetzt[5]["scs"] = None
+pruef("Lücke: Wert vom letzten Abruf gilt weiter, aber nur bei gleicher Zuchtwertschätzung",
+      refresh.ergaenze_luecken(jetzt, vor) == 1 and jetzt[3]["scs"] == 2.8 and "dpr" not in jetzt[4] and jetzt[5]["scs"] is None, jetzt[3:6])
+pruef("Lücke: unbekannter Bulle bekommt nichts Fremdes", refresh.ergaenze_luecken([{"id": "neu", "tpi": 3003}], vor) == 0)
+pruef("Umbau: fehlt ein Merkmal plötzlich vielen Bullen → abgelehnt", [x[:3] for x in refresh.werteverlust([{k: v for k, v in b.items() if k != "scs"} for b in vor], vor)] == ["scs"])
+pruef("Umbau: einzelne Lücken, neue Quelle oder reine Listen-Bullen sind kein Alarm",
+      not refresh.werteverlust(jetzt, vor) and not refresh.werteverlust(vor, []) and not refresh.werteverlust(vor + [{"nur_liste": True}] * 30, vor))
+
+def spiele(*ergebnisse):
+    folge, echt = list(ergebnisse), (refresh.hole_quelle, refresh.PAUSE_ZWEITER_VERSUCH, sys.stdout)
+    refresh.hole_quelle, refresh.PAUSE_ZWEITER_VERSUCH, sys.stdout = (lambda q: folge.pop(0)), 0, io.StringIO()
+    try: return refresh.hole_mit_wiederholung({"name": "Test"}), len(folge)
+    finally: refresh.hole_quelle, refresh.PAUSE_ZWEITER_VERSUCH, sys.stdout = echt
+gut_, rot_ = {"ok": True, "meldung": ""}, {"ok": False, "meldung": "Scraper-Fehler"}
+pruef("Quelle gestört: genau ein zweiter Versuch, dann zählt das Ergebnis", spiele(rot_, gut_, gut_) == (gut_, 1) and spiele(rot_, rot_, gut_) == (rot_, 1) and spiele(gut_, rot_) == (gut_, 1))
+
+echt_nummern = scrape_aitotal.NUMMERN
+with tempfile.TemporaryDirectory() as d:
+    sys.path.insert(0, str(R / "werkzeuge")); import aitotal_nummern
+    scrape_aitotal.NUMMERN = Path(d) / "n.json"; scrape_aitotal.merke_nummern({"12": "alt"})
+    (Path(d) / "s.html").write_text('<a href="https://www.ai-total.com/en/bulls/holstein/neu-red-77.html?id=9&amp;type=x">Neu</a>')
+    sys.argv, stumm = ["x", d + "/s.html"], sys.stdout; sys.stdout = io.StringIO(); aitotal_nummern.main(); sys.stdout = stumm
+    pruef("AI Total: kopierte Liste ergänzt die bekannten Bullen, keiner geht verloren", json.loads(scrape_aitotal.NUMMERN.read_text()) == {"9": "neu-red", "12": "alt"})
+scrape_aitotal.NUMMERN = echt_nummern
+bekannt = json.loads(echt_nummern.read_text(encoding="utf-8"))
+pruef("AI Total: alle Bullen mit Datenblatt sind gemerkt", len(bekannt) >= 40 and all(x["spe_intnr"] in bekannt for x in json.loads((R / "docs" / "data" / "aitotal_bulls.json").read_text(encoding="utf-8")) if not x.get("nur_liste")))
+
 print(f"Abruf: {ok} bestanden, {fehler} fehlgeschlagen")
 sys.exit(1 if fehler else 0)

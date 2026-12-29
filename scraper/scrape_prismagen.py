@@ -18,8 +18,9 @@ import json
 import re
 import sys
 import time
-import urllib.request
 from datetime import date
+
+from netz import hole
 
 BASE = "https://stggermany.de/bullen/holstein/"
 URL_DE = BASE + "?zuchtwerte=de"
@@ -57,9 +58,7 @@ TEXT_FIELDS = {"name", "hb_nr", "vater", "mv", "aaa", "bkn", "preis_eur", "preis
 
 
 def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    return hole(url)
 
 
 def parse_table(html: str, colmap: dict, scale: str) -> list[dict]:
@@ -157,15 +156,12 @@ def lies_detail(html: str, ansicht: str) -> dict:
     return out
 
 
-def fetch_detail_traits(detail_url: str, ansicht: str, versuche: int = 3) -> dict:
-    for versuch in range(1, versuche + 1):
-        try:
-            return lies_detail(fetch(detail_url), ansicht)
-        except Exception as e:
-            if versuch == versuche:
-                print(f"# Detailseite nicht lesbar: {detail_url} ({e})", file=sys.stderr)
-                return {}
-            time.sleep(2 * versuch)
+def fetch_detail_traits(detail_url: str, ansicht: str) -> dict:
+    try:
+        return lies_detail(fetch(detail_url), ansicht)
+    except Exception as e:
+        print(f"# Detailseite nicht lesbar: {detail_url} ({e})", file=sys.stderr)
+        return {}
 
 
 def ergaenze(bull: dict, de: dict, us: dict, nur_us: bool) -> None:

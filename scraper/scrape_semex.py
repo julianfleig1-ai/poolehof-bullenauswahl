@@ -25,8 +25,9 @@ import json
 import re
 import sys
 import time
-import urllib.request
 from datetime import date
+
+from netz import hole
 
 try:
     from bs4 import BeautifulSoup
@@ -60,9 +61,7 @@ NUMERIC_FIELDS = {
 
 
 def fetch_url(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    return hole(url)
 
 
 def fetch(breed: str) -> str:

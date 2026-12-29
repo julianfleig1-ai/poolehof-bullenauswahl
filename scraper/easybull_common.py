@@ -16,6 +16,8 @@ from datetime import date
 
 from playwright.sync_api import sync_playwright
 
+from netz import hole
+
 # spe_* Rohfeld -> unser normalisierter Feldname. Gilt für alle EasyBull-Stationen.
 # "ho"-Präfix = deutsche Zuchtwertschätzung (RZ-Skala).
 FIELD_MAP = {
@@ -121,10 +123,7 @@ def normalize(raw: dict, firma: str, quelle_url: str, kategorie: str, farbe: str
 
 
 def _fetch(url: str) -> str:
-    import urllib.request
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    return hole(url)
 
 
 def fetch_exterieur(detail_url: str) -> dict:

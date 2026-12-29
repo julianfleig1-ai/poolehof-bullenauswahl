@@ -115,6 +115,12 @@ zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
   hier kommen stattdessen vom internationalen semex.com Sire-Directory –
   im Zweifel bei Semex Deutschland nachfragen, ob genau diese Bullen auch
   dort bestellbar sind.
+- **Zuverlässigkeit (alle Anbieter):** Jede Seite wird bis zu dreimal versucht (`scraper/netz.py`), eine gestörte
+  Quelle einmal komplett wiederholt. Fehlt einem Bullen danach ein Wert, gilt der vom letzten Abruf weiter, solange
+  sich TPI/RZG nicht geändert haben. Fehlt vielen Bullen ein Merkmal, bleiben die alten Daten stehen. Ordnet man
+  Felder absichtlich neu zu, `data/` und `docs/data/` dieser Quelle vorher von Hand anpassen.
+- **AI Total, bekannte Bullen:** `data/aitotal_nummern.json`. Neue aus den Neuigkeiten kommen von selbst dazu, die ganze
+  Liste über `werkzeuge/aitotal_nummern.py` (Julian öffnet sie im Browser, Cmd+A, Cmd+C).
 - **AI Total:** Die komplette Liste ist gegen automatischen Abruf geschützt
   (AltCha) und wird nicht angefasst. Alle Werte gibt es nur bei den offen
   verlinkten Datenblättern. Die übrigen Bullen kommen aus

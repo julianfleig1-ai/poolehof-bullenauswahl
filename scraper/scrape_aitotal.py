@@ -9,7 +9,8 @@ denen AI Total seine Bullen verlinkt. Daraus entsteht eine AUSWAHL, nicht das
 ganze Angebot:
 
   1. Startseiten + Neuigkeiten (.com und .nl) nach verlinkten Holstein-Bullen durchsuchen
-  2. dazu alle Bullen vom letzten Abruf (rutscht eine Meldung raus, bleibt der Bulle)
+  2. dazu alle schon bekannten Bullen (data/aitotal_nummern.json; neue kommen von selbst dazu, die ganze
+     Liste einmalig mit werkzeuge/aitotal_nummern.py, wenn Julian sie im Browser geöffnet und kopiert hat)
   3. von jedem das Datenblatt lesen – nur Bullen mit der neuesten Zuchtwertschätzung zählen
   4. übrige Bullen aus aitotal_liste.json ergänzen (von Hand im Browser geöffnete
      Liste). Sie haben nur TPI, NM$, PTAT und Leistung. Gibt es neuere Datenblätter als die Liste,
@@ -29,7 +30,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from easybull_common import _fetch
+from netz import hole as _fetch   # nicht aus easybull_common: das bräuchte Playwright, auch im Test
 
 FIRMA = "AI Total"
 QUELLE_URL = "https://www.ai-total.com/en/bulls/holstein-77.html"
@@ -37,7 +38,7 @@ START = [
     ("https://www.ai-total.com/", ["", "en/news-6.html"], r"en/news/"),
     ("https://www.ai-total.nl/", ["", "nl/nieuws-352.html"], r"nl/nieuws/"),
 ]
-ALT = Path(__file__).resolve().parent.parent / "data" / "aitotal_bulls.json"
+NUMMERN = Path(__file__).resolve().parent.parent / "data" / "aitotal_nummern.json"   # {Nummer: Kurzname}
 
 LISTE = Path(__file__).resolve().parent / "aitotal_liste.json"
 LISTEN_FELDER = ("tpi", "nm_usd", "ptat", "milch_lbs", "fett_pct", "eiweiss_pct", "fett_lbs", "eiweiss_lbs")
@@ -132,12 +133,9 @@ def fehlende_felder(bullen: list[dict]) -> list[str]:
 def sammle_nummern() -> dict[str, str]:
     nummern: dict[str, str] = {}
     try:
-        for b in json.loads(ALT.read_text(encoding="utf-8")):
-            if b.get("nur_liste"):
-                continue
-            nummern[b["spe_intnr"]] = b["kurzname"]
-    except (OSError, ValueError, KeyError):
-        pass
+        nummern.update(json.loads(NUMMERN.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as e:
+        print(f"# Warnung: Nummern nicht lesbar: {e}", file=sys.stderr)
     for basis, seiten, meldung in START:
         weitere: list[str] = []
         for pfad in seiten:
@@ -155,6 +153,11 @@ def sammle_nummern() -> dict[str, str]:
                 print(f"# Warnung: {basis}{pfad}: {e}", file=sys.stderr)
             time.sleep(0.5)
     return nummern
+
+
+def merke_nummern(nummern: dict[str, str]) -> None:
+    """Einmal gefundene Bullen bleiben bekannt, auch wenn ihre Seite einmal nicht lesbar ist."""
+    NUMMERN.write_text(json.dumps(dict(sorted(nummern.items(), key=lambda x: int(x[0]))), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def _naab(b: dict) -> str:
@@ -193,6 +196,7 @@ def aus_liste(aktuell: list[dict], liste: dict) -> list[dict]:
 def main():
     heute = date.today().isoformat()
     nummern = sammle_nummern()
+    merke_nummern(nummern)
     bullen, ohne = [], []
     for nr, kurz in sorted(nummern.items()):
         url = datenblatt_url(nr, kurz)
