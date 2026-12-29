@@ -1,0 +1,57 @@
+name: Alte Version zurückholen
+
+# Notfall-Knopf: stellt eine frühere, schon geprüfte Version der App wieder online (dauert etwa 1 Minute).
+# GitHub → Actions → „Alte Version zurückholen“ → Run workflow. Feld leer lassen = die vorletzte veröffentlichte Version.
+# Betrifft nur die App und die Bullenlisten, NICHT Feldbuch, Rechnungen oder andere Hofdaten.
+# Gilt bis zur nächsten Änderung oder zum nächsten Bullendaten-Abruf am Montag – bis dahin den Fehler beheben.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Leer = vorletzte Version. Oder z. B. sicher-2026-12-28"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:   # bricht eine laufende Veröffentlichung ab, damit sie die alte Version nicht gleich wieder überschreibt
+  group: pruefen-und-veroeffentlichen
+  cancel-in-progress: true
+
+jobs:
+  zurueck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version bestimmen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WUNSCH: ${{ inputs.version }}
+        run: |
+          if [ -z "$WUNSCH" ]; then
+            WUNSCH=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pruefen.yml/runs?status=success&branch=main&per_page=30" -q '[.workflow_runs[].head_sha] | reduce .[] as $x ([]; if index($x) then . else . + [$x] end) | .[1]')
+          fi
+          [ -n "$WUNSCH" ] && [ "$WUNSCH" != null ] || { echo "::error::Keine frühere Version gefunden"; exit 1; }
+          echo "Hole zurück: $WUNSCH"
+          echo "ref=$WUNSCH" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.v.outputs.ref }}
+          path: alt
+      - name: Stand für das Auto-Update eintragen
+        run: python3 werkzeuge/stand_schreiben.py alt/docs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: alt/docs
+      - id: seite
+        uses: actions/deploy-pages@v4
