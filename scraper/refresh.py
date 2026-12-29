@@ -69,6 +69,7 @@ PLAUSIBEL = {
     "dpr": (-6, 6), "ptat": (-4, 5), "pl": (-8, 12), "sce": (0.3, 8), "mbk": (4, 12),
     "milch_kg": (-2000, 3500), "rzg": (60, 170), "rzm": (60, 170), "rzs": (60, 170), "rzr": (60, 170),
     "rze": (60, 170), "rzn": (60, 170), "rzd": (60, 170), "rzkd": (60, 170),
+    "kvd": (60, 170), "milking_speed": (60, 170), "mbk_st": (3, 14), "fi": (-6, 6),
 }
 MAX_UNPLAUSIBEL = 0.05
 
@@ -123,12 +124,18 @@ def pruefe(bulls, quelle) -> tuple[bool, str]:
     return True, f"{len(bulls)} Bullen, {anteil:.0%} mit Gesamtzuchtwert"
 
 
+def zaehle(bulls) -> int:
+    """Bullen, die wirklich abgerufen wurden. Die von Hand gelieferte AI-Total-Liste zählt nicht:
+    Wenn sie mit neuen Zuchtwerten wegfällt, ist das kein Einbruch."""
+    return sum(1 for b in bulls if not b.get("nur_liste"))
+
+
 def alte_anzahl(dateiname: str) -> int:
     pfad = DATA_DIR / dateiname
     if not pfad.exists():
         return 0
     try:
-        return len(json.loads(pfad.read_text(encoding="utf-8")))
+        return zaehle(json.loads(pfad.read_text(encoding="utf-8")))
     except Exception:
         return 0
 
@@ -154,7 +161,7 @@ def behalte_verschwundene(neu: list, alt: list, heute: str | None = None) -> int
     behalten = 0
     for b in alt:
         k = kat(b)
-        if not k or k in neue_kat or (b.get("name") or "").upper() in namen:
+        if not k or b.get("nur_liste") or k in neue_kat or (b.get("name") or "").upper() in namen:
             continue
         try:
             alter = (heute - dt.date.fromisoformat((b.get("stand") or "")[:10])).days
@@ -207,7 +214,7 @@ def hole_quelle(quelle) -> dict:
 
     # Starker Einbruch gegenüber dem letzten Stand = verdächtig
     vorher = alte_anzahl(quelle["file"])
-    if vorher and len(bulls) < vorher * 0.5:
+    if vorher and zaehle(bulls) < vorher * 0.5:
         return {"ok": False, "anzahl": len(bulls),
                 "meldung": f"Einbruch von {vorher} auf {len(bulls)} Bullen - alte Daten bleiben stehen"}
 

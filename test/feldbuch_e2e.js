@@ -550,10 +550,16 @@
     pruef("Bullensuche: Stand mit deutschem Datum (oben + Datenquellen)", deDatum.test(document.getElementById("refreshLine").textContent) && !isoDatum.test(document.getElementById("refreshLine").textContent) &&
       deDatum.test(document.getElementById("srcGrid").innerText) && !isoDatum.test(document.getElementById("srcGrid").innerText), document.getElementById("refreshLine").textContent);
     pruef("Bullensuche: jeder Katalog ist geladen und hat Knopf + Quellen-Karte (auch AI Total)", Object.keys(DATA_FILES).every(f => state.bulls.some(x => x.firma === f) && [...document.querySelectorAll("#firmaFilter .firma-btn")].some(k => k.dataset.firma === f)) &&
-      document.querySelectorAll("#srcGrid .src-card").length === Object.keys(DATA_FILES).length && document.getElementById("tabBtnBullen").innerText.includes(Object.keys(DATA_FILES).length + " Katalogen") && /Auswahl/.test(document.getElementById("srcGrid").innerText));
+      document.querySelectorAll("#srcGrid .src-card").length === Object.keys(DATA_FILES).length && document.getElementById("tabBtnBullen").innerText.includes(Object.keys(DATA_FILES).length + " Katalogen") && /mit allen Werten, \d+ nur mit Leistungswerten/.test(document.getElementById("srcGrid").innerText));
     { const at = state.bulls.find(x => x.firma === "AI Total" && x.dpr != null); openBullDialog(at);
       const dlg = document.querySelector("dialog[open]"); pruef("AI-Total-Bulle: Detailfenster mit Datenblatt-Link", !!dlg && dlg.innerText.includes(at.name) && !!dlg.querySelector('a[href^="https://www.ai-total.com/en/bulls/holstein/"]')); dlg && dlg.close();
       pruef("AI-Total-Bulle lässt sich mit US-Werten in den Tank übernehmen", tankKomplett(bullAusKatalog(at)) && bullAusKatalog(at).werte.dpr === at.dpr); }
+    { const nl = state.bulls.find(x => x.nur_liste), e = bewerte(nl); openBullDialog(nl);
+      const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close();
+      pruef("AI Total nur aus der Liste: 5 Kriterien ohne Daten + Hinweis, kein falscher Datenblatt-Link", e.unbekannt === 5 && /Nur Leistungswerte aus der AI-Total-Liste/.test(t) && !/Datenblatt des Bullen/.test(t), JSON.stringify(e));
+      pruef("AI Total nur aus der Liste: Tank fragt nach den fehlenden Werten", !tankKomplett(bullAusKatalog(nl))); }
+    { const p = state.bulls.filter(x => x.firma === "Prismagen"), f = DEFAULT_CRITERIA.find(c => c.id === "fruchtbarkeit");
+      pruef("Prismagen: Fruchtbarkeit kommt vom RZR, nie vom Fruchtbarkeitsindex (FI)", p.length > 50 && p.every(x => x.dpr == null) && p.every(x => { const e = evalCriterion(x, f); return e.na || e.field === "rzr"; }) && p.filter(x => x.rzr != null).length > 0.8 * p.length); }
     openBullDialog(state.bulls[0]);
     pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();

@@ -1,7 +1,7 @@
 # Poolehof Bullenauswahl
 
 Filtert Bullenkataloge von **WWS, RBW, Prismagen (STG Germany), Semex,
-CRI Genetics und AI Total (Auswahl)** nach Julians Zuchtkriterien – deutsche (RZ-Skala) und
+CRI Genetics und AI Total** nach Julians Zuchtkriterien – deutsche (RZ-Skala) und
 amerikanische (TPI-Skala) Werte nebeneinander. Läuft komplett unabhängig,
 ohne Claude: eine kostenlose GitHub Action holt die Daten monatlich neu,
 die Web-Seite liegt kostenlos auf GitHub Pages.
@@ -115,8 +115,13 @@ zwischen etwa -5 und +5) und landet im passenden Feld `…_de` bzw. `…_us`.
   hier kommen stattdessen vom internationalen semex.com Sire-Directory –
   im Zweifel bei Semex Deutschland nachfragen, ob genau diese Bullen auch
   dort bestellbar sind.
-- **AI Total:** nur eine Auswahl. Die komplette Liste ist gegen automatischen
-  Abruf geschützt (AltCha) und wird nicht angefasst; gelesen werden nur die
-  offen verlinkten Datenblätter.
+- **AI Total:** Die komplette Liste ist gegen automatischen Abruf geschützt
+  (AltCha) und wird nicht angefasst. Alle Werte gibt es nur bei den offen
+  verlinkten Datenblättern. Die übrigen Bullen kommen aus
+  `scraper/aitotal_liste.json` (von Hand übernommen, nur TPI, NM$, PTAT und
+  Leistung) und fallen weg, sobald neuere Zuchtwerte da sind.
+- **Prismagen:** Der Katalog nennt keine DPR, nur den Fruchtbarkeitsindex
+  (FI, Feld `fi`). Für die Fruchtbarkeit zählt der RZR der deutschen Seite.
+  „Mbk“ in der Liste ist lbs/min (Feld `mbk_st`), nicht die MBK von WWS/Semex.
 - Bei Semex haben 4 von 54 Bullen (ganz junge genomische) noch kein
   Linearprofil auf der Detailseite – dort steht in der Spalte „–“.

@@ -36,7 +36,7 @@ DE_MAP = {
     "RZG": "rzg", "RZ€": "rzeuro", "Milch kg": "milch_kg",
     "Fett%": "fett_pct", "Fett": "fett_kg", "Eiw%": "eiweiss_pct", "Eiw": "eiweiss_kg",
     "RZM": "rzm", "RZE": "rze", "Fun": "fundament", "Eut": "euter",
-    "RZS": "rzs", "RZN": "rzn", "RZR": "rzr", "KVd": "rzkd", "RZD": "rzd",
+    "RZS": "rzs", "RZN": "rzn", "RZR": "rzr", "KVd": "kvd", "RZD": "rzd",
     "EFit": "rzeuterfit", "RZGesund": "rzgesund", "aAa": "aaa", "B-Kn": "bkn",
     "€*": "preis_eur", "€* ♀": "preis_eur_gesext",
 }
@@ -46,7 +46,10 @@ US_MAP = {
     "TPI": "tpi", "NM$": "nm_usd", "ECO$": "eco_usd", "Milch": "milch_lbs",
     "Fett%": "fett_pct", "Fett": "fett_lbs", "Eiw%": "eiweiss_pct", "Eiw.": "eiweiss_lbs",
     "CFP": "cfp", "PTAT": "ptat", "Fun": "fundament_us", "Eut": "euter_us",
-    "SCS": "scs", "PL": "pl", "LIV": "liv", "CCR": "ccr", "SCE": "sce", "Mbk": "mbk",
+    "SCS": "scs", "PL": "pl", "LIV": "liv", "CCR": "ccr", "SCE": "sce",
+    # Melkgeschwindigkeit von STgenetics (lbs/min, 4,9–10,9) – NICHT die MBK von WWS/Semex
+    # (6,3–7,8). Eigener Name, damit die Schwelle 7,2 nie darauf angewendet wird.
+    "Mbk": "mbk_st",
     "RCI": "rci", "aAa": "aaa", "B-Kn": "bkn",
     "€*": "preis_eur", "€* ♀": "preis_eur_gesext",
 }
@@ -102,36 +105,30 @@ def parse_table(html: str, colmap: dict, scale: str) -> list[dict]:
     return out
 
 
-# Labels auf der Detailseite bleiben IMMER deutsch (auch bei ?zuchtwerte=us),
-# die WERTE wechseln aber die Skala. Ausserdem ist es nicht einheitlich:
-# "Strichlänge" ist auf der US-Seite ein Linearwert (0,4), "Melkbarkeit" dagegen
-# auch dort ein Index um 100 (Milking Speed 106). Deshalb entscheidet der BETRAG
-# ueber das Zielfeld, nicht die aufgerufene Seitenvariante.
+# Labels auf der Detailseite sind auch bei ?zuchtwerte=us deutsch, die WERTE wechseln aber
+# die Skala: "Strichlänge" steht dort als Linearwert (0,4) statt als Zahl um 100. Deshalb
+# entscheidet bei diesen Merkmalen der BETRAG über das Zielfeld.
 DETAIL_LABELS = {
-    "Strichlänge": "strichlaenge", "Stärke": "staerke",
+    "Strichlänge": "strichlaenge", "Stärke": "staerke", "Zellzahl": "zellzahl",
     "Melkbarkeit": "melkbarkeit", "Fruchtbarkeit": "fruchtbarkeit",
-    "Töchterfruchtbarkeit": "fruchtbarkeit",
-    # So heisst die Töchterfruchtbarkeit auf der US-Seite (= DPR). Ohne diese
-    # Zeile fehlt das Kriterium bei allen Bullen ohne deutsche Zuchtwertschätzung.
-    "Fruchtbarkeitsindex": "fruchtbarkeit",
-    "Zellzahl": "zellzahl",
+    "Fruchtbarkeitsindex": "fi",
 }
 SKALEN_FELD = {
     ("strichlaenge", "de"): "strichlaenge_de", ("strichlaenge", "us"): "strichlaenge_us",
     ("staerke", "de"): "staerke_de",           ("staerke", "us"): "staerke_us",
-    ("melkbarkeit", "de"): "rzd",              ("melkbarkeit", "us"): "mbk",
-    ("fruchtbarkeit", "de"): "rzr",            ("fruchtbarkeit", "us"): "dpr",
     ("zellzahl", "de"): "rzs",                 ("zellzahl", "us"): "scs",
 }
 
 
-def fetch_detail_traits(detail_url: str) -> dict:
-    """Liest Merkmale aus der Bull-Detailseite:
-    <tr><th>Label</th><td>Code</td><td><span class="w-post-elm-value">Wert</span></td></tr>"""
-    try:
-        html = fetch(detail_url)
-    except Exception:
-        return {}
+def lies_detail(html: str, ansicht: str) -> dict:
+    """Merkmale einer Bull-Detailseite, ansicht = "de" oder "us":
+    <tr><th>Label</th><td>Code</td><td><span class="w-post-elm-value">Wert</span></td></tr>
+
+    Fruchtbarkeit: Die DPR nennt STG nirgends (auch nicht im PDF-Katalog). Auf der US-Seite
+    steht nur der "Fruchtbarkeitsindex" (Fertility Index, FI) – ein anderer Wert, der bis
+    Dez. 2026 fälschlich als DPR gespeichert wurde. Echte Töchterfruchtbarkeit ist der RZR
+    der deutschen Seite.
+    Melkbarkeit: deutsche Seite = RZD, US-Seite = kanadische "Milking Speed" (auch um 100)."""
     soup = BeautifulSoup(html, "html.parser")
     out = {}
     for th in soup.find_all("th"):
@@ -146,29 +143,62 @@ def fetch_detail_traits(detail_url: str) -> dict:
             wert = float(span.get_text(strip=True).replace(",", "."))
         except ValueError:
             continue
-        feld = SKALEN_FELD.get((basis, "de" if abs(wert) >= 20 else "us"))
+        if basis == "fi":
+            feld = "fi"
+        elif basis in ("melkbarkeit", "fruchtbarkeit"):
+            if wert < 20:      # 0 = nicht veröffentlicht
+                continue
+            feld = {("melkbarkeit", "de"): "rzd", ("melkbarkeit", "us"): "milking_speed",
+                    ("fruchtbarkeit", "de"): "rzr"}.get((basis, ansicht))
+        else:
+            feld = SKALEN_FELD[(basis, "de" if abs(wert) >= 20 else "us")]
         if feld:
             out[feld] = wert
     return out
 
 
+def fetch_detail_traits(detail_url: str, ansicht: str, versuche: int = 3) -> dict:
+    for versuch in range(1, versuche + 1):
+        try:
+            return lies_detail(fetch(detail_url), ansicht)
+        except Exception as e:
+            if versuch == versuche:
+                print(f"# Detailseite nicht lesbar: {detail_url} ({e})", file=sys.stderr)
+                return {}
+            time.sleep(2 * versuch)
+
+
+def ergaenze(bull: dict, de: dict, us: dict, nur_us: bool) -> None:
+    """Detailwerte eintragen, ohne vorhandene zu überschreiben. Steht ein Bulle nur in der
+    US-Liste, kommen von der deutschen Seite nur RZR und RZD dazu (dafür gibt es bei STG
+    keinen US-Wert). Alles andere bleibt auf der US-Skala, sonst würde TPI mit RZ gemischt."""
+    if nur_us:
+        de = {k: v for k, v in de.items() if k in ("rzr", "rzd")}
+    us = dict(us)
+    speed = us.pop("milking_speed", None)
+    for quelle in (de, us):
+        for feld, wert in quelle.items():
+            if bull.get(feld) is None:
+                bull[feld] = wert
+    if speed is not None:
+        bull["milking_speed"] = speed
+        if not bull.get("rzd"):          # kein deutscher RZD → Milking Speed (wie bei CRI und AI Total)
+            bull["rzd"] = speed
+
+
 def enrich_with_details(bulls: list[dict], delay: float = 0.3) -> None:
-    """Immer erst die deutsche, dann die amerikanische Detailseite - und dabei
-    nie einen schon vorhandenen Wert überschreiben. Das ist wichtig, weil
-    "Melkbarkeit" auf beiden Seiten so heisst und in beiden Fällen um 100 liegt
-    (RZD bzw. US-Milking-Speed): ohne diese Regel würde der US-Index den
-    deutschen RZD überschreiben."""
     for b in bulls:
-        for scale in ("de", "us"):
-            url = b.pop(f"detail_url_{scale}", None)
-            if not url:
-                continue
-            b.setdefault("detail_url", url)  # zum Verlinken auf der Bull-Übersicht
-            for feld, wert in fetch_detail_traits(url).items():
-                if b.get(feld) is None:
-                    b[feld] = wert
-            if delay:
-                time.sleep(delay)
+        url_de, url_us = b.pop("detail_url_de", None), b.pop("detail_url_us", None)
+        if not (url_de or url_us):
+            continue
+        b["detail_url"] = url_de or url_us    # zum Verlinken auf der Bull-Übersicht
+        nur_us = not url_de
+        basis = (url_de or url_us).split("?")[0]
+        de = fetch_detail_traits(basis + "?zuchtwerte=de", "de")
+        time.sleep(delay)
+        us = fetch_detail_traits(url_us, "us") if url_us else {}
+        ergaenze(b, de, us, nur_us)
+        time.sleep(delay)
 
 
 def main():

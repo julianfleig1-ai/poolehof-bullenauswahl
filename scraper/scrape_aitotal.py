@@ -11,6 +11,9 @@ ganze Angebot:
   1. Startseiten + Neuigkeiten (.com und .nl) nach verlinkten Holstein-Bullen durchsuchen
   2. dazu alle Bullen vom letzten Abruf (rutscht eine Meldung raus, bleibt der Bulle)
   3. von jedem das Datenblatt lesen – nur Bullen mit der neuesten Zuchtwertschätzung zählen
+  4. übrige Bullen aus aitotal_liste.json ergänzen (von Hand im Browser geöffnete
+     Liste). Sie haben nur TPI, NM$, PTAT und Leistung. Gibt es neuere Datenblätter als die Liste,
+     wird sie nicht mehr verwendet – sonst stünden alte neben neuen Zuchtwerten.
 
 Aufruf:
     python3 scrape_aitotal.py > ../data/aitotal_bulls.json
@@ -35,6 +38,9 @@ START = [
     ("https://www.ai-total.nl/", ["", "nl/nieuws-352.html"], r"nl/nieuws/"),
 ]
 ALT = Path(__file__).resolve().parent.parent / "data" / "aitotal_bulls.json"
+
+LISTE = Path(__file__).resolve().parent / "aitotal_liste.json"
+LISTEN_FELDER = ("tpi", "nm_usd", "ptat", "milch_lbs", "fett_pct", "eiweiss_pct", "fett_lbs", "eiweiss_lbs")
 
 # Kürzel auf dem Datenblatt -> unser Feld (Kürzel stehen dort fett)
 FELDER = {"PTAM": "milch_lbs", "SCE": "sce", "UDC": "udc", "FLC": "flc",
@@ -127,6 +133,8 @@ def sammle_nummern() -> dict[str, str]:
     nummern: dict[str, str] = {}
     try:
         for b in json.loads(ALT.read_text(encoding="utf-8")):
+            if b.get("nur_liste"):
+                continue
             nummern[b["spe_intnr"]] = b["kurzname"]
     except (OSError, ValueError, KeyError):
         pass
@@ -149,6 +157,32 @@ def sammle_nummern() -> dict[str, str]:
     return nummern
 
 
+def _naab(b: dict) -> str:
+    return re.sub(r"\s", "", b.get("naab") or "").upper()
+
+
+def aus_liste(aktuell: list[dict], liste: dict) -> list[dict]:
+    """Bullen der Liste, die kein Datenblatt haben. Leer, wenn die Datenblätter schon neuer sind."""
+    if not aktuell or max(b["zws_datum"] for b in aktuell) != liste.get("zws_datum"):
+        return []
+    vorhanden = {_naab(b) for b in aktuell} | {b["name"].lower() for b in aktuell}
+    t = "{2}.{1}.{0}".format(*liste["stand"].split("-"))
+    neu = []
+    for e in liste["bullen"]:
+        if _naab(e) in vorhanden or e["name"].lower() in vorhanden:
+            continue
+        b = {"name": e["name"], "naab": e["naab"], "zws_datum": liste["zws_datum"]}
+        b.update({k: e[k] for k in LISTEN_FELDER if e.get(k) is not None})
+        hinweis = f"Nur Leistungswerte aus der AI-Total-Liste vom {t}. Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Melkbarkeit bitte im Datenblatt nachsehen"
+        if re.search(r"non.?eu", e["name"], re.I):
+            hinweis = "Laut AI Total nicht für die EU. " + hinweis
+        b.update(farbe="Rotbunt" if re.search(r"\bred\b", e["name"], re.I) else "Schwarzbunt",
+                 firma=FIRMA, rasse="Holstein", kategorie="AI Total (nur Leistungswerte)", hinweis=hinweis,
+                 nur_liste=True, vollstaendig=False, quelle_url=QUELLE_URL, stand=liste["stand"], id=f"aitotal-{_naab(e).lower()}")
+        neu.append(b)
+    return neu
+
+
 def main():
     heute = date.today().isoformat()
     nummern = sammle_nummern()
@@ -164,16 +198,22 @@ def main():
         if not b:
             ohne.append(kurz)
             continue
-        b.update(spe_intnr=nr, kurzname=kurz, firma=FIRMA, rasse="Holstein", kategorie="AI Total (Auswahl)",
+        b.update(spe_intnr=nr, kurzname=kurz, firma=FIRMA, rasse="Holstein", kategorie="AI Total",
                  quelle_url=QUELLE_URL, detail_url=url, stand=heute, id=f"aitotal-{nr}")
         b["vollstaendig"] = all(k in b for k in ("scs", "dpr", "rzd"))
         bullen.append(b)
     aktuell = nur_neueste(bullen)
     if fehlt := fehlende_felder(aktuell):
         sys.exit(f"Datenblatt vermutlich umgebaut, es fehlt: {', '.join(fehlt)}")
-    json.dump(aktuell, sys.stdout, ensure_ascii=False, indent=2)
+    try:
+        ergaenzt = aus_liste(aktuell, json.loads(LISTE.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"# Warnung: Liste nicht lesbar: {e}", file=sys.stderr)
+        ergaenzt = []
+    json.dump(aktuell + ergaenzt, sys.stdout, ensure_ascii=False, indent=2)
     print(f"\n# {len(nummern)} verlinkte Bullen, {len(aktuell)} mit aktuellen US-Zuchtwerten; "
-          f"{len(bullen) - len(aktuell)} veraltet, {len(ohne)} ohne US-Werte: {', '.join(ohne)}", file=sys.stderr)
+          f"{len(bullen) - len(aktuell)} veraltet, {len(ohne)} ohne US-Werte: {', '.join(ohne)}; "
+          f"{len(ergaenzt)} nur aus der Liste", file=sys.stderr)
 
 
 if __name__ == "__main__":

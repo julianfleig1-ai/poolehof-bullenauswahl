@@ -11,6 +11,7 @@ sys.path.insert(0, str(R / "scraper"))
 import refresh
 import scrape_semex
 import scrape_aitotal
+import scrape_prismagen
 
 ok = fehler = 0
 def pruef(name, bedingung, info=""):
@@ -79,6 +80,38 @@ pruef("AI Total: Seite ohne Bulle oder ohne TPI → nichts", scrape_aitotal.pars
 pruef("AI Total: veraltete Zuchtwerte fliegen raus", [x["name"] for x in scrape_aitotal.nur_neueste([scrape_aitotal.parse(blatt_at("Neu")), scrape_aitotal.parse(blatt_at("Alt", stand="8/2026"))])] == ["Neu"])
 pruef("AI Total: fehlt ein Pflichtwert (z. B. PTAT) → Abruf wird abgelehnt", scrape_aitotal.fehlende_felder([b]) == [] and scrape_aitotal.fehlende_felder([{k: v for k, v in b.items() if k != "ptat"}]) == ["ptat"])
 pruef("AI Total: findet nur Holstein-Links", scrape_aitotal.bullen_links('<a href="en/bulls/holstein/test-red-77.html?id=12&amp;type=easybull"><a href="nl/stieren/holstein-nvi/dr.-x-360.html?id=34&x"><a href="en/bulls/jersey/j-84.html?id=56&x">') == {"12": "test-red", "34": "dr.-x"})
+
+# --- AI Total: von Hand übernommene Liste ---------------------------------
+LISTE = {"stand": "2026-12-29", "zws_datum": "2026-12-01", "bullen": [
+    {"name": "Testbulle Red", "naab": "999HO00001", "tpi": 1.0, "milch_lbs": 1.0},
+    {"name": "Listentest Red", "naab": "999HO00002", "tpi": 3300.0, "nm_usd": 900.0, "milch_lbs": 1600.0, "ptat": 1.0},
+    {"name": "Fern - Non EU", "naab": "999HO00003", "tpi": 3200.0, "milch_lbs": -5.0}]}
+nl = scrape_aitotal.aus_liste([b], LISTE)
+pruef("AI-Total-Liste: Bulle mit Datenblatt wird nicht doppelt aufgenommen", [x["naab"] for x in nl] == ["999HO00002", "999HO00003"], nl)
+pruef("AI-Total-Liste: nur Leistungswerte, nichts dazuerfunden", nl[0]["tpi"] == 3300 and nl[0]["nur_liste"] and not any(k in nl[0] for k in ("scs", "dpr", "rzd", "staerke_us", "strichlaenge_us")) and "Nur Leistungswerte" in nl[0]["hinweis"])
+pruef("AI-Total-Liste: Non EU wird erklärt", "nicht für die EU" in nl[1]["hinweis"] and "nicht für die EU" not in nl[0]["hinweis"])
+pruef("AI-Total-Liste: gibt es neuere Zuchtwerte, fällt die alte Liste weg", scrape_aitotal.aus_liste([{**b, "zws_datum": "2027-04-01"}], LISTE) == [])
+pruef("Wegfallende Liste: kein Fehlalarm und nicht als „nicht mehr gelistet“ behalten", refresh.zaehle([b] + nl) == 1 and refresh.behalte_verschwundene([{"name": "Neu", "kategorie": "AI Total"}], nl, "2027-01-05") == 0)
+echte = json.loads((R / "scraper" / "aitotal_liste.json").read_text(encoding="utf-8"))["bullen"]
+def rechenprobe(e):   # Fett- und Eiweißmenge müssen zu Milch und Prozent passen → findet falsch gelesene Ziffern
+    return all(abs(e["milch_lbs"] * f + e[p] * (272 + .01 * e["milch_lbs"]) - e[m]) <= 4 for p, m, f in (("fett_pct", "fett_lbs", .0407), ("eiweiss_pct", "eiweiss_lbs", .0325)))
+pruef("AI-Total-Liste: jede Zeile besteht die Rechenprobe, TPI absteigend, keine doppelt", len(echte) > 150 and all(map(rechenprobe, echte)) and [e["tpi"] for e in echte] == sorted((e["tpi"] for e in echte), reverse=True) and len({e["naab"] for e in echte}) == len(echte), [e["name"] for e in echte if not rechenprobe(e)])
+nachname = {x["naab"].replace(" ", ""): x for x in json.loads((R / "docs" / "data" / "aitotal_bulls.json").read_text(encoding="utf-8")) if not x.get("nur_liste") and x.get("naab")}
+anders = [(e["name"], k) for e in echte if e["naab"] in nachname and nachname[e["naab"]]["zws_datum"] == "2026-12-01" for k in scrape_aitotal.LISTEN_FELDER if k in nachname[e["naab"]] and abs(nachname[e["naab"]][k] - e[k]) > .006]
+pruef("AI-Total-Liste stimmt mit den Datenblättern überein", not anders, anders)
+
+# --- Prismagen: Detailseite (erfundene Werte) ------------------------------
+def pr(**w):
+    return "<table>" + "".join(f'<tr><th>{l}</th><td>X</td><td><span class="w-post-elm-value">{v}</span></td></tr>' for l, v in w.items()) + "</table>"
+us = scrape_prismagen.lies_detail(pr(Zellzahl="2.84", Fruchtbarkeitsindex="1.2", Melkbarkeit="107", Stärke="0.51", Strichlänge="-0.50"), "us")
+de = scrape_prismagen.lies_detail(pr(Zellzahl="104", Fruchtbarkeit="111", Melkbarkeit="112", Stärke="110", Strichlänge="80"), "de")
+pruef("Prismagen: Fruchtbarkeitsindex ist FI, nie DPR", us == {"scs": 2.84, "fi": 1.2, "milking_speed": 107.0, "staerke_us": .51, "strichlaenge_us": -.5}, us)
+pruef("Prismagen: deutsche Seite → RZR, RZD, RZS", de == {"rzs": 104.0, "rzr": 111.0, "rzd": 112.0, "staerke_de": 110.0, "strichlaenge_de": 80.0}, de)
+x = {"tpi": 3089.0, "scs": 2.84}; scrape_prismagen.ergaenze(x, de, us, True)
+pruef("Prismagen: US-Bulle bekommt RZR und RZD dazu, bleibt sonst auf der US-Skala", x["rzr"] == 111 and x["rzd"] == 112 and not any(k in x for k in ("dpr", "rzs", "staerke_de", "strichlaenge_de")) and x["staerke_us"] == .51, x)
+x = {"tpi": 3400.0}; scrape_prismagen.ergaenze(x, scrape_prismagen.lies_detail(pr(Fruchtbarkeit="0", Melkbarkeit="0"), "de"), us, True)
+pruef("Prismagen: ohne deutschen Wert keine Fruchtbarkeit, Melkbarkeit aus der US-Seite", "rzr" not in x and "dpr" not in x and x["rzd"] == 107, x)
+pruef("Prismagen: Mbk (lbs/min) landet nicht im MBK-Kriterium", scrape_prismagen.US_MAP["Mbk"] == "mbk_st")
 
 # --- Plausibilität ------------------------------------------------------
 QUELLE = {"name": "Test", "min_bulls": 20, "min_scored": 0.8}
