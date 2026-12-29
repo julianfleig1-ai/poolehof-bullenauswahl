@@ -70,7 +70,7 @@ PLAUSIBEL = {
     "dpr": (-6, 6), "ptat": (-4, 5), "pl": (-8, 12), "sce": (0.3, 8), "mbk": (4, 12),
     "milch_kg": (-2000, 3500), "rzg": (60, 170), "rzm": (60, 170), "rzs": (60, 170), "rzr": (60, 170),
     "rze": (60, 170), "rzn": (60, 170), "rzd": (60, 170), "rzkd": (60, 170),
-    "kvd": (60, 170), "milking_speed": (60, 170), "mbk_st": (3, 14), "fi": (-6, 6),
+    "kvd": (60, 170), "milking_speed": (60, 170), "mbk_st": (3, 14), "fi": (-6, 6), "ccr": (-9, 9),
 }
 MAX_UNPLAUSIBEL = 0.05
 
@@ -126,7 +126,7 @@ def pruefe(bulls, quelle) -> tuple[bool, str]:
 
 
 # Merkmale, nach denen die App Bullen bewertet
-WERTE = ("milch_kg", "milch_lbs", "rzr", "dpr", "rzs", "scs", "rzd", "mbk",
+WERTE = ("milch_kg", "milch_lbs", "rzr", "dpr", "ccr", "rzs", "scs", "rzd", "mbk", "milking_speed",
          "staerke_de", "staerke_us", "strichlaenge_de", "strichlaenge_us")
 
 

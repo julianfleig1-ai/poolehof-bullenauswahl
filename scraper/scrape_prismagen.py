@@ -125,8 +125,8 @@ def lies_detail(html: str, ansicht: str) -> dict:
 
     Fruchtbarkeit: Die DPR nennt STG nirgends (auch nicht im PDF-Katalog). Auf der US-Seite
     steht nur der "Fruchtbarkeitsindex" (Fertility Index, FI) – ein anderer Wert, der bis
-    Dez. 2026 fälschlich als DPR gespeichert wurde. Echte Töchterfruchtbarkeit ist der RZR
-    der deutschen Seite.
+    Dez. 2026 fälschlich als DPR gespeichert wurde. Die App nimmt bei US-Bullen die CCR aus
+    der US-Liste, bei rein deutschen Bullen den RZR der deutschen Seite.
     Melkbarkeit: deutsche Seite = RZD, US-Seite = kanadische "Milking Speed" (auch um 100)."""
     soup = BeautifulSoup(html, "html.parser")
     out = {}
@@ -187,7 +187,7 @@ def enrich_with_details(bulls: list[dict], delay: float = 0.3) -> None:
         url_de, url_us = b.pop("detail_url_de", None), b.pop("detail_url_us", None)
         if not (url_de or url_us):
             continue
-        b["detail_url"] = url_de or url_us    # zum Verlinken auf der Bull-Übersicht
+        b["detail_url"] = url_us or url_de    # zum Verlinken: das amerikanische Blatt, wenn es eins gibt (danach bewertet die App)
         nur_us = not url_de
         basis = (url_de or url_us).split("?")[0]
         de = fetch_detail_traits(basis + "?zuchtwerte=de", "de")

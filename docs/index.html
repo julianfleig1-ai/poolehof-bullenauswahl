@@ -1485,8 +1485,9 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
     <p><b>Automatik:</b> Ein GitHub-Workflow ruft alle sechs Quellen automatisch jeden Montag neu ab – komplett unabhängig, ohne Claude. Der Button „Jetzt aktualisieren“ oben rechts lädt zuverlässig den aktuell veröffentlichten Stand neu. Jedes Ergebnis wird vor der Übernahme geprüft (genug Bullen? haben sie Zuchtwerte? kein plötzlicher Einbruch?). Fällt eine Quelle aus, bleiben deren alte Daten stehen, hier oben erscheint eine Warnung und der Abruf wird täglich wiederholt. Klappt es 2 Tage hintereinander nicht, schickt GitHub eine E-Mail – ein stiller Ausfall kann also nicht passieren. <a href="https://github.com/julianfleig1-ai/poolehof-bullenauswahl/actions/workflows/refresh.yml" target="_blank" rel="noopener">Neuen Abruf manuell auf GitHub anstoßen ↗</a> (Login nötig, normalerweise nicht erforderlich).</p>
     <p><b>Wichtig zu Semex:</b> Der deutsche Semex-Katalog ist nur als gescanntes Bilder-Flipbook veröffentlicht (keine Tabelle). Die Semex-Bullen hier stammen vom internationalen semex.com Sire-Directory (US-Skala) – ob genau diese auch über Semex Deutschland bestellbar sind, im Zweifel dort nachfragen.</p>
     <p><b>Wichtig zu AI Total:</b> Die Liste ist auf der Website gegen automatischen Abruf geschützt, sie wurde deshalb von Hand übernommen (Stand 29.12.2026). Alle Werte gibt es nur bei Bullen, die AI Total auf seinen Seiten selbst verlinkt. Bei den übrigen („nur Leistungswerte“) fehlen Zellzahl, Fruchtbarkeit, Stärke, Strichlänge und Melkbarkeit – die stehen im Datenblatt auf ai-total.com. Mit der nächsten Zuchtwertschätzung fallen diese Bullen wieder weg, bis eine neue Liste da ist. „Non EU“ heißt: nicht für die EU. Ob ein Bulle in Deutschland lieferbar ist, dort nachfragen. Manche gibt es auch über Prismagen oder CRI.</p>
-    <p><b>Fruchtbarkeit bei Prismagen:</b> Der Katalog nennt keine DPR, sondern nur den Fruchtbarkeitsindex (FI). Das ist ein anderer Wert. Deshalb zählt hier der deutsche RZR aus dem Datenblatt. Ohne RZR steht „keine Daten“.</p>
-    <p><b>Strichlänge &amp; Stärke:</b> bei allen sechs Quellen vorhanden (außer AI Total „nur Leistungswerte“) – diese Einzelmerkmale stehen nicht in den Übersichtslisten, sondern nur auf der jeweiligen Bull-Detailseite, die pro Bulle mit abgerufen wird. RBW, Prismagen (deutsche Bullen) und CRI liefern sie auf RZ-Skala (&gt;100 = überdurchschnittlich), WWS, Semex, AI Total und die US-Bullen auf der amerikanischen Linearskala (&gt;0,0). Die Spalte zeigt jeweils mit „DE“/„US“ an, welche Skala gilt.</p>
+    <p><b>Fruchtbarkeit bei Prismagen:</b> Der Katalog nennt keine DPR. Bei Bullen mit amerikanischen Zuchtwerten zählt deshalb die CCR (Konzeptionsrate der Kühe). CCR über 1,4 ist etwa so streng wie DPR über 0,5.</p>
+    <p><b>Amerikanisch oder deutsch:</b> Hat ein Bulle amerikanische Zuchtwerte (TPI), zählen nur die amerikanischen, auch wenn deutsche dabeistehen. Deutsche Werte zählen nur bei Bullen ohne TPI. Melkbarkeit: WWS und Semex nennen sie in lbs/min (MBK), CRI, AI Total und Prismagen als „Milking Speed“ mit 100 als Durchschnitt.</p>
+    <p><b>Strichlänge &amp; Stärke:</b> bei allen sechs Quellen vorhanden (außer AI Total „nur Leistungswerte“) – diese Einzelmerkmale stehen nicht in den Übersichtslisten, sondern nur auf der jeweiligen Bull-Detailseite, die pro Bulle mit abgerufen wird. RBW und die deutschen Bullen von Prismagen und CRI haben sie auf RZ-Skala (&gt;100 = überdurchschnittlich), WWS, Semex, AI Total und die US-Bullen auf der amerikanischen Linearskala (&gt;0,0). Die Spalte zeigt jeweils mit „DE“/„US“ an, welche Skala gilt.</p>
     <p style="margin-top:10px"><b>Kriterien werden nur in diesem Browser gespeichert</b> (nicht auf dem Server) – auf einem anderen Gerät siehst du wieder die Standard-Kriterien, bis du sie dort auch anpasst.</p>
   </footer>
   </div><!-- /tabBullen -->
@@ -1682,6 +1683,7 @@ const FIELD_LABELS = {
   strichlaenge_de:"Strichlänge", strichlaenge_us:"Strichlänge",
   staerke_de:"Stärke", staerke_us:"Stärke",
   rzd:"RZD", mbk:"MBK (Melkbk.)", rzr:"RZR", dpr:"DPR", rzs:"RZS", scs:"SCS",
+  ccr:"CCR", milking_speed:"Milking Speed",
 };
 function feldLabel(feld){ return FIELD_LABELS[feld] || (feld||"").toUpperCase(); }
 
@@ -1768,16 +1770,31 @@ function cmp(v, op, t){
   }
 }
 
+// Hat ein Bulle amerikanische Zuchtwerte (TPI), zählen NUR die amerikanischen – nie deutsche dazwischen (Julian 29.12.2026)
+function istUsBulle(b){ return b.tpi !== undefined && b.tpi !== null && b.tpi !== ""; }
+// Zweiter amerikanischer Wert, wenn eine Firma den ersten nicht nennt: CCR statt DPR (Prismagen), Milking Speed um 100
+// statt MBK in lbs/min (Prismagen, CRI, AI Total). DPR 0,5 entspricht etwa CCR 1,4 (88 Bullen mit beiden Werten).
+function us2Von(c){
+  if (c.us2) return c.us2;
+  if (c.us?.field === "dpr") return {field: "ccr", op: ">", value: 1.4, unit: ""};
+  if (c.us?.field === "mbk") return {field: "milking_speed", op: c.de?.op || ">", value: c.de?.value ?? 100, unit: ""};
+  return null;
+}
+// CRI und AI Total: Die Milking Speed ihrer US-Bullen steht im Feld rzd. Bei Prismagen ist rzd der deutsche Wert.
+function bullWert(b, feld){
+  if (feld === "milking_speed") return b.milking_speed ?? (b.firma === "Prismagen" ? null : b.rzd);
+  return b[feld];
+}
 function evalCriterion(bull, c){
-  for (const [scale, s] of [["DE", c.de], ["US", c.us]]){
+  for (const [scale, s] of istUsBulle(bull) ? [["US", c.us], ["US", us2Von(c)]] : [["DE", c.de], ["US", c.us]]){
     if (!s || !s.field) continue;
-    const v = bull[s.field];
+    const v = bullWert(bull, s.field);
     if (v === undefined || v === null || v === "") continue;
     const r = cmp(v, s.op, s.value);
     return {value: v, unit: s.unit, scale, op: s.op, ziel: s.value,
             field: s.field, pass: r, na: r===null};
   }
-  return {value:null, na:true};
+  return {value:null, na:true, felder: (istUsBulle(bull) ? [c.us, us2Von(c)] : [c.de, c.us]).filter(s => s && s.field).map(s => feldLabel(s.field))};
 }
 
 // Wie weit ist der Bulle vom Schwellenwert entfernt? (nur fuer verfehlte Kriterien)
@@ -1785,10 +1802,15 @@ function abstand(e){
   const n = Number(e.value), z = Number(e.ziel);
   if (Number.isNaN(n) || Number.isNaN(z)) return null;
   const d = (e.op === "<" || e.op === "<=") ? n - z : z - n;
-  return d > 0 ? d : null;
+  return d >= 0 ? d : null;      // 0 = genau auf der Grenze (RZR 100 bei „über 100“) – verfehlt, aber so knapp wie es geht
+}
+function fehltText(e){
+  const d = abstand(e), hoch = e.op === "<" || e.op === "<=";
+  if (d === null) return "";
+  return d === 0 ? "genau auf der Grenze" : `${fmtVal(d, e.unit).replace(/^\+/, "")} ${hoch ? "zu hoch" : "zu wenig"}`;
 }
 // „Knapp verfehlt“: so wenig daneben, dass es praktisch keinen Unterschied macht (z. B. SCS 2,82 statt unter 2,80)
-const KNAPP = {tpi: 50, nm_usd: 25, milch_kg: 100, milch_lbs: 100, scs: 0.05, dpr: 0.3, mbk: 0.1, pl: 0.3};
+const KNAPP = {tpi: 50, nm_usd: 25, milch_kg: 100, milch_lbs: 100, scs: 0.05, dpr: 0.3, mbk: 0.1, pl: 0.3, ccr: 0.5, milking_speed: 2};
 function knappGrenze(feld, ziel){
   if (feld in KNAPP) return KNAPP[feld];
   if (/^rz|_de$/.test(feld)) return 2;          // deutsche RZ-Skala (100 = Schnitt)
@@ -1941,10 +1963,10 @@ function renderCriteria(){
     const opOptions = c => Object.entries(OP_WORTE).map(([op,wort]) =>
       `<option value="${op}" ${c===op?'selected':''}>${wort}</option>`).join("");
     const skalaZeile = (c, i, skala, badgeCls) => {
-      const s = c[skala];
+      const s = skala === "us2" ? us2Von(c) : c[skala];
       if (!s || !s.field) return "";
       return `<div class="crit-scale-edit">
-        <span class="scale-pill ${badgeCls}">${skala.toUpperCase()}</span>
+        <span class="scale-pill ${badgeCls}">${badgeCls.toUpperCase()}</span>
         <span class="scale-field">${esc(feldLabel(s.field))}</span>
         <select data-idx="${i}" data-k="${skala}.op">${opOptions(s.op)}</select>
         <input data-idx="${i}" data-k="${skala}.value" class="val-input" type="number" step="any" inputmode="decimal" value="${s.value ?? ''}">
@@ -1955,6 +1977,7 @@ function renderCriteria(){
         <input class="label-input" data-idx="${i}" data-k="label" value="${esc(c.label)}">
         ${skalaZeile(c,i,"de","de")}
         ${skalaZeile(c,i,"us","us")}
+        ${skalaZeile(c,i,"us2","us")}
         <div class="crit-row-actions">
           <button class="btn small danger" data-remove="${i}">Entfernen</button>
         </div>
@@ -1967,6 +1990,7 @@ function renderCriteria(){
         let val = e.target.type === "number" ? parseFloat(e.target.value) : e.target.value;
         if (e.target.type === "number" && isNaN(val)) return;   // halb getippte Zahl: noch nicht übernehmen
         const [a,b] = key.split(".");
+        if (a === "us2") state.editingCriteria[idx].us2 = {...us2Von(state.editingCriteria[idx])};
         if (b){ state.editingCriteria[idx][a] = state.editingCriteria[idx][a] || {}; state.editingCriteria[idx][a][b] = val; }
         else { state.editingCriteria[idx][a] = val; }
         kritUebernehmen();
@@ -1983,7 +2007,7 @@ function renderCriteria(){
     const txt = s => s?.field ? `${feldLabel(s.field)} ${OP_WORTE[s.op]||s.op} ${fmtVal(s.value, s.unit).replace(/^\+/,"")}` : "";
     list.innerHTML = source.map(c=>{
       const deTxt = c.de?.field ? `<b>DE</b> ${esc(txt(c.de))}` : "";
-      const usTxt = c.us?.field ? `<b>US</b> ${esc(txt(c.us))}` : "";
+      const usTxt = c.us?.field ? `<b>US</b> ${esc([c.us, us2Von(c)].filter(Boolean).map(txt).join(" · sonst "))}` : "";
       return `<div class="crit-row"><div class="label">${esc(c.label)}</div>${c.help?`<div class="help">${esc(c.help)}</div>`:""}<div class="scales">${deTxt?`<div>${deTxt}</div>`:""}${usTxt?`<div>${usTxt}</div>`:""}</div></div>`;
     }).join("");
   }
@@ -2078,7 +2102,7 @@ function renderTable(){
       if (e.na) return `<td class="val-cell na">–</td>`;
       const knapp = istKnapp(e);
       const cls = e.pass ? "pass" : knapp ? "fail knapp" : "fail";
-      return `<td class="val-cell ${cls}"${knapp ? ` title="knapp verfehlt: ${fmtVal(abstand(e), e.unit).replace(/^\+/, "")} ${(e.op === "<" || e.op === "<=") ? "zu hoch" : "zu wenig"}"` : ""}>${fmtVal(e.value, e.unit)}${knapp ? "≈" : ""}<span class="scale-tag">${e.scale}</span></td>`;
+      return `<td class="val-cell ${cls}"${knapp ? ` title="knapp verfehlt: ${fehltText(e)}"` : ""}>${fmtVal(e.value, e.unit)}${knapp ? "≈" : ""}<span class="scale-tag">${e.scale}${e.field === "ccr" ? " CCR" : ""}</span></td>`;
     }).join("");
     const luecke = res.unbekannt ? ` <span style="opacity:.75;font-weight:400">· ${res.unbekannt} ohne Daten</span>` : "";
     const pill = res.erfuellt === 0 && res.verfehlt === 0
@@ -2123,9 +2147,9 @@ document.getElementById("tableBody").addEventListener("keydown", e=>{
 // Zeigt pro Bulle jedes Kriterium einzeln: erfüllt, verfehlt (mit Abstand zum
 // Schwellenwert) oder "keine Daten" - sortiert, damit die Verfehlten oben stehen.
 function critZeile(c, e){
-  const scaleTxt = e.scale === "DE" ? "deutsche RZ-Skala" : "US-Skala";
+  const scaleTxt = e.scale === "DE" ? "deutsche RZ-Skala" : "US-Skala" + (e.field === "ccr" ? " (CCR)" : e.field === "milking_speed" ? " (Milking Speed)" : "");
   if (e.na){
-    const felder = [c.de?.field, c.us?.field].filter(Boolean).join(" / ");
+    const felder = (e.felder || []).join(" / ");
     return `<div class="crit-check na">
       <div class="mark">?</div>
       <div class="body"><div class="t">${esc(c.label)}</div>
@@ -2136,7 +2160,7 @@ function critZeile(c, e){
   const ziel = `${OP_WORTE[e.op] || e.op} ${fmtVal(e.ziel, e.unit).replace(/^\+/, "")}`;
   const d = e.pass ? null : abstand(e);
   const fehlt = d == null ? "" :
-    `<div class="miss">${(e.op === "<" || e.op === "<=") ? "" : "−"}${fmtVal(d, e.unit).replace(/^\+/,"")} ${(e.op === "<" || e.op === "<=") ? "zu hoch" : "zu wenig"}${istKnapp(e) ? " – knapp" : ""}</div>`;
+    `<div class="miss">${fehltText(e)}${istKnapp(e) ? " – knapp" : ""}</div>`;
   return `<div class="crit-check ${e.pass?"ok":"fail"}">
     <div class="mark">${e.pass?"✓":"✗"}</div>
     <div class="body"><div class="t">${esc(c.label)}</div>

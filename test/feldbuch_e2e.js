@@ -561,7 +561,26 @@
     { const s = state.bulls.find(x => x.nur_liste && x.scs != null && x.dpr != null);
       pruef("AI Total: von Hand abgelesenes Datenblatt zählt voll und passt in den Tank", !s || (bewerte(s).unbekannt === 0 && !s.hinweis && tankKomplett(bullAusKatalog(s))), s && s.name); }
     { const p = state.bulls.filter(x => x.firma === "Prismagen"), f = DEFAULT_CRITERIA.find(c => c.id === "fruchtbarkeit");
-      pruef("Prismagen: Fruchtbarkeit kommt vom RZR, nie vom Fruchtbarkeitsindex (FI)", p.length > 50 && p.every(x => x.dpr == null) && p.every(x => { const e = evalCriterion(x, f); return e.na || e.field === "rzr"; }) && p.filter(x => x.rzr != null).length > 0.8 * p.length); }
+      pruef("Prismagen: Fruchtbarkeit = CCR über 1,4 bei US-Bullen, RZR nur ohne TPI, nie der Fruchtbarkeitsindex (FI)", p.length > 50 && p.every(x => x.dpr == null) &&
+        p.every(x => { const e = evalCriterion(x, f); return e.na || (x.tpi != null ? e.field === "ccr" && e.value === x.ccr && e.ziel === 1.4 && e.pass === (x.ccr > 1.4) : e.field === "rzr"); }) && p.filter(x => x.tpi != null && x.ccr != null).length > 50); }
+    { // Julian 29.12.: „Wenn beides vorliegt, nimm nur die amerikanischen Werte. Keine nach deutschem System.“
+      const us = state.bulls.filter(x => x.tpi != null), de = state.bulls.filter(x => x.tpi == null), deFelder = DEFAULT_CRITERIA.map(c => c.de.field), usFelder = [...DEFAULT_CRITERIA.map(c => c.us.field), "ccr", "milking_speed"];
+      const eU = us.flatMap(b => DEFAULT_CRITERIA.map(c => [b, evalCriterion(b, c)])).filter(([, e]) => !e.na), eD = de.flatMap(b => DEFAULT_CRITERIA.map(c => evalCriterion(b, c))).filter(e => !e.na);
+      pruef("Alle Kataloge: Bulle mit TPI wird nur mit amerikanischen Werten bewertet, ohne TPI nur mit deutschen", us.length > 300 && de.length > 100 && eU.every(([, e]) => e.scale === "US" && usFelder.includes(e.field)) && eD.every(e => e.scale === "DE" && deFelder.includes(e.field)), `${us.length} US, ${de.length} DE`);
+      const beide = us.filter(b => b.rzg != null);
+      pruef("Prismagen-Bullen mit beiden Blättern: TPI statt RZG, Milking Speed statt RZD", beide.length > 0 && beide.every(b => evalCriterion(b, DEFAULT_CRITERIA[0]).value === b.tpi && (b.milking_speed == null || evalCriterion(b, DEFAULT_CRITERIA.find(c => c.id === "melkbarkeit")).value === b.milking_speed)), String(beide.length));
+      const melk = DEFAULT_CRITERIA.find(c => c.id === "melkbarkeit"), frucht = DEFAULT_CRITERIA.find(c => c.id === "fruchtbarkeit"), bb = {firma: "Prismagen", tpi: 3300, rzg: 150, rzr: 130, rzd: 120};
+      pruef("Fehlt der amerikanische Wert: keine Daten statt deutschem Wert; CRI/AI Total: Milking Speed; DPR vor CCR", evalCriterion(bb, melk).na && evalCriterion(bb, frucht).na && evalCriterion(bb, frucht).felder.join() === "DPR,CCR" &&
+        evalCriterion({...bb, firma: "CRI", rzd: 103}, melk).field === "milking_speed" && evalCriterion({...bb, dpr: 0.6, ccr: 0.1}, frucht).pass && !evalCriterion({...bb, ccr: 1.4}, frucht).pass && istKnapp(evalCriterion({...bb, ccr: 1.4}, frucht)) && !istKnapp(evalCriterion({...bb, ccr: 0.8}, frucht)));
+      openBullDialog({...bb, name: "Mustermann", ccr: 1.8, milking_speed: 102, quelle_url: "#"}); const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close();
+      pruef("Detail: „US-Skala (CCR)“, „US-Skala (Milking Speed)“, nichts Deutsches", /\+1[.,]80? · gefordert: über 1[.,]40? · US-Skala \(CCR\)/.test(t) && /\+102 · gefordert: über 100 · US-Skala \(Milking Speed\)/.test(t) && !/deutsche RZ/.test(t), t.slice(0, 500));
+      const vorK = state.criteria; state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); state.editingCriteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA)); renderCriteria();
+      const i = DEFAULT_CRITERIA.indexOf(frucht), feld = document.querySelector(`#critList input[data-idx="${i}"][data-k="us2.value"]`), vorS = JSON.stringify(bsSettings), vorL = sessionStorage.getItem(BS_LOKAL_KEY), start = feld && feld.value;
+      if (feld){ feld.value = "1"; feld.dispatchEvent(new Event("input", {bubbles: true})); }
+      const neu = us2Von(state.editingCriteria[i]);
+      pruef("Kriterien-Editor: CCR-Grenze 1,4 ist da und änderbar, Rest der Regel bleibt", start === "1.4" && neu.value === 1 && neu.field === "ccr" && neu.op === ">" && state.criteria[i].us2.value === 1 && document.querySelectorAll('#critList [data-k="us2.value"]').length === 2, JSON.stringify([start, neu]));
+      state.editingCriteria = null; state.criteria = vorK; bsSettings = JSON.parse(vorS); vorL === null ? sessionStorage.removeItem(BS_LOKAL_KEY) : sessionStorage.setItem(BS_LOKAL_KEY, vorL); renderAll();
+      pruef("Kriterien-Anzeige nennt die CCR", /DPR über 0[.,]50? · sonst CCR über 1[.,]40?/.test(document.getElementById("critList").innerText), document.getElementById("critList").innerText.slice(0, 600)); }
     openBullDialog(state.bulls[0]);
     pruef("Bullen-Detail: Stand mit deutschem Datum", deDatum.test(document.getElementById("bullDialog").innerText) && !isoDatum.test(document.getElementById("bullDialog").innerText));
     document.getElementById("bullDialog").close();
@@ -570,12 +589,20 @@
     document.getElementById("bullDialog").close();
     pruef("Zuchtplanung nutzt die ganze Bildschirmbreite", getComputedStyle(document.querySelector("#viewZucht > .wrap")).maxWidth === "none");
     // Knapp verfehlt (Julian 14.12.: Edward SCS 2,82 statt unter 2,80 → nicht zwischen den anderen 6 von 7 verstecken)
-    const kBasis = {name: "K", firma: "WWS", rzg: 160, tpi: 3400, milch_kg: 1600, milch_lbs: 1600, strichlaenge_de: 105, strichlaenge_us: 0.5, staerke_de: 105, staerke_us: 0.5, rzd: 105, mbk: 7.5, rzr: 105, dpr: 1, rzs: 105, scs: 2.6};
+    const kBasis = {name: "K", firma: "WWS", rzg: 160, milch_kg: 1600, milch_lbs: 1600, strichlaenge_de: 105, strichlaenge_us: 0.5, staerke_de: 105, staerke_us: 0.5, rzd: 105, mbk: 7.5, rzr: 105, dpr: 1, rzs: 105, scs: 2.6};
     const kKnapp = {...kBasis, name: "Knapp", rzs: null, scs: 2.82}, kWeit = {...kBasis, name: "Weit", rzs: null, scs: 3.2};
     const rk = bewerte(kKnapp), rw = bewerte(kWeit);
     pruef("SCS 2,82 statt unter 2,80 = knapp verfehlt, 3,2 nicht", rk.verfehlt === 1 && rk.knapp === 1 && rw.verfehlt === 1 && rw.knapp === 0 && rk.rang < rw.rang && rk.rang > bewerte(kBasis).rang, JSON.stringify([rk, rw]));
     pruef("Knapp-Grenzen je Skala (RZ 2 Punkte, TPI 50, Milch 100)", knappGrenze("rzs", 100) === 2 && knappGrenze("tpi", 3300) === 50 && knappGrenze("milch_kg", 1500) === 100 && knappGrenze("strichlaenge_us", 0) === 0.15);
-    const kLuecken = {name: "Luecken", firma: "CRI", rzg: 160, tpi: 3400, milch_lbs: 1600, scs: 2.82};   // 3 von 7 bekannt, 1 knapp
+    // Genau auf der Grenze (Julian 29.12.: RZR 100 bei „über 100“ stand nicht als knapp da, Stärke −0,09 schon)
+    { const g = bewerte({...kBasis, rzr: 100}), u = bewerte({...kBasis, rzd: null, mbk: 7.2}), w = bewerte({...kBasis, rzr: 97});
+      pruef("Genau auf der Grenze = knapp verfehlt (RZR 100, MBK 7,2), RZR 97 nicht", g.verfehlt === 1 && g.knapp === 1 && u.verfehlt === 1 && u.knapp === 1 && w.verfehlt === 1 && w.knapp === 0, JSON.stringify([g, u, w]));
+      openBullDialog({...kBasis, rzr: 100, staerke_de: null, staerke_us: -0.09, quelle_url: "#"});
+      const t = document.getElementById("bullDialog").innerText; document.getElementById("bullDialog").close();
+      pruef("Detail: „genau auf der Grenze – knapp“, „0,09 zu wenig – knapp“ ohne doppeltes Minus", /genau auf der Grenze – knapp/.test(t) && /(^|[^−-])0[.,]09 zu wenig – knapp/m.test(t) && !/−0[.,]09 zu wenig/.test(t), t.slice(0, 400));
+      const alleE = state.bulls.flatMap(b => state.criteria.map(c => evalCriterion(b, c))).filter(e => !e.na && !e.pass && Number(e.value) === Number(e.ziel));
+      pruef("Echte Kataloge: jeder Wert genau auf der Grenze gilt als knapp", alleE.length > 0 && alleE.every(istKnapp), String(alleE.length)); }
+    const kLuecken = {name: "Luecken", firma: "CRI", tpi: 3400, milch_lbs: 1600, scs: 2.82};   // 3 von 7 bekannt, 1 knapp
     pruef("Viele fehlende Werte stehen hinter einem vollständig geprüften Bullen mit 1 echt verfehltem", bewerte(kLuecken).rang > rw.rang, JSON.stringify([bewerte(kLuecken), rw]));
     const bullsEcht = state.bulls; state.bulls = [kWeit, kKnapp, kBasis].map((b, i) => ({...b, __i: i, quelle_url: "#"}));
     state.sortKey = "__erfuellt"; state.sortDir = -1; renderTable();
