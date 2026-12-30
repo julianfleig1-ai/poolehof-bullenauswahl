@@ -25,6 +25,12 @@
                             {id: "E4", datum: "2026-06-01", text: "Gülle fahren", menge: 60, einheit: "m³", preis: 2.15, mwst: 7.8}], "2-pauschal-7,8");
   await re("Testhof Muster GbR", [{id: "E5", datum: "2026-07-01", text: "Pressen Stroh <Rundballen> & Netz", menge: 44, einheit: "Ballen", preis: 6.333, mwst: 19},
                                   {id: "E6", datum: "2026-07-02", text: "Beratung", menge: 1, einheit: "pauschal", preis: 50, mwst: 0}], "3-mit-0-prozent");
+  // Zeitraum, mehrzeiliger Text, Diesel einzeln, Einheiten ohne amtlichen Code, Einzelpreis mit 3 Stellen, Text wie aus dem Formular
+  await neu("E7", "2026-08-05", "Mähen", "Grünland", "12,5", "ha");
+  await re("Testhof Muster GbR", [{id: "E7", datum: "2026-08-01", bis: "2026-08-31", text: "Mähen Grünland, Hinterfeld mit Frontmähwerk und Heckmähwerk einschließlich Aufbereiter, drei Schnitte\nDritter Schnitt mit <Zusatz> & Schwaden", menge: 12.5, einheit: "ha", preis: 48, mwst: 19},
+                                  {id: "diesel-E7", frei: true, datum: "2026-08-01", bis: "2026-08-31", text: "Dieselkraftstoff für Mähen Grünland, Hinterfeld", menge: 62.5, einheit: "l", preis: 1.459, mwst: 19},
+                                  {id: "eigen-1", frei: true, datum: "2026-09-02", text: "Mist streuen\nDieselverbrauch: 18 l (im Preis enthalten)", menge: 7, einheit: "Wagen", preis: 35, mwst: 19},
+                                  {id: "eigen-2", frei: true, datum: "2026-09-02", text: "Netzbindung für Rundballen", menge: 1200, einheit: "Ballen", preis: 0.85, mwst: 19}], "10-zeitraum-diesel-eigene");
   // Freie Rechnung (Tierverkauf, ohne Feldbuch)
   {
     const r = await fbSofort({typ: "rechnung", firma: "Pauschal Hof", mandant: "Nagel", datum: "2026-10-27", quelle: "frei",

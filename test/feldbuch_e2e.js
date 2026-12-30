@@ -1599,6 +1599,102 @@
       pruef("Zurück auf Rechnung: Titel und Knöpfe wieder „Rechnung“", /Rechnung erstellen/.test($fb("fbReTitel").textContent) && /Rechnung als PDF/.test($fb("fbReErstellen").textContent) && !$fb("fbReArtInfo").innerText.trim());
     } finally { window.confirm = echtConfirm; }
   });
+  await schritt("Rechnung: lange Texte, Zeitraum, Diesel, eigene Positionen, Tausender", async () => {
+    const echtConfirm = window.confirm; let frage = ""; window.confirm = t => { frage = t; return true; };
+    const setze = (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); };
+    const jahr = new Date().getFullYear() - 1, box = $fb("fbRePositionen"), tr = id => box.querySelector(`tr[data-id="${id}"]`), feld = (id, k) => tr(id).querySelector(`[data-k="${k}"]`);
+    const seitenIn = async pdf => ((await pdf.text()).match(/\/Type \/Page\b(?!s)/g) || []).length;
+    const oeffnen = () => { fbAuswahlMerken = null; fbRe = {mandant: "Nagel", art: "rechnung", positionen: {}, vorauswahl: new Set(["RP-1", "RP-2"])}; $fb("fbReArt").value = "rechnung"; fbReModusSetzen("feld"); fbZeigeTab("rechnung"); fbRenderRechnung(); };
+    try {
+      pruef("Zahlen: Eingabefeld ohne Tausenderpunkt, „1.200“ = 1200, „1.5“ = 1,5", fbZahlFeld(1200) === "1200" && fbZahlFeld(1200.5) === "1200,5" && fbZahlDe("1.200") === 1200 && fbZahlDe("1.200,50") === 1200.5 && fbZahlDe("1.5") === 1.5 && fbZahlDe("0,459") === 0.459 && fbZahlDe("") === null);
+      pruef("Zeitraum-Anzeige", fbZeitraum({datum: "2026-11-01", bis: "2026-11-30"}) === "01.–30.11.2026" && fbZeitraum({datum: "2026-10-01", bis: "2026-11-30"}) === "01.10.–30.11.2026" && fbZeitraum({datum: "2025-12-01", bis: "2026-01-31"}) === "01.12.2025 – 31.01.2026" && fbZeitraum({datum: "2026-11-05", bis: ""}) === "05.11.2026" && fbMonatsEnde("2028-02-10") === "2028-02-29");
+      pruef("Diesel aus der Bemerkung", fbDieselAusText("30 l Diesel") === "30" && fbDieselAusText("Sprit: 40,5 Liter") === "40,5" && fbDieselAusText("Spritverbrauch 25 l") === "25" && !fbDieselAusText("5 l/ha Diesel") && !fbDieselAusText("2 l Trinity"));
+      pruef("Ungenaue Bezeichnung wird erkannt, normale nicht", ["Sonstiges", "Lohnarbeit", "wie besprochen", "Material", "Tierverkauf", "Position 1"].every(t => fbTextHinweis(t)) && ["Mähen Grünland, Hinterfeld", "Pressen Stroh", "Maschinenmiete Schwader", "Dieselkraftstoff", "Beratung"].every(t => !fbTextHinweis(t)));
+      await fbAendern({typ: "neu", eintrag: {ID: "RP-1", Datum: jahr + "-11-05", Mandant: "Nagel", "Tätigkeit": "Gülle fahren", "Ort / Schlag": "Hinterfeld", Menge: "1200", Einheit: "m³", Bemerkung: "30 l Diesel"}});
+      await fbAendern({typ: "neu", eintrag: {ID: "RP-2", Datum: jahr + "-11-07", Mandant: "Nagel", "Tätigkeit": "Pressen", Kultur: "Stroh", Menge: "44", Einheit: "Ballen"}});
+      geheZu("feld-rechnung"); oeffnen(); await warte(250);
+      pruef("Menge 1200 bleibt 1200 (nicht 1.200 = 1,2)", feld("RP-1", "menge").value === "1200", feld("RP-1", "menge").value);
+      setze(feld("RP-1", "preis"), "2"); setze(feld("RP-1", "mwst"), "19"); setze(feld("RP-2", "preis"), "5"); setze(feld("RP-2", "mwst"), "19");
+      pruef("Betrag 1200 × 2 € = 2.400 €", tr("RP-1").querySelector("[data-betrag]").textContent.startsWith("2.400,00"), tr("RP-1").querySelector("[data-betrag]").textContent);
+      // langer Text
+      const t = feld("RP-1", "text"), hoeheVor = t.offsetHeight;
+      const lang = "Gülle fahren und ausbringen mit Schleppschuhverteiler inklusive Rühren der Grube, Zubringerfass und Wege reinigen, Schlag Hinterfeld beim Aussiedlerhof\nEinsatz mit zwei Fahrern";
+      setze(t, lang);
+      pruef("Langer Name: Feld wächst mit, nichts abgeschnitten", t.tagName === "TEXTAREA" && t.offsetHeight > hoeheVor + 15 && t.scrollHeight <= t.offsetHeight + 1, `${hoeheVor} → ${t.offsetHeight}/${t.scrollHeight}`);
+      // Zeitraum
+      tr("RP-1").querySelector('[data-zr="an"]').click(); tr("RP-1").querySelector('[data-zr="monat"]').click();
+      pruef("Zeitraum: „ganzer Monat“ → 1. bis 30.", feld("RP-1", "datum").value === jahr + "-11-01" && feld("RP-1", "bis").value === jahr + "-11-30");
+      tr("RP-1").querySelector('[data-zr="weg"]').click();
+      pruef("„nur 1 Tag“ → wieder das Datum der Arbeit", /05\.11\./.test(tr("RP-1").innerText) && fbRe.positionen["RP-1"].datum === jahr + "-11-05");
+      tr("RP-1").querySelector('[data-zr="an"]').click(); tr("RP-1").querySelector('[data-zr="monat"]').click();
+      // Diesel
+      pruef("Diesel-Knopf kennt die Liter aus der Bemerkung", /30 l dazu/.test(tr("RP-1").querySelector('[data-diesel="an"]').textContent));
+      tr("RP-1").querySelector('[data-diesel="an"]').click(); setze(feld("RP-1", "dp"), "1,459");
+      tr("RP-2").querySelector('[data-diesel="an"]').click();
+      const n0 = fbDaten.rechnungen.length;
+      await fbRechnungErstellen("pdf");
+      pruef("Diesel ohne Liter: rot, nichts erstellt", feld("RP-2", "dl").classList.contains("fehlt") && /fehlen die Liter/.test($fb("fbReMeldung").innerText) && fbDaten.rechnungen.length === n0);
+      setze(feld("RP-2", "dl"), "12"); setze(feld("RP-2", "dp"), "");
+      // eigene Position mit Vorschlag
+      $fb("fbReEigen").click(); await warte(80);
+      const eig = () => box.querySelector("tr.fb-eigen");
+      eig().querySelector("textarea").dispatchEvent(new Event("focus")); await warte(50);   // Fenster ohne Fokus: Ereignis selbst auslösen
+      const vor = [...eig().querySelectorAll(".fb-vorschlag button")];
+      pruef("Eigene Position: Vorschläge zum Antippen", vor.some(b => /Anfahrt/.test(b.textContent)), vor.map(b => b.textContent).join("|"));
+      vor.find(b => /Anfahrt/.test(b.textContent)).click();
+      const ek = k => eig().querySelector(`[data-k="${k}"]`);
+      pruef("Vorschlag übernommen: Text, Einheit, MwSt wie die Arbeit, Zeitraum wie die Arbeit", ek("text").value === "Anfahrt" && ek("einheit").value === "km" && ek("mwst").value === "19" && ek("bis").value === jahr + "-11-30");
+      setze(ek("menge"), "20"); setze(ek("preis"), "1,5"); setze(ek("text"), "");
+      await fbRechnungErstellen("pdf");
+      pruef("Position ohne Text: rot, nichts erstellt", ek("text").classList.contains("fehlt") && /was gemacht oder geliefert wurde/.test($fb("fbReMeldung").innerText) && fbDaten.rechnungen.length === n0, $fb("fbReMeldung").innerText);
+      setze(ek("text"), "Anfahrt"); setze(ek("bis"), jahr + "-10-01");
+      await fbRechnungErstellen("pdf");
+      pruef("„bis“ vor „von“: rot, nichts erstellt", ek("bis").classList.contains("fehlt") && fbDaten.rechnungen.length === n0);
+      setze(ek("bis"), jahr + "-11-30");
+      pruef("Summe zählt Diesel und eigene Position mit", $fb("fbReSumme").innerText.includes("2.693,77"), $fb("fbReSumme").innerText);
+      frage = ""; await fbRechnungErstellen("pdf"); await warte(400);
+      const re = fbDaten.rechnungen[fbDaten.rechnungen.length - 1], P = re.Positionen;
+      pruef("Rechnung: Arbeit, Diesel, Arbeit, eigene Position in dieser Reihenfolge", fbDaten.rechnungen.length === n0 + 1 && P.length === 4 && P[0].id === "RP-1" && P[1].text === "Dieselkraftstoff für Gülle fahren, Hinterfeld" && P[1].menge === 30 && P[1].preis === 1.459 && P[1].mwst === 19 && P[2].id === "RP-2" && P[3].text === "Anfahrt" && re.Netto === 2693.77, JSON.stringify(P));
+      pruef("Zeitraum gespeichert, einzelner Tag ohne „bis“", P[0].bis === jahr + "-11-30" && P[1].bis === jahr + "-11-30" && !P[2].bis);
+      pruef("Diesel ohne Preis: Liter stehen in der Beschreibung", P[2].text === "Pressen Stroh\nDieselverbrauch: 12 l (im Preis enthalten)", P[2].text);
+      const blatt = document.querySelector("#rechnungDruck .re-blatt"), bt = blatt.innerText;
+      pruef("Blatt: Zeitraum, ganzer Text mit neuer Zeile, Einzelpreis 1,459 €", bt.includes(`01.–30.11.${jahr}`) && bt.includes("Aussiedlerhof\nEinsatz mit zwei Fahrern") && /1,459\s€/.test(bt), bt.slice(0, 900));
+      const xml = fbXRechnungXml(fbBelegAusSpeicher(re));
+      pruef("E-Rechnung: Name, Beschreibung, Zeitraum je Position, Ballen in Worten", xml.includes("Aussiedlerhof</ram:Name><ram:Description>Einsatz mit zwei Fahrern</ram:Description>") && xml.includes(`<ram:StartDateTime><udt:DateTimeString format="102">${jahr}1101</udt:DateTimeString></ram:StartDateTime><ram:EndDateTime><udt:DateTimeString format="102">${jahr}1130`) && xml.includes("Menge: 44 Ballen"));
+      pruef("Kurze Rechnung: PDF hat genau 1 Seite", await seitenIn(await fbRechnungPdf(blatt, "kurz.pdf")) === 1);
+      $fb("reZu").click(); await warte(200);
+      pruef("Danach ist die eigene Position weg", !(fbRe.eigene || []).length);
+      pruef("Dieselpreis wird beim nächsten Mal vorgeschlagen", fbDieselPreis() === "1,459", fbDieselPreis());
+      await fbSofort({typ: "storno", nr: re["Rechnungs-Nr."], firma: re.Firma, datum: fbHeuteIso()});
+      pruef("Storno: Arbeiten wieder offen, Zeitraum auch auf dem Storno", !fbArbeiten().find(a => a.ID === "RP-1").Rechnung && fbDaten.rechnungen[fbDaten.rechnungen.length - 1].Positionen[0].bis === jahr + "-11-30");
+      // viele lange Positionen → mehrere Seiten, keine Zeile zerschnitten
+      fbRechnungZeigen({...fbBelegAusSpeicher(re), storniert: false, positionen: Array.from({length: 32}, (_, i) => ({...P[0], text: `Nr. ${i + 1}: ` + lang}))}); await warte(300);
+      const h = document.createElement("div"); h.className = "re-pdf"; h.append(document.querySelector("#rechnungDruck .re-blatt").cloneNode(true)); document.body.append(h);
+      const n = fbPdfSeiten(h.firstChild), o = h.firstChild.getBoundingClientRect().top;
+      const zerschnitten = [...h.querySelectorAll(".re-pos tbody tr:not(.re-luecke), .re-summen, .re-fuss")].filter(z => { const r = z.getBoundingClientRect(); return Math.floor((r.top - o) / 1123) !== Math.floor((r.bottom - o - 1) / 1123); }).length;
+      h.remove();
+      pruef("Lange Rechnung: mehrere Seiten, keine Zeile durchgeschnitten", n >= 3 && zerschnitten === 0, `${n} Seiten, ${zerschnitten} zerschnitten`);
+      pruef("… und das PDF hat genauso viele Seiten", await seitenIn(await fbRechnungPdf(document.querySelector("#rechnungDruck .re-blatt"), "lang.pdf")) === n);
+      $fb("reZu").click(); await warte(200);
+      // Warnung bei ungenauem Text, Artikelpreis ab 1.000 €
+      oeffnen(); await warte(150); setze(feld("RP-1", "text"), "Sonstiges");
+      pruef("Hinweis steht direkt unter dem Feld", /Zu ungenau/.test(tr("RP-1").innerText));
+      const preiseVor = JSON.parse(JSON.stringify(fbDaten.standardpreise || []));
+      await fbAendern({typ: "standardpreise", liste: [...preiseVor, {"Tätigkeit": "Zuchtbulle Test", Einheit: "Stück", "Preis (€)": 2400, "MwSt (%)": 7}]});
+      fbRenderStandardpreise(); $fb("fbSpSpeichern").click(); await warte(200);
+      pruef("Artikel mit 2.400 € bleibt nach dem Speichern 2.400 €", fbDaten.standardpreise.find(a => a["Tätigkeit"] === "Zuchtbulle Test")["Preis (€)"] === 2400);
+      fbFrei.art = "rechnung"; fbFrei.positionen = []; fbReModusSetzen("frei"); fbRenderFrei();
+      const f0 = () => $fb("fbFrPositionen").querySelector('tr[data-i="0"]'); setze(f0().querySelector("textarea"), "Zuchtbulle Test");
+      pruef("Freie Rechnung: Artikelpreis 2.400 € richtig übernommen", f0().querySelector('[data-k="preis"]').value === "2400" && f0().querySelector("[data-betrag]").textContent.startsWith("2.400,00"));
+      f0().querySelector('[data-zr="an"]').click(); f0().querySelector('[data-zr="monat"]').click();
+      pruef("Freie Rechnung: Zeitraum geht auch hier", !!f0().querySelector('[data-k="bis"]').value && f0().querySelector("textarea").value === "Zuchtbulle Test");
+      await fbAendern({typ: "standardpreise", liste: preiseVor});
+    } finally {
+      window.confirm = echtConfirm; fbFrei.positionen = []; fbRe = {mandant: "", positionen: {}}; fbReModusSetzen("feld");
+      if (!$fb("rechnungDruck").hidden) $fb("reZu").click();
+      for (const id of ["RP-1", "RP-2"]) if (fbArbeiten().some(a => a.ID === id)) await fbAendern({typ: "loeschen", id});
+    }
+  });
   await schritt("Rechnung: veraltete Zeile nach Neuaufbau", async () => {
     geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
     const inp = $fb("fbRePositionen").querySelector("tr[data-id] input");

@@ -46,6 +46,19 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     if (geraet === "iPhone") {
       pruef("iPhone: Liste zeigt die Feldarbeit", /Mähen/.test(await js(() => { fbZeigeTab("liste"); return document.getElementById("fbListeBody").innerText; })));
+      // Rechnung aus Feldarbeiten: Zeitraum, Diesel, eigene Position, langer Text
+      await js(() => { location.hash = "#feld-rechnung"; fbZeigeTab("rechnung"); }); await warte(400);
+      await page.click('[data-remodus="feld"]'); await page.click('#fbRePositionen [data-zr="an"]'); await page.click('#fbRePositionen [data-diesel="an"]'); await page.click("#fbReEigen"); await warte(300);
+      pruef("iPhone: eigene Position zeigt Vorschläge", await js(() => !!document.querySelector("#fbRePositionen .fb-eigen .fb-vorschlag button")));
+      await page.click('#fbRePositionen .fb-eigen .fb-vorschlag button:has-text("Anfahrt")');
+      pruef("iPhone: Vorschlag angetippt", (await page.inputValue("#fbRePositionen .fb-eigen textarea")) === "Anfahrt");
+      await page.fill("#fbRePositionen tr[data-id] textarea", "Mähen Grünland mit Frontmähwerk und Heckmähwerk einschließlich Aufbereiter, Schlag Hinterfeld beim Aussiedlerhof"); await warte(200);
+      pruef("iPhone: langer Name ganz zu sehen", await js(() => { const t = document.querySelector("#fbRePositionen tr[data-id] textarea"); return t.offsetHeight > 60 && t.scrollHeight <= t.offsetHeight + 1; }));
+      pruef("iPhone: keine Eingabe überlappt", await js(() => { const f = [...document.querySelectorAll("#fbRePositionen .table-scroll input:not([type=checkbox]), #fbRePositionen .table-scroll textarea, #fbRePositionen .table-scroll button")].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return !f.some((a, i) => f.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); }));
+      await breitOk("Rechnung mit Zeitraum und Diesel");
+      await js(() => { const tr = document.querySelector("#fbRePositionen tr[data-id]"); [["menge", "1200"], ["preis", "12,5"]].forEach(([k, v]) => { const f = tr.querySelector(`[data-k="${k}"]`); f.value = v; f.dispatchEvent(new Event("input", { bubbles: true })); }); });
+      pruef("iPhone: Betrag 15.000,00 € ganz zu sehen", await js(() => { const b = document.querySelector("#fbRePositionen [data-betrag]"), k = document.querySelector("#fbRePositionen .table-scroll"); return /15\.000,00/.test(b.textContent) && b.scrollWidth <= b.clientWidth + 1 && k.scrollWidth <= k.clientWidth + 1; }));
+      await js(() => { fbRe.positionen = {}; fbRe.eigene = []; fbRenderRechnung(); });
       // freie Rechnung mit PDF
       await js(() => { location.hash = "#feld-rechnung"; fbZeigeTab("rechnung"); }); await warte(400);
       await page.click('[data-remodus="frei"]');

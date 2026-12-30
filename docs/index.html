@@ -672,15 +672,15 @@ dialog#bullDialog::backdrop{background:rgba(20,24,18,.45);backdrop-filter:blur(2
 @media (max-width:640px){
   .fb-pos.fb-fr-pos tr{grid-template-columns:1fr 1fr 1fr .8fr;gap:7px 8px}
   .fb-pos.fb-fr-pos td{grid-row:auto;grid-column:auto}
-  .fb-pos.fb-fr-pos td:nth-child(2){grid-column:1/4;grid-row:1}
-  .fb-pos.fb-fr-pos td.betrag{grid-column:4;grid-row:1;align-self:center}
+  .fb-pos.fb-fr-pos td:nth-child(2){grid-column:1/-1;grid-row:1}
+  .fb-pos.fb-fr-pos td.betrag{grid-column:3;grid-row:3;align-self:start;padding-top:9px}
   .fb-pos.fb-fr-pos td:nth-child(3){grid-column:1;grid-row:2}
   .fb-pos.fb-fr-pos td:nth-child(4){grid-column:2;grid-row:2}
   .fb-pos.fb-fr-pos td:nth-child(5){grid-column:3;grid-row:2}
   .fb-pos.fb-fr-pos td:nth-child(6){grid-column:4;grid-row:2}
-  .fb-pos.fb-fr-pos td:nth-child(1){grid-column:1/4;grid-row:3}
+  .fb-pos.fb-fr-pos td:nth-child(1){grid-column:1/3;grid-row:3}
   .fb-pos.fb-fr-pos td:nth-child(8){grid-column:4;grid-row:3;text-align:right}
-  .fb-pos.fb-fr-pos input.klein,.fb-pos.fb-fr-pos input.klein.mwst,.fb-pos.fb-fr-pos td input[type="date"],.fb-pos.fb-fr-pos td input[data-k="text"]{width:100%;min-width:0;box-sizing:border-box}
+  .fb-pos.fb-fr-pos input.klein,.fb-pos.fb-fr-pos input.klein.mwst,.fb-pos.fb-fr-pos td input[type="date"],.fb-pos.fb-fr-pos td textarea{width:100%;min-width:0;box-sizing:border-box}
 }
 .re-art-hinweis{max-width:794px;margin:0 auto 10px;padding:10px 14px;border-radius:8px;background:var(--teal-soft);color:var(--ink);font-size:15px}
 .fb-testphase ul{margin:6px 0 6px 20px;padding:0}
@@ -899,6 +899,16 @@ button.fb-badge.ok:hover{text-decoration:underline}
 .fb-pos td{padding:6px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
 .fb-pos input[type=text],.fb-pos input:not([type]){width:100%;min-width:0;padding:7px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);font-size:14px}
 .fb-pos input.klein{width:76px}
+.fb-pos textarea{display:block;width:100%;min-width:200px;box-sizing:border-box;min-height:36px;padding:7px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;line-height:1.35;resize:none;overflow:hidden}
+.fb-pos textarea.fehlt{border-color:#d9534f!important;box-shadow:0 0 0 2px rgba(217,83,79,.35)}
+.fb-mini{display:inline-block;margin:5px 5px 0 0;padding:5px 9px;border:1px dashed var(--border-strong);border-radius:8px;background:none;color:var(--ink-dim);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+.fb-ungenau{display:block;color:var(--warn);font-size:12.5px;line-height:1.35}.fb-ungenau:not(:empty){margin-top:4px}
+.fb-pos td{white-space:normal}.fb-pos td.num,.fb-pos td.num .fb-mini{font-family:"IBM Plex Sans",system-ui,sans-serif}
+.fb-zr{display:grid;gap:4px;max-width:260px}.fb-zr label{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:4px;font-size:12.5px;color:var(--ink-dim)}.fb-pos .fb-zr input[type=date]{width:100%;min-width:0}
+@media (min-width:641px){.fb-pos td{vertical-align:top}.fb-pos td.betrag{padding-top:14px}.fb-pos td:first-child input[type=checkbox]{margin-top:11px}.fb-pos td:has(>.fb-zr){width:170px}.fb-pos td.num>span:first-child:not(.fb-zr){display:inline-block;padding-top:8px}.fb-pos .fb-mini{white-space:normal}}
+.fb-pos input[type=date]{padding:6px 7px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box}
+.fb-diesel{display:block;margin-top:6px;padding:7px 9px;border-radius:8px;background:var(--surface-2);font-size:13.5px}
+.fb-pos .fb-diesel input:not([type]){width:68px}.fb-diesel .fb-mini{margin:0 0 0 4px}.fb-diesel small{display:block;margin-top:4px;color:var(--ink-dim);line-height:1.35}
 .fb-pos input.klein.mwst{width:58px}
 .fb-pos td.betrag{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
 .fb-pos tr.aus td{opacity:.45}
@@ -911,6 +921,8 @@ button.fb-badge.ok:hover{text-decoration:underline}
   .fb-pos td:nth-child(2){grid-column:2/5;grid-row:1;align-self:center}
   .fb-pos td.betrag{grid-column:5;grid-row:1;align-self:center}
   .fb-pos td:nth-child(3){grid-column:1/-1}
+  .fb-pos textarea{min-width:0}
+  .fb-mini{padding:8px 11px;font-size:14px}
   .fb-pos td:nth-child(4){grid-column:1/3}
   .fb-pos td:nth-child(5){grid-column:3}
   .fb-pos td:nth-child(6){grid-column:4}
@@ -918,6 +930,12 @@ button.fb-badge.ok:hover{text-decoration:underline}
   .fb-pos input.klein,.fb-pos input.klein.mwst{width:100%;padding-left:6px;padding-right:4px}
   .fb-pos input.klein::-webkit-calendar-picker-indicator{display:none!important}   /* unsichtbarer Listenpfeil nimmt sonst den Platz weg („1“ statt „19“) */
   #fbRePositionen .fb-pos tr{grid-template-columns:26px minmax(0,.7fr) minmax(0,1.25fr) minmax(0,1.15fr) minmax(46px,.6fr)}
+  #fbRePositionen .fb-pos td:nth-child(2){grid-column:2/4;align-self:start}
+  #fbRePositionen .fb-pos td.betrag{grid-column:4/6;align-self:start;padding-top:8px}
+  #fbRePositionen .fb-pos td:nth-child(1){align-self:start;padding-top:8px}
+  .fb-pos td.betrag{font-family:"IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .fb-pos td.num>span:first-child:not(.fb-zr){display:block;padding-top:6px}
+  .fb-pos tr.fb-eigen td:nth-child(1){padding-top:0!important}.fb-pos tr.fb-eigen td:nth-child(1) .fb-mini{padding:8px 6px;margin-right:0}
 }
 .fb-re-summe{display:grid;justify-content:end;gap:3px;margin:12px 0 4px;font-size:14.5px;text-align:right}
 .fb-re-summe b{font-size:17px}
@@ -981,6 +999,10 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
 .re-pos td{padding:6px 8px;border-bottom:1px solid #e3dfd3;vertical-align:top}
 .re-pos td{white-space:normal;overflow-wrap:break-word;word-break:normal}   /* lange Leistungstexte umbrechen (allgemeine Tabellenregel aufheben) */
 .re-pos .r{text-align:right;white-space:nowrap}
+.re-pos .re-luecke td{padding:0!important;border:0}
+@media (min-width:641px){.re-pos .d{white-space:nowrap}}
+.re-pdf .re-pos .d{white-space:nowrap}
+.re-pdf .re-blatt>*{flex-shrink:0}
 .re-summen{margin:12px 0 0 auto;width:280px}
 .re-summen div{display:flex;justify-content:space-between;padding:3px 8px}
 .re-summen .gesamt{border-top:2px solid #3F7059;font-weight:700;font-size:15px;margin-top:4px;padding-top:6px}
@@ -994,6 +1016,7 @@ dialog#fbDialog::backdrop{background:rgba(20,24,18,.45)}
   body.druck-rechnung #rechnungDruck{position:static;background:none;padding:0;overflow:visible}
   body.druck-rechnung .re-werkzeug,body.druck-rechnung .re-pdf-hinweis{display:none}
   body.druck-rechnung .re-blatt{max-width:none;padding:0;border-radius:0}
+  .re-pos tr,.re-summen{break-inside:avoid}
 }
 
 @media print{
@@ -1331,7 +1354,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
 
     <!-- Auswahllisten für die Eingabefelder -->
     <datalist id="fbListeMandanten"></datalist><datalist id="fbListeTaetigkeiten"></datalist>
-    <datalist id="fbListeKulturen"></datalist><datalist id="fbListeEinheiten"></datalist><datalist id="fbListeMwst"><option value="19"><option value="7"><option value="7,8"><option value="0"></datalist><datalist id="fbListeArtikel"></datalist>
+    <datalist id="fbListeKulturen"></datalist><datalist id="fbListeEinheiten"></datalist><datalist id="fbListeMwst"><option value="19"><option value="7"><option value="7,8"><option value="0"></datalist>
     <datalist id="fbListeOrte"></datalist><datalist id="fbListeMittel"></datalist>
   </div>
 </section>
@@ -5076,6 +5099,16 @@ function fbZahl(v){
   return Number.isFinite(n) ? n : null;
 }
 function fbZahlText(n, stellen = 2){ return n === null || n === undefined || n === "" ? "" : Number(n).toLocaleString("de-DE", {maximumFractionDigits: stellen}); }
+// Zahl für ein Eingabefeld: ohne Tausenderpunkt („1200“, nicht „1.200“ – das würde sonst als 1,2 gelesen)
+function fbZahlFeld(n, stellen = 2){ return n === null || n === undefined || n === "" ? "" : Number(n).toLocaleString("de-DE", {maximumFractionDigits: stellen, useGrouping: false}); }
+// Getippte Menge oder Preis auf der Rechnung: „1.200“ und „1.200,50“ sind Tausender, „1.5“ bleibt 1,5
+function fbZahlDe(v){
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const t = String(v ?? "").replace(/[\s€]/g, "");
+  return fbZahl(/^-?\d{1,3}(\.\d{3})+(,\d*)?$/.test(t) ? t.replace(/\./g, "") : t);
+}
+// Einzelpreis: mindestens 2 Nachkommastellen, bei z. B. 1,459 €/l alle (sonst passt Menge × Preis nicht zum Betrag)
+function fbEinzelpreis(n){ return (Number(n) || 0).toLocaleString("de-DE", {style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4}); }
 function fbEuro(n){ return (Number(n) || 0).toLocaleString("de-DE", {style: "currency", currency: "EUR"}); }
 function fbHeuteIso(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function fbDatumAnzeige(iso){ if (!iso) return ""; const t = String(iso).slice(0, 10).split("-"); return t.length === 3 ? `${t[2]}.${t[1]}.${t[0]}` : iso; }
@@ -5140,6 +5173,7 @@ function fbRechnungAnwenden(d, a){
   const standardSatz = a.mwst === undefined || a.mwst === null ? 19 : Number(a.mwst) * 100;
   let netto = 0;
   pos.forEach(p => {
+    if (p.bis && p.bis < p.datum) throw new Error("Beim Zeitraum liegt „bis“ vor „von“");
     p.menge = Number(p.menge) || 0; p.preis = Number(p.preis) || 0; p.betrag = Math.round(p.menge * p.preis * 100) / 100;
     p.mwst = p.mwst === undefined || p.mwst === null || p.mwst === "" ? standardSatz : Number(p.mwst);
     if (!(p.mwst >= 0 && p.mwst <= 100)) throw new Error("Ungültiger MwSt-Satz bei einer Position");
@@ -6892,6 +6926,88 @@ function fbBearbeitenRoh(id){
 
 // --- Rechnung ----------------------------------------------------------
 let fbRe = {mandant: "", positionen: {}};
+// Leistungszeitraum einer Position: „01.–30.11.2026“ (bis leer = ein Tag)
+function fbZeitraum(p){
+  const von = String((p && p.datum) || "").slice(0, 10), bis = String((p && p.bis) || "").slice(0, 10);
+  if (!bis || bis === von) return fbDatumAnzeige(von);
+  if (von.slice(0, 7) === bis.slice(0, 7)) return `${von.slice(8)}.–${fbDatumAnzeige(bis)}`;
+  if (von.slice(0, 4) === bis.slice(0, 4)) return `${von.slice(8)}.${von.slice(5, 7)}.–${fbDatumAnzeige(bis)}`;
+  return `${fbDatumAnzeige(von)} – ${fbDatumAnzeige(bis)}`;
+}
+function fbMonatsEnde(iso){ const [j, m] = String(iso).split("-").map(Number); return `${iso.slice(0, 7)}-${String(new Date(j, m, 0).getDate()).padStart(2, "0")}`; }
+// Datum einer Position im Formular. fest = Datum aus der Feldliste (erst als Zeitraum änderbar)
+function fbDatumZelle(p, fest){
+  if (p.zr) return `<span class="fb-zr"><label>von<input type="date" data-k="datum" value="${esc(p.datum)}" aria-label="Leistung von"></label><label>bis<input type="date" data-k="bis" value="${esc(p.bis || "")}" aria-label="Leistung bis"></label>
+    <span class="fb-zr-kn"><button type="button" class="fb-mini" data-zr="monat">ganzer Monat</button><button type="button" class="fb-mini" data-zr="weg">nur 1 Tag</button></span></span>`;
+  return `${fest ? `<span>${esc(fbDatumAnzeige(p.datum))}</span>` : `<input type="date" data-k="datum" value="${esc(p.datum)}" aria-label="Leistungsdatum">`} <button type="button" class="fb-mini" data-zr="an">＋ Zeitraum</button>`;
+}
+function fbZeitraumKlick(p, was, urspruenglich){
+  if (was === "an") Object.assign(p, {zr: true, bis: p.bis || p.datum});
+  else if (was === "monat"){ const d = p.datum || fbHeuteIso(); Object.assign(p, {datum: d.slice(0, 8) + "01", bis: fbMonatsEnde(d)}); }
+  else Object.assign(p, {zr: false, bis: "", datum: urspruenglich || p.datum});
+}
+// Bezeichnung: § 14 Abs. 4 Nr. 5 UStG verlangt Art und Umfang. Eine feste Namensliste gibt es nicht, aber Sammelwörter reichen nicht.
+const FB_UNGENAU = /^((lohn|feld|maschinen)?arbeit(en)?|(dienst)?leistung(en)?|div(\.|erses?)?|sonstige[rs]?|verschiedenes|material|position( \d+)?|pauschale?|verkauf|maschinenverkauf|tierverkauf|(wie|nach|lt\.?|laut) (besprochen|vereinbart|absprache|vereinbarung|angebot|lieferschein)|.{1,2})\.?$/i;
+function fbTextHinweis(text){
+  const t = String(text || "").trim();
+  if (!t || !FB_UNGENAU.test(t)) return "";
+  return /tier/i.test(t) ? "Zu ungenau: bitte Tier und Ohrmarke dazuschreiben." : /verkauf/i.test(t) ? "Zu ungenau: bitte dazuschreiben, was verkauft wurde." : "Zu ungenau: bitte dazuschreiben, was genau gemacht oder geliefert wurde, z. B. „Mähen Grünland, Hinterfeld“.";
+}
+// Vorschläge für eigene Positionen: eigene Artikel zuerst, dann übliche Bezeichnungen
+const FB_POS_VORSCHLAEGE = [["Dieselkraftstoff", "l"], ["Anfahrt", "km"], ["Arbeitszeit Fahrer", "h"], ["Maschinenmiete", "h"], ["Stretchfolie für Rundballen", "Rolle"], ["Netzbindung für Rundballen", "Ballen"]];
+function fbPosVorschlaege(text){
+  const t = String(text || "").trim().toLowerCase(), liste = [];
+  ((fbDaten && fbDaten.standardpreise) || []).forEach(a => { if (a["Tätigkeit"]) liste.push({text: a["Tätigkeit"], einheit: a.Einheit || "", preis: fbZahlFeld(fbZahl(a["Preis (€)"]), 4), mwst: fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1)}); });
+  FB_POS_VORSCHLAEGE.forEach(([text, einheit]) => { if (!liste.some(x => x.text.toLowerCase() === text.toLowerCase())) liste.push({text, einheit}); });
+  return liste.filter(x => !t || (x.text.toLowerCase().includes(t) && x.text.toLowerCase() !== t)).slice(0, 6);
+}
+// Textfeld einer Position: wächst mit (langer Name, Umschalt/Enter = neue Zeile), zeigt Hinweis und Vorschläge
+const fbHoeheBeob = window.ResizeObserver ? new ResizeObserver(e => e.forEach(x => { const w = Math.round(x.contentRect.width); if (w && x.target._breite !== w){ x.target._breite = w; requestAnimationFrame(() => fbTextHoehe(x.target)); } })) : null;
+function fbTextHoehe(t){ if (!t.offsetWidth) return; t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+function fbTextFeld(p, attr = ""){ return `<textarea data-k="text" rows="1" ${attr}>${esc(p.text)}</textarea><small class="fb-ungenau" data-hinweis>${esc(fbTextHinweis(p.text))}</small>`; }
+function fbTextFelder(box, nimm){
+  box.querySelectorAll('textarea[data-k="text"]').forEach(t => {
+    fbTextHoehe(t); if (fbHoeheBeob) fbHoeheBeob.observe(t);
+    const hinweis = t.parentElement.querySelector("[data-hinweis]");
+    t.addEventListener("input", () => { fbTextHoehe(t); hinweis.textContent = fbTextHinweis(t.value); });
+    if (!nimm || !t.hasAttribute("data-vorschlag")) return;
+    const v = document.createElement("div"); v.className = "fb-vorschlag"; v.hidden = true; t.after(v);
+    const zeigen = () => {
+      const l = fbPosVorschlaege(t.value);
+      v.innerHTML = l.map((x, i) => `<button type="button" class="fb-mini" data-v="${i}">${esc(x.text)}</button>`).join(""); v.hidden = !l.length;
+      v.querySelectorAll("button").forEach(b => { b.addEventListener("pointerdown", e => e.preventDefault()); b.addEventListener("click", () => { v.hidden = true; nimm(t, l[Number(b.dataset.v)]); }); });
+    };
+    t.addEventListener("focus", zeigen); t.addEventListener("input", zeigen);
+    t.addEventListener("blur", () => setTimeout(() => { v.hidden = true; }, 250));
+  });
+}
+// Vorschlag oder Artikel in die Zeile übernehmen (nur was der Artikel mitbringt)
+function fbArtikelNehmen(tr, p, a){
+  Object.assign(p, {text: a.text, einheit: a.einheit || p.einheit, ...(a.preis ? {preis: a.preis} : {}), ...(a.mwst ? {mwst: a.mwst} : {})});
+  ["text", "einheit", "preis", "mwst"].forEach(k => { const el = tr.querySelector(`[data-k="${k}"]`); if (el) el.value = p[k]; });
+  const t = tr.querySelector('textarea[data-k="text"]'); fbTextHoehe(t); t.parentElement.querySelector("[data-hinweis]").textContent = fbTextHinweis(p.text);
+}
+// Diesel zur Arbeit: „30 l Diesel“, „Sprit 40 Liter“ aus der Bemerkung (l/ha ist keine Gesamtmenge)
+function fbDieselAusText(t){
+  const s = String(t || ""), l = "(\\d+(?:[.,]\\d+)?)\\s*(?:l|liter)\\b(?!\\s*(?:\\/|je|pro))", w = "(?:diesel|sprit|kraftstoff)[a-zäöü]*";
+  const m = s.match(new RegExp(l + "\\s*" + w, "i")) || s.match(new RegExp(w + "\\s*:?\\s*" + l, "i"));
+  return m ? m[1].replace(".", ",") : "";
+}
+// Dieselpreis: Artikel „Diesel…“ aus den Stammdaten, sonst der Preis von der letzten Rechnung
+function fbDieselPreis(){
+  const st = ((fbDaten && fbDaten.standardpreise) || []).find(a => /^diesel/i.test(a["Tätigkeit"] || "") && /^l(iter)?$/i.test(a.Einheit || "") && fbZahl(a["Preis (€)"]) > 0);
+  if (st) return fbZahlFeld(fbZahl(st["Preis (€)"]), 4);
+  const re = ((fbDaten && fbDaten.rechnungen) || []).filter(x => !x._box && !x.Art && Array.isArray(x.Positionen)).slice().sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
+  for (const x of re){ const p = x.Positionen.find(y => /^diesel/i.test(y.text || "") && y.einheit === "l" && Number(y.preis) > 0); if (p) return fbZahlFeld(p.preis, 4); }
+  return "";
+}
+// Position für eine eigene Zeile bei „Aus Feldarbeiten“ – gleicher MwSt-Satz wie die Arbeiten (Nebenleistung folgt der Hauptleistung)
+function fbEigeneLeer(){
+  const erste = fbReAuswahl().find(p => !p.frei);
+  return {id: "eigen-" + fbNeueId(), an: true, frei: true, eigen: true, datum: erste ? erste.datum : $fb("fbReDatum").value || fbHeuteIso(), bis: erste ? erste.bis || "" : "", zr: !!(erste && erste.zr), text: "", menge: "1", einheit: "", preis: "", taetigkeit: "",
+    mwst: erste ? erste.mwst : fbRe.art === "gutschrift" ? "7,8" : "19"};
+}
+function fbRePos(id){ return fbRe.positionen[id] || (fbRe.eigene || []).find(p => p.id === id); }
 // Rechnung oder Gutschrift aus der Feldliste (Gutschrift: wir kaufen dem Mandanten z. B. den Weizen ab Feld ab)
 function fbRenderReArt(){
   const gs = fbRe.art === "gutschrift", name = gs ? "Gutschrift" : "Rechnung";
@@ -7090,16 +7206,31 @@ function fbRenderRePositionen(){
       // Gutschrift: Kaufpreis ist kein Lohnarbeitspreis → Preis leer lassen, Text „Weizen ab Feld, Schlag“, MwSt Durchschnittssatz vorschlagen
       text: gs ? (a.Kultur || "Ernte") + " ab Feld" + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "")
                : [a["Tätigkeit"], a.Kultur].filter(Boolean).join(" ") + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "") + (a["Mittel / Dünger"] ? " (" + a["Mittel / Dünger"] + ")" : ""),
-      menge: menge === null ? "" : fbZahlText(menge, 2), preis: gs ? "" : fbZahlText(fbPreisVorschlag(a["Tätigkeit"], einheit, mandant), 2),
+      menge: menge === null ? "" : fbZahlFeld(menge, 2), preis: gs ? "" : fbZahlFeld(fbPreisVorschlag(a["Tätigkeit"], einheit, mandant), 4),
       mwst: gs ? "7,8" : fbZahlText(fbIstVerkauf(a["Tätigkeit"]) ? fbVerkaufMwst(a) : fbMwstVorschlag(a["Tätigkeit"], einheit, mandant), 1),
-      bem: String(a.Bemerkung || "").trim(), bemAn: false,
+      bem: String(a.Bemerkung || "").trim(), bemAn: false, bis: "", zr: false, dieselAn: false, dl: "", dp: "",
+      kurz: [a["Tätigkeit"], a.Kultur].filter(Boolean).join(" ") + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : ""),
     };
   });
   // Oben nur, was in die Rechnung kommt; alle übrigen offenen Arbeiten zugeklappt darunter
+  const dieselZeile = p => {
+    const vor = fbDieselAusText(p.bem);
+    return p.dieselAn ? `<span class="fb-diesel">⛽ Diesel <input data-k="dl" inputmode="decimal" value="${esc(p.dl)}" placeholder="Liter" aria-label="Liter Diesel"> l × <input data-k="dp" inputmode="decimal" value="${esc(p.dp)}" placeholder="Preis" aria-label="Dieselpreis je Liter"> € <button type="button" class="fb-mini" data-diesel="weg" aria-label="Diesel entfernen">✕</button><small data-diesel-info></small></span>`
+      : `<button type="button" class="fb-mini" data-diesel="an">⛽ Diesel${vor ? ` ${esc(vor)} l` : ""} dazu</button>`;
+  };
+  const eigenZeile = p => `<tr data-id="${esc(p.id)}" class="fb-eigen">
+      <td><button class="fb-mini" type="button" data-eigen-weg aria-label="Position löschen">✕</button></td>
+      <td class="num">${fbDatumZelle(p)}</td>
+      <td>${fbTextFeld(p, 'data-vorschlag placeholder="Was? z. B. Diesel, Anfahrt …" aria-label="Eigene Position"')}</td>
+      <td><input class="klein" data-k="menge" inputmode="decimal" value="${esc(p.menge)}" placeholder="Menge" aria-label="Menge"></td>
+      <td><input class="klein" data-k="einheit" list="fbListeEinheiten" value="${esc(p.einheit)}" placeholder="Einheit" aria-label="Einheit"></td>
+      <td><input class="klein" data-k="preis" inputmode="decimal" value="${esc(p.preis)}" placeholder="Preis €" aria-label="Preis je Einheit"></td>
+      <td><input class="klein mwst" data-k="mwst" inputmode="decimal" list="fbListeMwst" value="${esc(p.mwst)}" placeholder="%" aria-label="MwSt in Prozent"></td>
+      <td class="betrag" data-betrag></td></tr>`;
   const zeile = a => { const p = fbRe.positionen[a.ID]; return `<tr data-id="${esc(a.ID)}" class="${p.an ? "" : "aus"}">
       <td><input type="checkbox" data-k="an" ${p.an ? "checked" : ""} aria-label="in die Rechnung"></td>
-      <td class="num">${esc(fbDatumAnzeige(p.datum))}${a.Mandant !== mandant ? `<br><small class="fb-umschreiben">stand bei „${esc(fbIstEigen(a.Mandant) ? "eigen" : a.Mandant)}“</small>` : ""}${a.Rechnung ? `<br><small class="fb-umschreiben fb-schon">⚠ schon in Rechnung ${esc(a.Rechnung)}</small>` : ""}</td>
-      <td><input data-k="text" value="${esc(p.text)}">${p.bem ? `<button type="button" class="fb-bem" data-bem aria-pressed="${!!p.bemAn}">${p.bemAn ? "✓ Bemerkung übernommen" : "+ Bemerkung übernehmen"}: <i>${esc(p.bem)}</i></button>` : ""}</td>
+      <td class="num">${p.an ? fbDatumZelle(p, true) : esc(fbDatumAnzeige(p.datum))}${a.Mandant !== mandant ? `<br><small class="fb-umschreiben">stand bei „${esc(fbIstEigen(a.Mandant) ? "eigen" : a.Mandant)}“</small>` : ""}${a.Rechnung ? `<br><small class="fb-umschreiben fb-schon">⚠ schon in Rechnung ${esc(a.Rechnung)}</small>` : ""}</td>
+      <td>${fbTextFeld(p, 'aria-label="Leistung"')}${p.an && fbRe.art !== "gutschrift" && !fbIstVerkauf(p.taetigkeit) ? dieselZeile(p) : ""}${p.bem ? `<button type="button" class="fb-bem" data-bem aria-pressed="${!!p.bemAn}">${p.bemAn ? "✓ Bemerkung übernommen" : "+ Bemerkung übernehmen"}: <i>${esc(p.bem)}</i></button>` : ""}</td>
       <td><input class="klein" data-k="menge" inputmode="decimal" value="${esc(p.menge)}" placeholder="Menge" aria-label="Menge"></td>
       <td><input class="klein" data-k="einheit" list="fbListeEinheiten" value="${esc(p.einheit)}" placeholder="Einheit" aria-label="Einheit"></td>
       <td><input class="klein" data-k="preis" inputmode="decimal" value="${esc(p.preis)}" placeholder="Preis €" aria-label="Preis je Einheit"></td>
@@ -7107,9 +7238,11 @@ function fbRenderRePositionen(){
       <td class="betrag" data-betrag></td></tr>`; };
   const kopf = `<thead><tr><th></th><th>Datum</th><th>Leistung</th><th>Menge</th><th>Einheit</th><th>Preis/Einheit €</th><th>MwSt %</th><th class="r">Betrag netto</th></tr></thead>`;
   const drin = pos.filter(a => fbRe.positionen[a.ID].an), weitere = pos.filter(a => !fbRe.positionen[a.ID].an);
-  $fb("fbRePositionen").innerHTML = (drin.length
-      ? `<div class="table-scroll"><table class="fb-pos">${kopf}<tbody>${drin.map(zeile).join("")}</tbody></table></div>`
+  const eigene = fbRe.eigene || (fbRe.eigene = []);
+  $fb("fbRePositionen").innerHTML = (drin.length || eigene.length
+      ? `<div class="table-scroll"><table class="fb-pos">${kopf}<tbody>${drin.map(zeile).join("")}${eigene.map(eigenZeile).join("")}</tbody></table></div>`
       : `<div class="bs-status">Noch keine Arbeit in der Rechnung – unten aufklappen und Arbeiten anhaken.</div>`)
+    + `<button class="btn small" type="button" id="fbReEigen" style="margin-top:8px">＋ Eigene Position</button>`
     + (weitere.length ? `<details class="fb-re-weitere" id="fbReWeitere" ${fbRe.weitereOffen ? "open" : ""}>
         <summary>Weitere noch nicht abgerechnete Arbeiten von ${esc(fbIstEigen(mandant) ? "eigen" : mandant)} <b>(${weitere.length})</b> – zum Hinzufügen aufklappen</summary>
         <div class="table-scroll"><table class="fb-pos">${kopf}<tbody>${weitere.map(zeile).join("")}</tbody></table></div></details>` : "");
@@ -7127,11 +7260,28 @@ function fbRenderRePositionen(){
   }));
   const weitBox = $fb("fbReWeitere");
   if (weitBox) weitBox.addEventListener("toggle", () => { fbRe.weitereOffen = weitBox.open; });
-  $fb("fbRePositionen").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+  const rbox = $fb("fbRePositionen");
+  $fb("fbReEigen").addEventListener("click", () => { fbRe.eigene.push(fbEigeneLeer()); fbRenderRePositionen(); const t = rbox.querySelectorAll("tr.fb-eigen textarea"); t[t.length - 1].focus(); });
+  rbox.querySelectorAll("[data-eigen-weg]").forEach(b => b.addEventListener("click", () => { fbRe.eigene = fbRe.eigene.filter(p => p.id !== b.closest("tr").dataset.id); fbRenderRePositionen(); }));
+  rbox.querySelectorAll("[data-zr]").forEach(b => b.addEventListener("click", () => {
+    const id = b.closest("tr").dataset.id, p = fbRePos(id), a = fbArbeiten().find(x => x.ID === id);
+    if (p) fbZeitraumKlick(p, b.dataset.zr, a ? String(a.Datum || "").slice(0, 10) : "");
+    fbRenderRePositionen();
+  }));
+  rbox.querySelectorAll("[data-diesel]").forEach(b => b.addEventListener("click", () => {
+    const id = b.closest("tr").dataset.id, p = fbRePos(id), an = b.dataset.diesel === "an";
+    if (p) Object.assign(p, an ? {dieselAn: true, dl: p.dl || fbDieselAusText(p.bem), dp: p.dp || fbDieselPreis()} : {dieselAn: false, dl: "", dp: ""});
+    fbRenderRePositionen();
+    const f = an && rbox.querySelector(`tr[data-id="${CSS.escape(id)}"] [data-k="${p && p.dl ? "dp" : "dl"}"]`); if (f) f.focus();
+  }));
+  fbTextFelder(rbox, (t, art) => { const tr = t.closest("tr"), p = fbRePos(tr.dataset.id); if (!p) return; const mwst = p.mwst; fbArtikelNehmen(tr, p, art); if (/^diesel/i.test(p.text)){ p.mwst = mwst; tr.querySelector('[data-k="mwst"]').value = mwst; if (!p.preis){ p.preis = fbDieselPreis(); tr.querySelector('[data-k="preis"]').value = p.preis; } } fbRenderReSumme(); });
+  $fb("fbRePositionen").querySelectorAll("input, textarea").forEach(inp => inp.addEventListener("input", () => {
     const tr = inp.closest("tr"), id = tr.dataset.id;
     // Liste wurde inzwischen neu aufgebaut (Rechnung erstellt, Abgleich): veraltete Zeile → neu zeichnen statt abstürzen
-    if (!fbRe.positionen[id]) return fbRenderRePositionen();
-    fbRe.positionen[id][inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value;
+    const p = fbRePos(id);
+    if (!p) return fbRenderRePositionen();
+    p[inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value;
+    inp.classList.remove("fehlt");
     if (inp.type === "checkbox"){
       // aus "Weitere" angehakt → nach oben in die Rechnung; oben abgehakt bleibt die Zeile (grau) stehen
       if (inp.checked && tr.closest("#fbReWeitere")) return fbRenderRePositionen();
@@ -7157,17 +7307,30 @@ function fbRePosListe(){
   return [...eigene, ...fremde].sort((a, b) => String(a.Datum).localeCompare(String(b.Datum)));
 }
 function fbReAuswahl(){
-  return fbRePosListe().map(a => ({id: a.ID, ...fbRe.positionen[a.ID]})).filter(p => p.an);
+  const aus = [];
+  fbRePosListe().map(a => ({id: a.ID, ...fbRe.positionen[a.ID]})).filter(p => p.an).forEach(p => {
+    const l = p.dieselAn ? fbZahlDe(p.dl) : null, preis = fbZahlDe(p.dp);
+    if (!(l > 0)) return aus.push(p);
+    // mit Preis: eigene Zeile · ohne Preis: Liter stehen nur dabei (der Kunde braucht sie für die Agrardiesel-Erstattung, § 103 Abs. 6 EnergieStV)
+    if (!(preis > 0)) return aus.push({...p, text: `${String(p.text || "").trim()}\nDieselverbrauch: ${fbZahlText(l, 2)} l (im Preis enthalten)`});
+    aus.push(p, {id: "diesel-" + p.id, zu: p.id, an: true, frei: true, datum: p.datum, bis: p.bis, zr: p.zr, text: `Dieselkraftstoff für ${p.kurz || String(p.text || "").trim().split("\n")[0]}`, taetigkeit: "", menge: l, einheit: "l", preis, mwst: p.mwst});
+  });
+  (fbRe.eigene || []).forEach(p => { if (String(p.text).trim() || fbZahlDe(p.preis)) aus.push({...p}); });
+  return aus;
 }
 function fbRenderReSumme(){
   let netto = 0;
   const pos = [];
+  const rechne = p => Math.round((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0) * 100) / 100;
   $fb("fbRePositionen").querySelectorAll("tr[data-id]").forEach(tr => {
-    const p = fbRe.positionen[tr.dataset.id];
-    const betrag = Math.round((fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * 100) / 100;
+    const p = fbRePos(tr.dataset.id); if (!p) return;
+    const betrag = rechne(p);
     tr.querySelector("[data-betrag]").textContent = p.an && betrag ? fbEuro(betrag) : "";
-    if (p.an){ netto += betrag; pos.push({betrag, mwst: fbZahl(p.mwst) ?? 19}); }
+    const di = tr.querySelector("[data-diesel-info]");
+    if (di){ const l = fbZahlDe(p.dl), pr = fbZahlDe(p.dp);
+      di.textContent = !(l > 0) ? "Liter eintragen. Damit kann der Kunde die Agrardiesel-Erstattung beantragen." : pr > 0 ? `eigene Zeile auf der Rechnung: ${fbEuro(Math.round(l * pr * 100) / 100)} netto` : "Ohne Preis: Die Liter stehen dabei, sind aber im Preis der Arbeit enthalten."; }
   });
+  fbReAuswahl().forEach(p => { const betrag = rechne(p); netto += betrag; pos.push({betrag, mwst: fbZahl(p.mwst) ?? 19}); });
   const gruppen = fbMwstGruppen(pos);
   const mwst = gruppen.reduce((s, g) => s + g.steuer, 0);
   $fb("fbReSumme").innerHTML = `<div>Netto: ${fbEuro(netto)}</div>${gruppen.map(g => `<div>MwSt ${fbZahlText(g.satz, 1)} %${gruppen.length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}: ${fbEuro(g.steuer)}</div>`).join("") || "<div>MwSt: 0,00 €</div>"}<div><b>Gesamt: ${fbEuro(netto + mwst)}</b></div>`;
@@ -7257,9 +7420,6 @@ function fbRenderFrei(){
   $fb("fbFrKunde").innerHTML = `<option value="">– Kunde wählen –</option>${kunden.map(m => `<option value="${esc(m.Kurzname)}" ${m.Kurzname === fbFrei.kunde ? "selected" : ""}>${esc(m.Kurzname)}${m.Name && m.Name !== m.Kurzname ? " – " + esc(m.Name) : ""}</option>`).join("")}<option value="__neu">＋ Neuer ${fbFrei.art === "gutschrift" ? "Lieferant" : "Kunde"} …</option>`;
   $fb("fbFrKunde").options[0].textContent = fbFrei.art === "gutschrift" ? "– Lieferant wählen –" : "– Kunde wählen –";
   if (!$fb("fbFrDatum").value) $fb("fbFrDatum").value = fbHeuteIso();
-  // Artikelliste für die Vorschläge
-  const artikel = [...new Set(((fbDaten && fbDaten.standardpreise) || []).map(p => p["Tätigkeit"]).filter(Boolean))];
-  $fb("fbListeArtikel").innerHTML = artikel.map(a => `<option value="${esc(a)}">`).join("");
   const adr = kunden.find(m => m.Kurzname === fbFrei.kunde);
   $fb("fbFrAdresse").innerHTML = !fbFrei.kunde ? "" : adr && adr.Name && adr["Straße"] && adr["PLZ Ort"]
     ? `<b>Rechnung an:</b> ${esc(adr.Name)}, ${esc(adr["Straße"])}, ${esc(adr["PLZ Ort"])} <a href="#" id="fbFrAdrAendern">ändern</a>`
@@ -7269,8 +7429,8 @@ function fbRenderFrei(){
   fbRenderFreiArt();
   if (!fbFrei.positionen.length) fbFrei.positionen.push(fbFreiLeer());
   const zeile = (p, i) => `<tr data-i="${i}">
-      <td><input type="date" data-k="datum" value="${esc(p.datum)}" aria-label="Leistungsdatum"></td>
-      <td><input data-k="text" list="fbListeArtikel" value="${esc(p.text)}" placeholder="z. B. Zuchtkalb, Ohrmarke …" aria-label="Was"></td>
+      <td>${fbDatumZelle(p)}</td>
+      <td>${fbTextFeld(p, 'data-vorschlag placeholder="z. B. Zuchtkalb, Ohrmarke …" aria-label="Was"')}</td>
       <td><input class="klein" data-k="menge" inputmode="decimal" value="${esc(p.menge)}" placeholder="Menge" aria-label="Menge"></td>
       <td><input class="klein" data-k="einheit" list="fbListeEinheiten" value="${esc(p.einheit)}" placeholder="Stk" aria-label="Einheit"></td>
       <td><input class="klein" data-k="preis" inputmode="decimal" value="${esc(p.preis)}" placeholder="Preis €" aria-label="Preis je Einheit"></td>
@@ -7280,7 +7440,9 @@ function fbRenderFrei(){
   $fb("fbFrPositionen").innerHTML = `<div class="table-scroll"><table class="fb-pos fb-fr-pos"><thead><tr><th>Datum</th><th>Was</th><th>Menge</th><th>Einheit</th><th>Preis/Einheit €</th><th>MwSt %</th><th class="r">Betrag netto</th><th></th></tr></thead>
     <tbody>${fbFrei.positionen.map(zeile).join("")}</tbody></table></div>
     <button class="btn small" type="button" id="fbFrNeu" style="margin-top:8px">＋ Position</button>`;
-  $fb("fbFrPositionen").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+  $fb("fbFrPositionen").querySelectorAll("[data-zr]").forEach(b => b.addEventListener("click", () => { fbZeitraumKlick(fbFrei.positionen[Number(b.closest("tr").dataset.i)], b.dataset.zr); fbRenderFrei(); }));
+  fbTextFelder($fb("fbFrPositionen"), (t, art) => { const tr = t.closest("tr"); fbArtikelNehmen(tr, fbFrei.positionen[Number(tr.dataset.i)], art); fbFreiSumme(); });
+  $fb("fbFrPositionen").querySelectorAll("input, textarea").forEach(inp => inp.addEventListener("input", () => {
     const p = fbFrei.positionen[Number(inp.closest("tr").dataset.i)];
     p[inp.dataset.k] = inp.value;
     inp.classList.remove("fehlt");
@@ -7289,7 +7451,7 @@ function fbRenderFrei(){
       const a = ((fbDaten && fbDaten.standardpreise) || []).find(x => x["Tätigkeit"] === inp.value.trim());
       if (a){
         const tr = inp.closest("tr");
-        p.einheit = a.Einheit || p.einheit; p.preis = fbZahlText(fbZahl(a["Preis (€)"]), 2); p.mwst = fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1);
+        p.einheit = a.Einheit || p.einheit; p.preis = fbZahlFeld(fbZahl(a["Preis (€)"]), 4); p.mwst = fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1);
         tr.querySelector('[data-k="einheit"]').value = p.einheit; tr.querySelector('[data-k="preis"]').value = p.preis; tr.querySelector('[data-k="mwst"]').value = p.mwst;
       }
     }
@@ -7303,7 +7465,7 @@ function fbFreiSumme(){
   let netto = 0; const pos = [];
   $fb("fbFrPositionen").querySelectorAll("tr[data-i]").forEach(tr => {
     const p = fbFrei.positionen[Number(tr.dataset.i)];
-    const betrag = Math.round((fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * 100) / 100;
+    const betrag = Math.round((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0) * 100) / 100;
     tr.querySelector("[data-betrag]").textContent = betrag ? fbEuro(betrag) : "";
     netto += betrag; pos.push({betrag, mwst: fbZahl(p.mwst) ?? 19});
   });
@@ -7313,8 +7475,8 @@ function fbFreiSumme(){
 }
 function fbFreiErstellen(format){
   const auswahl = fbFrei.positionen.map((p, i) => ({...p, id: "frei-" + i, i, taetigkeit: ""}))
-    .filter(p => String(p.text).trim() || fbZahl(p.preis))
-    .map(p => ({...p, text: String(p.text).trim() || "Position", datum: p.datum || $fb("fbFrDatum").value || fbHeuteIso()}));
+    .filter(p => String(p.text).trim() || fbZahlDe(p.preis))
+    .map(p => ({...p, text: String(p.text).trim(), datum: p.datum || $fb("fbFrDatum").value || fbHeuteIso()}));
   const art = fbFrei.art, gs = art === "gutschrift";
   const extra = gs ? {steuer: ($fb("fbFrGsSteuer") || {}).value || "", iban: ($fb("fbFrGsIban") || {}).value || ""} : null;
   return fbRechnungAbschliessen({format, art, bezug: art === "korrektur" ? fbFrei.bezug : "", gs: extra, firma: fbFrei.firma, mandant: fbFrei.kunde, datum: $fb("fbFrDatum").value || fbHeuteIso(), auswahl, frei: true,
@@ -7342,16 +7504,22 @@ $fb("fbFrErstellenE").addEventListener("click", () => fbFreiErstellen("e-rechnun
 // format: "pdf" = normale Rechnung (PDF), "e-rechnung" = E-Rechnung (XML) + PDF zum Ansehen
 async function fbRechnungErstellen(format = "pdf"){
   $fb("fbRePositionen").querySelectorAll(".fehlt").forEach(x => x.classList.remove("fehlt"));
+  const ohneLiter = fbRePosListe().map(a => a.ID).filter(id => { const p = fbRe.positionen[id]; return p && p.an && p.dieselAn && !(fbZahlDe(p.dl) > 0); });
+  if (ohneLiter.length){
+    ohneLiter.forEach(id => { const f = $fb("fbRePositionen").querySelector(`tr[data-id="${CSS.escape(id)}"] [data-k="dl"]`); if (f) f.classList.add("fehlt"); });
+    fbReMeldung("Beim Diesel fehlen die Liter – rot markiert. Bitte eintragen oder den Diesel mit ✕ wieder wegnehmen."); return;
+  }
   const gs = fbRe.art === "gutschrift";
   return fbRechnungAbschliessen({format, art: gs ? "gutschrift" : "rechnung", gs: gs ? {steuer: ($fb("fbReGsSteuer") || {}).value || "", iban: ($fb("fbReGsIban") || {}).value || ""} : null,
     firma: $fb("fbReFirma").value, mandant: fbRe.mandant, datum: $fb("fbReDatum").value || fbHeuteIso(),
     auswahl: fbReAuswahl(), frei: false,
     markiere: (p, feld) => { const tr = $fb("fbRePositionen").querySelector(`tr[data-id="${CSS.escape(String(p.id))}"]`); if (tr) tr.querySelector(`[data-k="${feld}"]`).classList.add("fehlt"); },
-    fertig: () => { fbRe.positionen = {}; fbRe.vorauswahl = null; fbRe.iban = ""; fbAuswahlMerken = null; $fb("fbReInfo").textContent = ""; }});
+    fertig: () => { fbRe.positionen = {}; fbRe.eigene = []; fbRe.vorauswahl = null; fbRe.iban = ""; fbAuswahlMerken = null; $fb("fbReInfo").textContent = ""; }});
 }
 // Prüfen, Nummer vergeben, speichern, anzeigen – gleich für Rechnungen aus dem Feldbuch und freie Rechnungen
 async function fbRechnungAbschliessen(c){
-  const {format, firma, mandant, datum, auswahl} = c;
+  const {format, firma, mandant, datum} = c;
+  const auswahl = c.auswahl.map(p => ({...p, text: String(p.text || "").trim(), menge: fbZahlDe(p.menge), preis: fbZahlDe(p.preis), bis: p.zr && p.bis && p.bis !== p.datum ? p.bis : ""}));
   const art = c.art || "rechnung", gs = art === "gutschrift", ko = art === "korrektur", name = FB_ART_NAME[art];
   fbReMeldung("");
   const info = {set textContent(t){ fbReMeldung(t, /^✓/.test(t)); }};
@@ -7362,6 +7530,10 @@ async function fbRechnungAbschliessen(c){
   if (!auswahl.length){ info.textContent = c.frei ? "Mindestens eine Position eintragen." : "Mindestens eine Arbeit anhaken."; return; }
   const mwstFalsch = auswahl.filter(p => !(fbZahl(p.mwst) >= 0 && fbZahl(p.mwst) <= 100));
   if (mwstFalsch.length){ info.textContent = "Bei einer Position stimmt die MwSt nicht (0 bis 100 %)."; return; }
+  const ohneText = auswahl.filter(p => !p.text);
+  if (ohneText.length){ ohneText.forEach(p => c.markiere(p, "text")); info.textContent = `Bei ${ohneText.length === 1 ? "1 Position" : ohneText.length + " Positionen"} fehlt, was gemacht oder geliefert wurde (Pflichtangabe) – rot markiert.`; return; }
+  const zrFalsch = auswahl.filter(p => p.zr && (!p.datum || (p.bis && p.bis < p.datum)));
+  if (zrFalsch.length){ zrFalsch.forEach(p => c.markiere(p, "bis")); info.textContent = "Beim Zeitraum liegt „bis“ vor „von“ oder ein Datum fehlt – rot markiert."; return; }
   const ohne = auswahl.filter(p => !(fbZahl(p.menge) > 0) || !(fbZahl(p.preis) > 0));
   if (ohne.length){
     ohne.forEach(p => {
@@ -7410,12 +7582,15 @@ async function fbRechnungAbschliessen(c){
       && !confirm(`⚠ Ab 2027 Pflicht: ${name}en über 250 € an Betriebe (auch Landwirte) nur noch als E-${name}.\n\nPDF ist nur noch für Privatleute erlaubt. Abbrechen und „🧾 E-${name}“ nehmen?\n\nOK = trotzdem als PDF (nur bei Privatleuten).`)) return;
   const schon = c.frei ? [] : auswahl.map(p => fbArbeiten().find(a => a.ID === p.id)).filter(a => a && a.Rechnung);
   const warnung = schon.length ? `\n\n⚠ ACHTUNG: ${schon.length === 1 ? "1 Arbeit ist" : schon.length + " Arbeiten sind"} schon abgerechnet (${[...new Set(schon.map(a => a.Rechnung))].join(", ")}) und ${schon.length === 1 ? "kommt" : "kommen"} jetzt nochmal auf eine Rechnung. War die alte Rechnung falsch, sie danach unten unter „Bisherige Rechnungen“ stornieren.` : "";
-  if (!confirm(`${format === "e-rechnung" ? "E-" + name : name + " (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${gs ? "\n\nNur, wenn die Gutschrift mit dem Lieferanten vereinbart ist." : ""}${koHinweis}${warnung}`)) return;
+  const ungenau = auswahl.filter(p => fbTextHinweis(p.text)), spaeter = auswahl.filter(p => (p.bis || p.datum) > datum);
+  const pruefen = (ungenau.length ? `\n\n⚠ Zu ungenau für eine Rechnung: ${ungenau.map(p => `„${p.text}“`).join(", ")}. Der Kunde kann damit Ärger beim Vorsteuerabzug bekommen.` : "")
+    + (spaeter.length ? `\n\n⚠ Bei „${spaeter[0].text.split("\n")[0]}“ endet die Leistung (${fbDatumAnzeige(spaeter[0].bis || spaeter[0].datum)}) erst nach dem Rechnungsdatum.` : "");
+  if (!confirm(`${format === "e-rechnung" ? "E-" + name : name + " (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${gs ? "\n\nNur, wenn die Gutschrift mit dem Lieferanten vereinbart ist." : ""}${koHinweis}${warnung}${pruefen}`)) return;
   fbReMeldung(`Erstelle ${name} …`, true);
   try {
     const rechnung = await fbSofort({typ: "rechnung", firma, mandant, datum, format, quelle: c.frei ? "frei" : "feldbuch", nochmal: schon.map(a => a.ID),
       ...(gs ? {art: "gutschrift", lieferant} : ko ? {art: "korrektur", bezug: c.bezug} : {}),
-      positionen: auswahl.map(p => ({id: p.id, ...(c.frei ? {frei: true} : {}), datum: p.datum, text: p.text, taetigkeit: p.taetigkeit, menge: fbZahl(p.menge), einheit: p.einheit, preis: fbZahl(p.preis), mwst: fbZahl(p.mwst) ?? 19}))});
+      positionen: auswahl.map(p => ({id: p.id, ...(c.frei || p.frei ? {frei: true} : {}), datum: p.datum, ...(p.bis ? {bis: p.bis} : {}), text: p.text, taetigkeit: p.taetigkeit, menge: fbZahl(p.menge), einheit: p.einheit, preis: fbZahl(p.preis), mwst: fbZahl(p.mwst) ?? 19}))});
     c.fertig();
     // Steuernummer des Lieferanten für die nächste Gutschrift in den Stammdaten merken
     if (gs && lieferant.steuer !== (adr.Steuernummer || "") && !/^DE\d{9}$/i.test(lieferant.steuer.replace(/\s/g, ""))) fbAendern({typ: "mandant", mandant: {...adr, Steuernummer: lieferant.steuer}});
@@ -7522,7 +7697,7 @@ function fbRechnungZeigen(r){
     ${r.korrigiert ? `<p style="margin:0 0 12px;color:#b3261e">Zu dieser Rechnung gibt es die Korrektur Nr. ${esc(r.korrigiert)}.</p>` : ""}
     ${r.storniert && r.stornoDurch ? `<p style="margin:0 0 12px;color:#b3261e">Diese Rechnung wurde mit der Stornorechnung Nr. ${esc(r.stornoDurch)} storniert.</p>` : ""}
     <table class="re-pos"><thead><tr><th>Datum</th><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">MwSt</th><th class="r">Netto</th></tr></thead><tbody>
-      ${(r.positionen || []).map(p => `<tr><td>${esc(fbDatumAnzeige(p.datum))}</td><td>${esc(p.text || "")}</td><td class="r">${esc(fbZahlText(vz * p.menge))} ${esc(p.einheit || "")}</td><td class="r">${fbEuro(p.preis)}</td><td class="r">${esc(fbZahlText(p.mwst ?? (r.mwstSatz ?? 0.19) * 100, 1))} %</td><td class="r">${fbEuro(vz * (p.betrag ?? (p.menge * p.preis)))}</td></tr>`).join("")}
+      ${(r.positionen || []).map(p => `<tr><td class="d">${esc(fbZeitraum(p))}</td><td>${esc(p.text || "").replace(/\n/g, "<br>")}</td><td class="r">${esc(fbZahlText(vz * p.menge))} ${esc(p.einheit || "")}</td><td class="r">${fbEinzelpreis(p.preis)}</td><td class="r">${esc(fbZahlText(p.mwst ?? (r.mwstSatz ?? 0.19) * 100, 1))} %</td><td class="r">${fbEuro(vz * (p.betrag ?? (p.menge * p.preis)))}</td></tr>`).join("")}
     </tbody></table>
     <div class="re-summen"><div><span>Summe netto</span><span>${fbEuro(r.netto)}</span></div>${(r.gruppen && r.gruppen.length ? r.gruppen : [{satz: (r.mwstSatz ?? 0.19) * 100, netto: r.netto, steuer: r.mwst}]).map(g => `<div><span>MwSt ${esc(fbZahlText(g.satz, 1))} %${(r.gruppen || []).length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}</span><span>${fbEuro(g.steuer)}</span></div>`).join("")}<div class="gesamt"><span>Gesamtbetrag</span><span>${fbEuro(r.brutto)}</span></div></div>
     ${f["Hinweis auf Rechnung"] && !gs ? `<p style="margin-top:18px">${esc(f["Hinweis auf Rechnung"])}</p>` : ""}
@@ -7635,8 +7810,14 @@ function fbEinheitCode(e){
   // Hektar = Quadrathektometer (H18) – das alte "HAR" ist nicht mehr gültig
   const tab = {"ha": "H18", "hektar": "H18", "h": "HUR", "std": "HUR", "stunde": "HUR", "stunden": "HUR", "m³": "MTQ", "m3": "MTQ", "cbm": "MTQ", "kubik": "MTQ",
     "t": "TNE", "tonne": "TNE", "tonnen": "TNE", "dt": "DTN", "doppelzentner": "DTN", "kg": "KGM", "l": "LTR", "liter": "LTR", "km": "KMT", "m": "MTR",
-    "stk": "H87", "stück": "H87", "ballen": "H87", "pauschal": "LS", "psch": "LS", "tag": "DAY", "tage": "DAY"};
+    "rolle": "H87", "rollen": "H87", "stk": "H87", "stück": "H87", "ballen": "H87", "pauschal": "LS", "psch": "LS", "tag": "DAY", "tage": "DAY"};
   return tab[t] || "C62";
+}
+// Einheiten ohne eigenen amtlichen Code (Ballen, Wagen, Fass, Ztr …): die Menge steht zusätzlich in Worten in der Beschreibung,
+// sonst sieht der Empfänger nur „44 Stück“ (Leistungsumfang ist Pflicht, § 14 Abs. 4 Nr. 5 UStG)
+function fbMengeInWorten(p){
+  const e = String(p.einheit || "").trim(), code = fbEinheitCode(e);
+  return !e || (code !== "C62" && !(code === "H87" && !/^(stk|stück)\.?$/i.test(e))) ? "" : `Menge: ${fbZahlText(p.menge, 4)} ${e}`;
 }
 function fbXRechnungXml(r){
   const f = r.firma || {}, m = r.mandant || {};
@@ -7652,7 +7833,11 @@ function fbXRechnungXml(r){
   const brutto = Math.round((netto + steuer) * 100) / 100;
   const kat = satz => satz > 0 ? "S" : "E";
 
-  const daten = pos.map(p => String(p.datum || r.datum).slice(0, 10)).filter(Boolean).sort();
+  const von = p => String(p.datum || r.datum).slice(0, 10), bis = p => String(p.bis || p.datum || r.datum).slice(0, 10);
+  const daten = pos.flatMap(p => [von(p), bis(p)]).filter(Boolean).sort();
+  // 1. Zeile = Artikelname (BT-153), weitere Zeilen = Beschreibung (BT-154)
+  const artikel = p => { const z = String(p.text || p.taetigkeit || "Leistung").trim().split("\n").map(t => t.trim()).filter(Boolean), b = [...z.slice(1), fbMengeInWorten(p)].filter(Boolean).join("\n");
+    return `<ram:Name>${x(z[0])}</ram:Name>${b ? `<ram:Description>${x(b)}</ram:Description>` : ""}`; };
   const faellig = (() => { const d = new Date(String(r.datum).slice(0, 10) + "T12:00"); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })();
   // Stornorechnung/Korrektur = Belegart 381 mit positiven Beträgen und Verweis auf die Rechnung (BT-25/26).
   // Gutschrift = 389 („vom Leistungsempfänger ausgestellt“): Verkäufer ist der Lieferant, Käufer sind wir.
@@ -7686,12 +7871,12 @@ ${notizen.map(n => `    <ram:IncludedNote><ram:Content>${x(n)}</ram:Content></ra
   <rsm:SupplyChainTradeTransaction>
 ${pos.map((p, i) => `    <ram:IncludedSupplyChainTradeLineItem>
       <ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
-      <ram:SpecifiedTradeProduct><ram:Name>${x(p.text || p.taetigkeit || "Leistung")}</ram:Name></ram:SpecifiedTradeProduct>
+      <ram:SpecifiedTradeProduct>${artikel(p)}</ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${zahl(p.preis)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${fbEinheitCode(p.einheit)}">${zahl(p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${kat(p.mwst)}</ram:CategoryCode><ram:RateApplicablePercent>${zahl(p.mwst, 2)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
-        <ram:BillingSpecifiedPeriod><ram:StartDateTime>${tag(p.datum || r.datum)}</ram:StartDateTime><ram:EndDateTime>${tag(p.datum || r.datum)}</ram:EndDateTime></ram:BillingSpecifiedPeriod>
+        <ram:BillingSpecifiedPeriod><ram:StartDateTime>${tag(von(p))}</ram:StartDateTime><ram:EndDateTime>${tag(bis(p))}</ram:EndDateTime></ram:BillingSpecifiedPeriod>
         <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${betrag(p.betrag)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>`).join("\n")}
@@ -7799,6 +7984,24 @@ function fbSkriptLaden(url, pruef){
     document.head.appendChild(s);
   });
 }
+// Lange Rechnung: Zeilen, die über den Seitenrand gingen, komplett auf die nächste Seite schieben. Gibt die Seitenzahl zurück.
+const FB_SEITE = 1123;   // A4 bei 794 px Breite
+function fbPdfSeiten(blatt){
+  let seite = 1;
+  const oben = () => blatt.getBoundingClientRect().top;
+  [...blatt.children].flatMap(k => k.matches(".re-pos") ? [...k.querySelectorAll("tbody tr")] : [k]).filter(k => !k.matches(".re-kopf, .re-mitte, .re-fuss")).forEach(k => {
+    const r = k.getBoundingClientRect(), y = r.top - oben(), h = r.height;
+    while (y >= seite * FB_SEITE) seite++;
+    if (y + h <= seite * FB_SEITE - 44 || h > FB_SEITE - 100) return;
+    const luecke = seite * FB_SEITE + 48 - y; seite++;
+    const l = document.createElement(k.matches("tr") ? "tr" : "div");
+    l.className = "re-luecke"; l.style.height = luecke + "px"; if (k.matches("tr")) l.innerHTML = `<td colspan="6" style="height:${luecke}px"></td>`;
+    k.before(l);
+  });
+  const seiten = Math.max(1, Math.ceil((blatt.getBoundingClientRect().height - 2) / FB_SEITE));
+  blatt.style.height = seiten * FB_SEITE + "px";   // Fuß unten auf die letzte Seite
+  return seiten;
+}
 // Rechnung als A4-PDF: das Blatt wird in fester Breite (wie am PC) gezeichnet
 // und auf A4-Seiten verteilt – sieht also auf jedem Gerät gleich aus.
 async function fbRechnungPdf(blatt, name){
@@ -7812,17 +8015,19 @@ async function fbRechnungPdf(blatt, name){
   try {
     const bild = huelle.querySelector("img");
     if (bild && !bild.complete) await new Promise(r => { bild.onload = bild.onerror = r; });
+    const seiten = fbPdfSeiten(huelle.firstChild);
     const canvas = await html2canvas(huelle.firstChild, {scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false});
     const pdf = new jspdf.jsPDF({unit: "mm", format: "a4", compress: true});
     const breiteMm = 210, seiteMm = 297;
-    const pxProMm = canvas.width / breiteMm, seitePx = Math.floor(seiteMm * pxProMm);
-    for (let y = 0, seite = 0; y < canvas.height; y += seitePx, seite++){
+    const pxProMm = canvas.width / breiteMm, seitePx = Math.round(seiteMm * pxProMm);
+    for (let y = 0, seite = 0; seite < seiten && y < canvas.height; y += seitePx, seite++){
       const h = Math.min(seitePx, canvas.height - y);
       const teil = document.createElement("canvas");
       teil.width = canvas.width; teil.height = h;
       teil.getContext("2d").drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
       if (seite) pdf.addPage();
       pdf.addImage(teil.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, breiteMm, h / pxProMm);
+      if (seiten > 1){ pdf.setFontSize(8); pdf.setTextColor(91, 100, 114); pdf.text(`${name.replace(/\.pdf$/, "")} · Seite ${seite + 1} von ${seiten}`, breiteMm / 2, seiteMm - 5, {align: "center"}); }
     }
     return new File([pdf.output("blob")], name, {type: "application/pdf"});
   } finally { huelle.remove(); }
@@ -7907,7 +8112,7 @@ function fbRenderStandardpreise(){
   const box = $fb("fbStPreise");
   const zeile = (p, i) => `<tr data-i="${i}"><td><input data-k="Tätigkeit" list="fbListeTaetigkeiten" value="${esc(p["Tätigkeit"] || "")}" placeholder="z. B. Mähen oder Kalb"></td>
     <td data-l="Einheit"><input data-k="Einheit" list="fbListeEinheiten" value="${esc(p.Einheit || "")}" placeholder="ha"></td>
-    <td class="preis" data-l="Preis €"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlText(fbZahl(p["Preis (€)"]), 2))}" placeholder="€"></td>
+    <td class="preis" data-l="Preis €"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlFeld(fbZahl(p["Preis (€)"]), 4))}" placeholder="€"></td>
     <td class="preis" data-l="MwSt %"><input data-k="MwSt (%)" inputmode="decimal" list="fbListeMwst" value="${esc(fbZahlText(fbZahl(p["MwSt (%)"] ?? 19), 1))}" placeholder="%"></td>
     <td><button class="btn small ghost" type="button" data-weg="${i}" aria-label="Zeile löschen">✕</button></td></tr>`;
   const zeichnen = () => {
@@ -7918,8 +8123,8 @@ function fbRenderStandardpreise(){
     box.querySelectorAll("button[data-weg]").forEach(b => b.addEventListener("click", () => { liste.splice(Number(b.dataset.weg), 1); zeichnen(); }));
     $fb("fbSpNeu").addEventListener("click", () => { liste.push({"Tätigkeit": "", Einheit: "ha", "Preis (€)": "", "MwSt (%)": 19}); zeichnen(); box.querySelector("tr:last-child input").focus(); });
     $fb("fbSpSpeichern").addEventListener("click", () => {
-      const sauber = liste.filter(p => String(p["Tätigkeit"]).trim() && fbZahl(p["Preis (€)"]) !== null)
-        .map(p => ({"Tätigkeit": p["Tätigkeit"].trim(), Einheit: String(p.Einheit || "").trim(), "Preis (€)": fbZahl(p["Preis (€)"]),
+      const sauber = liste.filter(p => String(p["Tätigkeit"]).trim() && fbZahlDe(p["Preis (€)"]) !== null)
+        .map(p => ({"Tätigkeit": p["Tätigkeit"].trim(), Einheit: String(p.Einheit || "").trim(), "Preis (€)": fbZahlDe(p["Preis (€)"]),
                     "MwSt (%)": Math.max(0, Math.min(100, fbZahl(p["MwSt (%)"]) ?? 19))}));
       fbAendern({typ: "standardpreise", liste: sauber});
     });
@@ -8914,9 +9119,9 @@ $fb("fbListeBody").addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-id]")){ e.preventDefault(); e.target.click(); }
 });
 $fb("fbAuswahlKnopf").addEventListener("click", () => { fbAuswahl = fbAuswahl ? null : new Set(); fbAuswahlMerken = null; fbRenderListe(); });
-$fb("fbReMandant").addEventListener("change", e => { fbRe.mandant = e.target.value; fbRe.vorauswahl = null; fbRe.positionen = {}; fbRe.iban = ""; fbRenderReArt(); fbRenderRePositionen(); });
+$fb("fbReMandant").addEventListener("change", e => { fbRe.mandant = e.target.value; fbRe.vorauswahl = null; fbRe.positionen = {}; fbRe.eigene = []; fbRe.iban = ""; fbRenderReArt(); fbRenderRePositionen(); });
 ["fbReFirma", "fbReDatum"].forEach(id => $fb(id).addEventListener("input", fbRenderReSumme));
-$fb("fbReArt").addEventListener("change", e => { fbRe.art = e.target.value; fbRe.positionen = {}; fbRe.iban = ""; fbReMeldung(""); fbRenderReArt(); fbRenderRePositionen(); });
+$fb("fbReArt").addEventListener("change", e => { fbRe.art = e.target.value; fbRe.positionen = {}; fbRe.eigene = []; fbRe.iban = ""; fbReMeldung(""); fbRenderReArt(); fbRenderRePositionen(); });
 $fb("fbReErstellen").addEventListener("click", () => fbRechnungErstellen("pdf"));
 $fb("fbReErstellenE").addEventListener("click", () => fbRechnungErstellen("e-rechnung"));
 $fb("fbReZurueck").addEventListener("click", () => {
@@ -8978,7 +9183,7 @@ const updateEingaben = new Set();                    // Felder, in die seit dem 
 // Würde ein Neuladen gerade etwas Angefangenes wegwerfen?
 function updateStoert(){
   const f = $fb("fbForm").elements;
-  return !!(document.querySelector("dialog[open]") || !$fb("rechnungDruck").hidden || fbErkenner || fbNeustartDaten || state.editingCriteria || fbFrei.positionen.some(p => p && (p.text || p.preis))
+  return !!(document.querySelector("dialog[open]") || !$fb("rechnungDruck").hidden || fbErkenner || fbNeustartDaten || state.editingCriteria || fbFrei.positionen.some(p => p && (p.text || p.preis)) || (fbRe.eigene || []).length || Object.values(fbRe.positionen).some(p => p && (p.zr || p.dieselAn))
     || document.querySelector("#anlInhalt form, #anlInhalt textarea") || !document.getElementById("tankForm").hidden
     || $fb("fbText").value.trim() || ["Tätigkeit", "Menge", "Stunden", "Bemerkung"].some(n => f[n] && String(f[n].value).trim())
     || [...updateEingaben].some(el => el.isConnected && !el.closest("#bsEinstellungen") && (el.type === "checkbox" || el.type === "radio" || el.type === "file" || el.tagName === "SELECT" ? false : String(el.value).trim())));
