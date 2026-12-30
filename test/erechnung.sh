@@ -10,7 +10,7 @@ if [ ! -f "$W/validator-standalone.jar" ]; then
 fi
 python3 "$T/cors_srv.py" "$R/docs" 8777 >/dev/null 2>&1 & S=$!
 NODE="$(zsh "$T/node_holen.sh")"; "$NODE" "$T/github_attrappe.js" >/dev/null 2>&1 & H=$!   # nachgebautes GitHub (Speicher)
-"${BROWSER:-/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge}" --headless=new --remote-debugging-port=9333 --user-data-dir="$P" --no-first-run about:blank >/dev/null 2>&1 & E=$!
+"${BROWSER:-/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge}" --headless=new --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --remote-debugging-port=9333 --user-data-dir="$P" --no-first-run about:blank >/dev/null 2>&1 & E=$!
 # warten, bis Browser (und Testserver) wirklich antworten – auf langsamen Rechnern dauert der Start länger
 for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:9333/json/version && break; sleep 1; done
 for p in 8777 8781; do for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:$p/ && break; sleep 1; done; done

@@ -31,6 +31,16 @@
                                   {id: "diesel-E7", frei: true, datum: "2026-08-01", bis: "2026-08-31", text: "Dieselkraftstoff für Mähen Grünland, Hinterfeld", menge: 62.5, einheit: "l", preis: 1.459, mwst: 19},
                                   {id: "eigen-1", frei: true, datum: "2026-09-02", text: "Mist streuen\nDieselverbrauch: 18 l (im Preis enthalten)", menge: 7, einheit: "Wagen", preis: 35, mwst: 19},
                                   {id: "eigen-2", frei: true, datum: "2026-09-02", text: "Netzbindung für Rundballen", menge: 1200, einheit: "Ballen", preis: 0.85, mwst: 19}], "10-zeitraum-diesel-eigene");
+  // KG mit USt-IdNr. und Handelsregister-Hinweis; große Menge, Einzelpreis mit 6 Stellen, Zeitraum, Zusatzzeilen
+  await fbAendern({typ: "firma", felder: {...firma, Firma: "Prüf Energie KG", Steuernummer: "", "USt-IdNr.": "DE 123 456 789", "Hinweis auf Rechnung": "Sitz Testdorf, Amtsgericht Teststadt, HRA 00000"}});
+  // Einzelfirma: der Inhaber gehört zum vollen Namen
+  await fbAendern({typ: "firma", felder: {...firma, Firma: "Prüfhof", BIC: ""}});
+  for (const [fa, nr, preis] of [["Prüf Energie KG", "11-kg-ust-id-biogas", 0.4], ["Prüfhof", "12-einzelfirma-preis-6-stellen", 0.123456]]){
+    const r = await fbSofort({typ: "rechnung", firma: fa, mandant: "Nagel", datum: "2026-10-31", quelle: "frei",
+      positionen: [{id: "frei-0", frei: true, datum: "2026-10-01", bis: "2026-10-31", text: "Biogas Oktober 2026\nZertifiziert nach: TEST-EU/DE-000/Z00000001\nab 27.09.2026: TEST-EU/DE-000/Z00000002", menge: 60000, einheit: "cbm", preis, mwst: 19},
+                   {id: "frei-1", frei: true, datum: "2026-10-01", bis: "2026-10-31", text: "Güllenutzung, 34 cbm/Tag", menge: 1020, einheit: "cbm", preis: 4, mwst: 19}]});
+    xmls.push({name: nr, fehlt: fbERechnungFehlt(r.firma, r.mandant, r.positionen), xml: fbXRechnungXml(r), brutto: r.brutto});
+  }
   // Freie Rechnung (Tierverkauf, ohne Feldbuch)
   {
     const r = await fbSofort({typ: "rechnung", firma: "Pauschal Hof", mandant: "Nagel", datum: "2026-10-27", quelle: "frei",

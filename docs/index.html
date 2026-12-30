@@ -890,6 +890,9 @@ button.fb-badge.ok:hover{text-decoration:underline}
 @media (max-width:480px){.fb-re-kopf{grid-template-columns:1fr}.fb-re-kopf .breit{grid-column:auto}}   /* Firma/Kunde am Handy untereinander, nicht abgeschnitten */
 .fb-art-info{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:4px 0 12px;font-size:14px}
 .fb-art-info p{margin:0 0 8px}
+.fb-re-fehlt .bs-status{margin:4px 0 12px}
+.fb-re-fehlt .bs-status>div{margin-top:8px}
+.fb-re-fehlt .btn{margin-left:6px}
 .fb-art-info .fb-form{margin-top:6px}
 .fb-gs{background:var(--indigo,#3f51b5);color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px}
 .fb-re-adresse{margin:14px 0 6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:14px}.fb-re-adresse:empty{display:none}
@@ -1252,6 +1255,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
         <div id="fbFrAdresse" class="fb-re-adresse"></div>
         <div id="fbFrPositionen"></div>
         <div id="fbFrSumme" class="fb-re-summe"></div>
+        <div id="fbFrFehlt" class="fb-re-fehlt"></div>
         <div class="bs-actions">
           <button class="btn primary" type="button" id="fbFrErstellen">📄 Rechnung als PDF</button>
           <button class="btn primary" type="button" id="fbFrErstellenE">🧾 E-Rechnung (XML + PDF)</button>
@@ -1273,6 +1277,7 @@ body.recht-zucht-aus [data-recht="zucht"] :is(input, select, textarea):not([data
       <div id="fbReAdresse" class="fb-re-adresse"></div>
       <div id="fbRePositionen"></div>
       <div id="fbReSumme" class="fb-re-summe"></div>
+      <div id="fbReFehlt" class="fb-re-fehlt"></div>
       <div class="bs-actions">
         <button class="btn primary" type="button" id="fbReErstellen" data-format="pdf">📄 Rechnung als PDF</button>
         <button class="btn primary" type="button" id="fbReErstellenE" data-format="e-rechnung">🧾 E-Rechnung (XML + PDF)</button>
@@ -5108,7 +5113,23 @@ function fbZahlDe(v){
   return fbZahl(/^-?\d{1,3}(\.\d{3})+(,\d*)?$/.test(t) ? t.replace(/\./g, "") : t);
 }
 // Einzelpreis: mindestens 2 Nachkommastellen, bei z. B. 1,459 €/l alle (sonst passt Menge × Preis nicht zum Betrag)
-function fbEinzelpreis(n){ return (Number(n) || 0).toLocaleString("de-DE", {style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4}); }
+function fbEinzelpreis(n){ return (Number(n) || 0).toLocaleString("de-DE", {style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 6}); }
+// Kaufmännisch auf Cent runden (1,005 → 1,01; ohne den kleinen Ausgleich macht der Rechner 1,00 daraus)
+function fbRund(n){ const v = Number(n) || 0; return (v < 0 ? -1 : 1) * Math.round(Math.abs(v) * 100 + 1e-6) / 100 || 0; }
+// IBAN mit Prüfsumme (Modulo 97) – fängt Tippfehler ab, bevor eine Rechnung mit falschem Konto rausgeht
+function fbIbanOk(v){
+  const t = String(v || "").replace(/\s/g, "").toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(t) || (/^DE/.test(t) && t.length !== 22)) return false;
+  let rest = 0;
+  for (const z of (t.slice(4) + t.slice(0, 4)).replace(/[A-Z]/g, b => String(b.charCodeAt(0) - 55))) rest = (rest * 10 + Number(z)) % 97;
+  return rest === 1;
+}
+function fbUstIdOk(v){ return /^DE\d{9}$/i.test(String(v || "").replace(/\s/g, "")); }
+// Voller Name für die Rechnung (§ 14 Abs. 4 Nr. 1 UStG): Einzelunternehmen mit Inhaber, bei KG, GbR, GmbH … reicht der Firmenname
+function fbVollerName(f){
+  const n = String((f && f.Firma) || "").trim(), i = String((f && f.Inhaber) || "").trim();
+  return !i || n.toLowerCase().includes(i.toLowerCase()) || /(^|[\s.&])(e?KG|GmbH|e?GbR|OHG|UG|AG|eG|e\.\s?K\.?|e\.\s?V\.?|KGaA)(?=$|[\s.,&)(])/i.test(n) ? n : `${n}, ${i}`;
+}
 function fbEuro(n){ return (Number(n) || 0).toLocaleString("de-DE", {style: "currency", currency: "EUR"}); }
 function fbHeuteIso(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function fbDatumAnzeige(iso){ if (!iso) return ""; const t = String(iso).slice(0, 10).split("-"); return t.length === 3 ? `${t[2]}.${t[1]}.${t[0]}` : iso; }
@@ -5148,6 +5169,12 @@ function fbRechnungAnwenden(d, a){
   if (fbIstEigen(a.mandant)) throw new Error("Eigene Arbeiten werden nicht abgerechnet");
   const firma = d.firmen.find(f => f.Firma === a.firma);
   if (!firma) throw new Error(`Firma „${a.firma}“ fehlt in den Stammdaten`);
+  // Schon gespeichert (Antwort ging im Funkloch verloren, nochmal versucht)? Dann dieselbe Rechnung zurückgeben, keine zweite
+  const schonDa = a.vorgang && d.rechnungen.find(x => x.Vorgang === a.vorgang);
+  if (schonDa){
+    if (schonDa._box) throw new Error(`Die Rechnung ist schon erstellt (Nr. ${schonDa["Rechnungs-Nr."]})`);
+    return fbBelegAusSpeicher(schonDa, d);
+  }
   const pos = fbKopie(a.positionen || []);
   if (!pos.length) throw new Error("Keine Positionen ausgewählt");
   pos.forEach(p => {
@@ -5174,7 +5201,7 @@ function fbRechnungAnwenden(d, a){
   let netto = 0;
   pos.forEach(p => {
     if (p.bis && p.bis < p.datum) throw new Error("Beim Zeitraum liegt „bis“ vor „von“");
-    p.menge = Number(p.menge) || 0; p.preis = Number(p.preis) || 0; p.betrag = Math.round(p.menge * p.preis * 100) / 100;
+    p.menge = Math.round((Number(p.menge) || 0) * 1e4) / 1e4; p.preis = Math.round((Number(p.preis) || 0) * 1e6) / 1e6; p.betrag = fbRund(p.menge * p.preis);
     p.mwst = p.mwst === undefined || p.mwst === null || p.mwst === "" ? standardSatz : Number(p.mwst);
     if (!(p.mwst >= 0 && p.mwst <= 100)) throw new Error("Ungültiger MwSt-Satz bei einer Position");
     netto += p.betrag;
@@ -5193,7 +5220,7 @@ function fbRechnungAnwenden(d, a){
   // Korrektur: Beträge negativ speichern (wie beim Storno) – die Summe aller Belege bleibt der richtige Umsatz
   const vz = ko ? -1 : 1, z = n => n === null ? null : Math.round(vz * n * 100) / 100;
   const eintrag = {"Rechnungs-Nr.": nr, Firma: a.firma, Datum: a.datum, Mandant: a.mandant, Netto: z(netto), "MwSt-Satz": satz, "MwSt je Satz": ko ? gruppen.map(g => ({...g, netto: z(g.netto), steuer: z(g.steuer)})) : gruppen, MwSt: z(mwst), Brutto: z(brutto),
-                     Positionen: pos, Erstellt: a.zeit, Status: "", Format: a.format === "e-rechnung" ? "e-rechnung" : "pdf", Quelle: a.quelle === "frei" ? "frei" : "feldbuch", Test: !d.offiziellSeit, "Firma-Daten": fbKopie(firmaDaten), "Mandant-Daten": mandantDaten};
+                     Positionen: pos, Erstellt: a.zeit, Status: "", Format: a.format === "e-rechnung" ? "e-rechnung" : "pdf", Quelle: a.quelle === "frei" ? "frei" : "feldbuch", ...(a.vorgang ? {Vorgang: a.vorgang} : {}), Test: !d.offiziellSeit, "Firma-Daten": {...fbKopie(firmaDaten), "Voller Name": fbVollerName(firma)}, "Mandant-Daten": mandantDaten};
   if (gs) eintrag.Art = "Gutschrift";
   if (ko) Object.assign(eintrag, {Art: "Korrektur", "Korrektur zu": alt["Rechnungs-Nr."], "Korrektur zu Datum": alt.Datum});
   d.rechnungen.push(eintrag);
@@ -5244,7 +5271,7 @@ function fbStornoAnwenden(d, op){
   r.Status = "storniert"; r.Storniert = op.zeit; r["Storniert durch"] = nr;
   pos.forEach(p => {
     const z = d.feldarbeiten.find(x => x.ID === p.id);
-    if (z && z.Rechnung === r["Rechnungs-Nr."]) { z.Rechnung = ""; z["Rechnung Firma"] = ""; }
+    if (z && z.Rechnung === r["Rechnungs-Nr."] && (!z["Rechnung Firma"] || z["Rechnung Firma"] === r.Firma)) { z.Rechnung = ""; z["Rechnung Firma"] = ""; }
   });
   return {nr, firma: r.Firma};
 }
@@ -5284,8 +5311,8 @@ function fbTestphase(){ return !!(fbDaten && fbDaten.feldarbeiten && !fbDaten.of
 // Positionen nach MwSt-Satz zusammenfassen: [{satz (Prozent), netto, steuer}]
 function fbMwstGruppen(pos){
   const m = new Map();
-  pos.forEach(p => { const sz = Number(p.mwst); const b = Math.round((Number(p.betrag ?? (p.menge * p.preis)) || 0) * 100) / 100; m.set(sz, (m.get(sz) || 0) + b); });
-  return [...m.entries()].sort((x, y) => x[0] - y[0]).map(([satz, n]) => ({satz, netto: Math.round(n * 100) / 100, steuer: Math.round(n * satz) / 100}));
+  pos.forEach(p => { const sz = Number(p.mwst); const b = fbRund(p.betrag ?? (p.menge * p.preis)); m.set(sz, (m.get(sz) || 0) + b); });
+  return [...m.entries()].sort((x, y) => x[0] - y[0]).map(([satz, n]) => ({satz, netto: fbRund(n), steuer: fbRund(n * satz / 100)}));
 }
 function fbAnwenden(d, op){
   switch (op.typ){
@@ -5349,7 +5376,10 @@ function fbAnwenden(d, op){
       const f = d.firmen.find(x => x.Firma === (op.alt || op.felder.Firma));
       if (f) Object.assign(f, op.felder); else d.firmen.push(fbKopie(op.felder));
       if (op.alt && op.felder.Firma && op.alt !== op.felder.Firma)
+{
         d.rechnungen.forEach(r => { if (r.Firma === op.alt) r.Firma = op.felder.Firma; });
+        d.feldarbeiten.forEach(a => { if (a["Rechnung Firma"] === op.alt) a["Rechnung Firma"] = op.felder.Firma; });   // sonst findet die Feldliste die Rechnung nicht mehr
+      }
       return null;
     }
     case "notizZu": {
@@ -5425,7 +5455,7 @@ async function reVerpacken(r, pub){
   const roh = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
   const k = await crypto.subtle.importKey("raw", roh, "AES-GCM", false, ["encrypt"]);
   const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(r)));
-  return {"Rechnungs-Nr.": r["Rechnungs-Nr."], Firma: r.Firma, Datum: r.Datum,
+  return {"Rechnungs-Nr.": r["Rechnungs-Nr."], Firma: r.Firma, Datum: r.Datum, ...(r.Vorgang ? {Vorgang: r.Vorgang} : {}),
           _box: {v: 1, k: b64aus(await crypto.subtle.encrypt(RE_ALG, await reKey("pub", pub), roh)), iv: b64aus(iv), d: b64aus(ct)}};
 }
 async function reAuspacken(u, priv){
@@ -6957,7 +6987,7 @@ function fbTextHinweis(text){
 const FB_POS_VORSCHLAEGE = [["Dieselkraftstoff", "l"], ["Anfahrt", "km"], ["Arbeitszeit Fahrer", "h"], ["Maschinenmiete", "h"], ["Stretchfolie für Rundballen", "Rolle"], ["Netzbindung für Rundballen", "Ballen"]];
 function fbPosVorschlaege(text){
   const t = String(text || "").trim().toLowerCase(), liste = [];
-  ((fbDaten && fbDaten.standardpreise) || []).forEach(a => { if (a["Tätigkeit"]) liste.push({text: a["Tätigkeit"], einheit: a.Einheit || "", preis: fbZahlFeld(fbZahl(a["Preis (€)"]), 4), mwst: fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1)}); });
+  ((fbDaten && fbDaten.standardpreise) || []).forEach(a => { if (a["Tätigkeit"]) liste.push({text: a["Tätigkeit"], einheit: a.Einheit || "", preis: fbZahlFeld(fbZahl(a["Preis (€)"]), 6), mwst: fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1)}); });
   FB_POS_VORSCHLAEGE.forEach(([text, einheit]) => { if (!liste.some(x => x.text.toLowerCase() === text.toLowerCase())) liste.push({text, einheit}); });
   return liste.filter(x => !t || (x.text.toLowerCase().includes(t) && x.text.toLowerCase() !== t)).slice(0, 6);
 }
@@ -6996,9 +7026,9 @@ function fbDieselAusText(t){
 // Dieselpreis: Artikel „Diesel…“ aus den Stammdaten, sonst der Preis von der letzten Rechnung
 function fbDieselPreis(){
   const st = ((fbDaten && fbDaten.standardpreise) || []).find(a => /^diesel/i.test(a["Tätigkeit"] || "") && /^l(iter)?$/i.test(a.Einheit || "") && fbZahl(a["Preis (€)"]) > 0);
-  if (st) return fbZahlFeld(fbZahl(st["Preis (€)"]), 4);
+  if (st) return fbZahlFeld(fbZahl(st["Preis (€)"]), 6);
   const re = ((fbDaten && fbDaten.rechnungen) || []).filter(x => !x._box && !x.Art && Array.isArray(x.Positionen)).slice().sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
-  for (const x of re){ const p = x.Positionen.find(y => /^diesel/i.test(y.text || "") && y.einheit === "l" && Number(y.preis) > 0); if (p) return fbZahlFeld(p.preis, 4); }
+  for (const x of re){ const p = x.Positionen.find(y => /^diesel/i.test(y.text || "") && y.einheit === "l" && Number(y.preis) > 0); if (p) return fbZahlFeld(p.preis, 6); }
   return "";
 }
 // Position für eine eigene Zeile bei „Aus Feldarbeiten“ – gleicher MwSt-Satz wie die Arbeiten (Nebenleistung folgt der Hauptleistung)
@@ -7188,7 +7218,7 @@ function fbRenderRePositionen(){
   const mandant = fbRe.mandant;
   const adr = ((fbDaten && fbDaten.mandanten) || []).find(m => m.Kurzname === mandant);
   const box = $fb("fbReAdresse");
-  if (!mandant){ box.innerHTML = fbRe.art === "gutschrift" ? "Keine offene Arbeit in der Feldliste. Für einen Kauf ohne Feldarbeit: oben „📝 Freie Rechnung“ → Gutschrift." : "Es gibt gerade keine offenen Lohnarbeiten zum Abrechnen."; $fb("fbRePositionen").innerHTML = ""; $fb("fbReSumme").innerHTML = ""; return; }
+  if (!mandant){ $fb("fbReFehlt").innerHTML = $fb("fbReFehlt").dataset.stand = ""; box.innerHTML = fbRe.art === "gutschrift" ? "Keine offene Arbeit in der Feldliste. Für einen Kauf ohne Feldarbeit: oben „📝 Freie Rechnung“ → Gutschrift." : "Es gibt gerade keine offenen Lohnarbeiten zum Abrechnen."; $fb("fbRePositionen").innerHTML = ""; $fb("fbReSumme").innerHTML = ""; return; }
   if (adr && adr.Name && adr["Straße"] && adr["PLZ Ort"]){
     box.innerHTML = `<b>${fbRe.art === "gutschrift" ? "Gutschrift an" : "Rechnung an"}:</b> ${esc(adr.Name)}, ${esc(adr["Straße"])}, ${esc(adr["PLZ Ort"])} <a href="#" id="fbAdrAendern">ändern</a>`;
     $fb("fbAdrAendern").addEventListener("click", e => { e.preventDefault(); fbAdresseFormular(mandant, adr); });
@@ -7206,7 +7236,7 @@ function fbRenderRePositionen(){
       // Gutschrift: Kaufpreis ist kein Lohnarbeitspreis → Preis leer lassen, Text „Weizen ab Feld, Schlag“, MwSt Durchschnittssatz vorschlagen
       text: gs ? (a.Kultur || "Ernte") + " ab Feld" + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "")
                : [a["Tätigkeit"], a.Kultur].filter(Boolean).join(" ") + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : "") + (a["Mittel / Dünger"] ? " (" + a["Mittel / Dünger"] + ")" : ""),
-      menge: menge === null ? "" : fbZahlFeld(menge, 2), preis: gs ? "" : fbZahlFeld(fbPreisVorschlag(a["Tätigkeit"], einheit, mandant), 4),
+      menge: menge === null ? "" : fbZahlFeld(menge, 2), preis: gs ? "" : fbZahlFeld(fbPreisVorschlag(a["Tätigkeit"], einheit, mandant), 6),
       mwst: gs ? "7,8" : fbZahlText(fbIstVerkauf(a["Tätigkeit"]) ? fbVerkaufMwst(a) : fbMwstVorschlag(a["Tätigkeit"], einheit, mandant), 1),
       bem: String(a.Bemerkung || "").trim(), bemAn: false, bis: "", zr: false, dieselAn: false, dl: "", dp: "",
       kurz: [a["Tätigkeit"], a.Kultur].filter(Boolean).join(" ") + (a["Ort / Schlag"] ? ", " + a["Ort / Schlag"] : ""),
@@ -7321,20 +7351,22 @@ function fbReAuswahl(){
 function fbRenderReSumme(){
   let netto = 0;
   const pos = [];
-  const rechne = p => Math.round((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0) * 100) / 100;
+  const rechne = p => fbRund((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0));
   $fb("fbRePositionen").querySelectorAll("tr[data-id]").forEach(tr => {
     const p = fbRePos(tr.dataset.id); if (!p) return;
     const betrag = rechne(p);
     tr.querySelector("[data-betrag]").textContent = p.an && betrag ? fbEuro(betrag) : "";
     const di = tr.querySelector("[data-diesel-info]");
     if (di){ const l = fbZahlDe(p.dl), pr = fbZahlDe(p.dp);
-      di.textContent = !(l > 0) ? "Liter eintragen. Damit kann der Kunde die Agrardiesel-Erstattung beantragen." : pr > 0 ? `eigene Zeile auf der Rechnung: ${fbEuro(Math.round(l * pr * 100) / 100)} netto` : "Ohne Preis: Die Liter stehen dabei, sind aber im Preis der Arbeit enthalten."; }
+      di.textContent = !(l > 0) ? "Liter eintragen. Damit kann der Kunde die Agrardiesel-Erstattung beantragen." : pr > 0 ? `eigene Zeile auf der Rechnung: ${fbEuro(fbRund(l * pr))} netto` : "Ohne Preis: Die Liter stehen dabei, sind aber im Preis der Arbeit enthalten."; }
   });
   fbReAuswahl().forEach(p => { const betrag = rechne(p); netto += betrag; pos.push({betrag, mwst: fbZahl(p.mwst) ?? 19}); });
   const gruppen = fbMwstGruppen(pos);
   const mwst = gruppen.reduce((s, g) => s + g.steuer, 0);
   $fb("fbReSumme").innerHTML = `<div>Netto: ${fbEuro(netto)}</div>${gruppen.map(g => `<div>MwSt ${fbZahlText(g.satz, 1)} %${gruppen.length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}: ${fbEuro(g.steuer)}</div>`).join("") || "<div>MwSt: 0,00 €</div>"}<div><b>Gesamt: ${fbEuro(netto + mwst)}</b></div>`;
-  $fb("fbReInfo").textContent = $fb("fbReFirma").value ? `wird Rechnung Nr. ${fbNaechsteNr($fb("fbReFirma").value, $fb("fbReDatum").value)}` : "";
+  const firma = $fb("fbReFirma").value, gs = fbRe.art === "gutschrift";
+  $fb("fbReInfo").textContent = firma ? `wird ${gs ? "Gutschrift" : "Rechnung"} Nr. ${(gs ? fbNaechsteGsNr : fbNaechsteNr)(firma, $fb("fbReDatum").value)}` : "";
+  fbFehltZeigen("fbReFehlt", firma, fbRe.mandant, gs);
 }
 function fbAdresseFormular(mandant, adr = {}){
   const box = $fb("fbReAdresse");
@@ -7451,7 +7483,7 @@ function fbRenderFrei(){
       const a = ((fbDaten && fbDaten.standardpreise) || []).find(x => x["Tätigkeit"] === inp.value.trim());
       if (a){
         const tr = inp.closest("tr");
-        p.einheit = a.Einheit || p.einheit; p.preis = fbZahlFeld(fbZahl(a["Preis (€)"]), 4); p.mwst = fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1);
+        p.einheit = a.Einheit || p.einheit; p.preis = fbZahlFeld(fbZahl(a["Preis (€)"]), 6); p.mwst = fbZahlText(fbZahl(a["MwSt (%)"] ?? 19), 1);
         tr.querySelector('[data-k="einheit"]').value = p.einheit; tr.querySelector('[data-k="preis"]').value = p.preis; tr.querySelector('[data-k="mwst"]').value = p.mwst;
       }
     }
@@ -7465,13 +7497,35 @@ function fbFreiSumme(){
   let netto = 0; const pos = [];
   $fb("fbFrPositionen").querySelectorAll("tr[data-i]").forEach(tr => {
     const p = fbFrei.positionen[Number(tr.dataset.i)];
-    const betrag = Math.round((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0) * 100) / 100;
+    const betrag = fbRund((fbZahlDe(p.menge) || 0) * (fbZahlDe(p.preis) || 0));
     tr.querySelector("[data-betrag]").textContent = betrag ? fbEuro(betrag) : "";
     netto += betrag; pos.push({betrag, mwst: fbZahl(p.mwst) ?? 19});
   });
   const gruppen = fbMwstGruppen(pos), mwst = gruppen.reduce((s, g) => s + g.steuer, 0);
   $fb("fbFrSumme").innerHTML = `<div>Netto: ${fbEuro(netto)}</div>${gruppen.filter(g => g.netto).map(g => `<div>MwSt ${fbZahlText(g.satz, 1)} %${gruppen.length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}: ${fbEuro(g.steuer)}</div>`).join("")}<div><b>Gesamt: ${fbEuro(netto + mwst)}</b></div>`;
   $fb("fbFrInfo").textContent = fbFrei.firma ? `wird ${FB_ART_NAME[fbFrei.art]} Nr. ${fbFrei.art === "gutschrift" ? fbNaechsteGsNr(fbFrei.firma, $fb("fbFrDatum").value) : fbNaechsteNr(fbFrei.firma, $fb("fbFrDatum").value)}` : "";
+  fbFehltZeigen("fbFrFehlt", fbFrei.firma, fbFrei.kunde, fbFrei.art === "gutschrift");
+}
+// Schon beim Ausfüllen zeigen, was für die E-Rechnung noch fehlt – mit Knopf direkt zur richtigen Stelle
+function fbFehltZeigen(id, firma, kunde, gs){
+  const box = $fb(id), d = fbDaten || {};
+  const f = (d.firmen || []).find(x => x.Firma === firma), m = (d.mandanten || []).find(x => x.Kurzname === kunde);
+  const fehlt = gs || !f ? [] : fbERechnungFehlt(f, m || {});
+  const teil = (art, vorn) => fehlt.filter(t => t.startsWith(art)).map(t => t.replace(vorn, ""));
+  const beiFirma = teil("Firma", /^Firma: /), beiKunde = m ? teil("Mandant", /^Mandant[^:]*: /) : [];
+  const html = beiFirma.length || beiKunde.length ? `<div class="bs-status warn"><b>Für die E-Rechnung fehlt noch:</b>${beiFirma.length
+      ? `<div>${esc(firma)}: ${beiFirma.map(esc).join(" · ")} <button class="btn small" type="button" data-fehlt="firma">Eintragen</button></div>` : ""}${beiKunde.length
+      ? `<div>${esc(kunde)}: ${beiKunde.map(esc).join(" · ")} <button class="btn small" type="button" data-fehlt="kunde">Eintragen</button></div>` : ""}</div>` : "";
+  if (box.dataset.stand === html) return;   // beim Tippen nicht jedes Mal neu zeichnen
+  box.dataset.stand = html; box.innerHTML = html;
+  box.querySelectorAll("[data-fehlt]").forEach(b => b.addEventListener("click", () => b.dataset.fehlt === "kunde" ? fbMandantDialog(kunde) : fbFirmaOeffnen(firma)));
+}
+function fbFirmaOeffnen(firma){
+  geheZu("feld-stamm"); if (fbTab !== "stamm") fbZeigeTab("stamm");   // eigener Schritt: „Zurück“ führt wieder zur Rechnung
+  const form = [...$fb("fbStFirmen").querySelectorAll("form")].find(x => x.dataset.firma === firma);
+  if (!form) return;
+  form.closest("details").open = true;
+  form.closest("details").scrollIntoView({block: "start", behavior: "smooth"});
 }
 function fbFreiErstellen(format){
   const auswahl = fbFrei.positionen.map((p, i) => ({...p, id: "frei-" + i, i, taetigkeit: ""}))
@@ -7517,7 +7571,13 @@ async function fbRechnungErstellen(format = "pdf"){
     fertig: () => { fbRe.positionen = {}; fbRe.eigene = []; fbRe.vorauswahl = null; fbRe.iban = ""; fbAuswahlMerken = null; $fb("fbReInfo").textContent = ""; }});
 }
 // Prüfen, Nummer vergeben, speichern, anzeigen – gleich für Rechnungen aus dem Feldbuch und freie Rechnungen
+let fbReLaeuft = false, fbReVorgang = null;
 async function fbRechnungAbschliessen(c){
+  if (fbReLaeuft) return;   // Doppeltipp: die erste Rechnung wird gerade gespeichert
+  fbReLaeuft = true;
+  try { return await fbRechnungAbschluss(c); } finally { fbReLaeuft = false; }
+}
+async function fbRechnungAbschluss(c){
   const {format, firma, mandant, datum} = c;
   const auswahl = c.auswahl.map(p => ({...p, text: String(p.text || "").trim(), menge: fbZahlDe(p.menge), preis: fbZahlDe(p.preis), bis: p.zr && p.bis && p.bis !== p.datum ? p.bis : ""}));
   const art = c.art || "rechnung", gs = art === "gutschrift", ko = art === "korrektur", name = FB_ART_NAME[art];
@@ -7553,7 +7613,7 @@ async function fbRechnungAbschliessen(c){
   if (gs){
     const steuer = String(c.gs && c.gs.steuer || "").trim(), iban = String(c.gs && c.gs.iban || "").replace(/\s/g, "").toUpperCase();
     if (!steuer){ info.textContent = "Für die Gutschrift fehlt die Steuernummer oder USt-IdNr. des Lieferanten (Pflichtangabe). Es wurde noch nichts erstellt."; return; }
-    if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)){ info.textContent = "Die IBAN des Lieferanten sieht nicht richtig aus."; return; }
+    if (iban && !fbIbanOk(iban)){ info.textContent = "Die IBAN des Lieferanten stimmt nicht (Tippfehler?)."; return; }
     lieferant = {steuer, iban};
     if (format === "e-rechnung"){
       const fehlt = fbEGutschriftFehlt(firmaDs, {...adr, ...fbLieferantSteuer(steuer), IBAN: iban});
@@ -7567,6 +7627,12 @@ async function fbRechnungAbschliessen(c){
       return;
     }
   }
+  const bruttoAlle = auswahl.reduce((s, p) => s + (fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * (1 + (fbZahl(p.mwst) ?? 19) / 100), 0);
+  // PDF: auch hier gelten die Pflichtangaben (§ 14 Abs. 4 UStG; bis 250 € reicht weniger, § 33 UStDV)
+  if (format !== "e-rechnung"){
+    const fehlt = fbPdfFehlt(firmaDs, adr, gs, bruttoAlle);
+    if (fehlt.length){ fbReMeldung(`Auf der ${name} fehlt noch (Pflicht): ${fehlt.join(" · ")}. Bitte in Stammdaten ergänzen (Firma bzw. Mandant). Es wurde noch nichts erstellt.`); return; }
+  }
   const nr = gs ? fbNaechsteGsNr(firma, datum) : fbNaechsteNr(firma, datum);
   let koHinweis = "";
   if (ko){
@@ -7577,20 +7643,26 @@ async function fbRechnungAbschliessen(c){
     koHinweis = `\n\nDieser Betrag wird von Rechnung ${c.bezug} abgezogen.`;
   }
   // Ab 2027 E-Rechnungspflicht (Umsatz 2026 über 800.000 €, § 27 Abs. 38 UStG): PDF nur noch bis 250 € oder an Privatleute
-  const bruttoAlle = auswahl.reduce((s, p) => s + (fbZahl(p.menge) || 0) * (fbZahl(p.preis) || 0) * (1 + (fbZahl(p.mwst) ?? 19) / 100), 0);
   if (format !== "e-rechnung" && !ko && String(datum) >= "2027-01-01" && bruttoAlle > 250
       && !confirm(`⚠ Ab 2027 Pflicht: ${name}en über 250 € an Betriebe (auch Landwirte) nur noch als E-${name}.\n\nPDF ist nur noch für Privatleute erlaubt. Abbrechen und „🧾 E-${name}“ nehmen?\n\nOK = trotzdem als PDF (nur bei Privatleuten).`)) return;
   const schon = c.frei ? [] : auswahl.map(p => fbArbeiten().find(a => a.ID === p.id)).filter(a => a && a.Rechnung);
   const warnung = schon.length ? `\n\n⚠ ACHTUNG: ${schon.length === 1 ? "1 Arbeit ist" : schon.length + " Arbeiten sind"} schon abgerechnet (${[...new Set(schon.map(a => a.Rechnung))].join(", ")}) und ${schon.length === 1 ? "kommt" : "kommen"} jetzt nochmal auf eine Rechnung. War die alte Rechnung falsch, sie danach unten unter „Bisherige Rechnungen“ stornieren.` : "";
   const ungenau = auswahl.filter(p => fbTextHinweis(p.text)), spaeter = auswahl.filter(p => (p.bis || p.datum) > datum);
   const pruefen = (ungenau.length ? `\n\n⚠ Zu ungenau für eine Rechnung: ${ungenau.map(p => `„${p.text}“`).join(", ")}. Der Kunde kann damit Ärger beim Vorsteuerabzug bekommen.` : "")
-    + (spaeter.length ? `\n\n⚠ Bei „${spaeter[0].text.split("\n")[0]}“ endet die Leistung (${fbDatumAnzeige(spaeter[0].bis || spaeter[0].datum)}) erst nach dem Rechnungsdatum.` : "");
+    + (spaeter.length ? `\n\n⚠ Bei „${spaeter[0].text.split("\n")[0]}“ endet die Leistung (${fbDatumAnzeige(spaeter[0].bis || spaeter[0].datum)}) erst nach dem Rechnungsdatum.` : "")
+    + (!gs && !ko && !fbIbanOk(firmaDs.IBAN) ? `\n\n⚠ Bei „${firma}“ ${firmaDs.IBAN ? "stimmt die IBAN nicht" : "fehlt die IBAN"} – der Kunde weiß dann nicht, wohin er überweisen soll.` : "")
+    + (fbTestphase() ? "\n\n⚠ Die App ist noch in der Testphase: Der Beleg trägt „TEST – nicht gültig“ und darf nicht verschickt werden." : "");
   if (!confirm(`${format === "e-rechnung" ? "E-" + name : name + " (PDF)"} ${nr} an ${adr.Name} über ${auswahl.length} Position(en) erstellen?${c.frei ? "" : "\n\nDie Arbeiten werden dabei im Feldbuch als abgerechnet markiert."}${gs ? "\n\nNur, wenn die Gutschrift mit dem Lieferanten vereinbart ist." : ""}${koHinweis}${warnung}${pruefen}`)) return;
   fbReMeldung(`Erstelle ${name} …`, true);
   try {
-    const rechnung = await fbSofort({typ: "rechnung", firma, mandant, datum, format, quelle: c.frei ? "frei" : "feldbuch", nochmal: schon.map(a => a.ID),
+    const inhalt = {typ: "rechnung", firma, mandant, datum, format, quelle: c.frei ? "frei" : "feldbuch", nochmal: schon.map(a => a.ID),
       ...(gs ? {art: "gutschrift", lieferant} : ko ? {art: "korrektur", bezug: c.bezug} : {}),
-      positionen: auswahl.map(p => ({id: p.id, ...(c.frei || p.frei ? {frei: true} : {}), datum: p.datum, ...(p.bis ? {bis: p.bis} : {}), text: p.text, taetigkeit: p.taetigkeit, menge: fbZahl(p.menge), einheit: p.einheit, preis: fbZahl(p.preis), mwst: fbZahl(p.mwst) ?? 19}))});
+      positionen: auswahl.map(p => ({id: p.id, ...(c.frei || p.frei ? {frei: true} : {}), datum: p.datum, ...(p.bis ? {bis: p.bis} : {}), text: p.text, taetigkeit: p.taetigkeit, menge: fbZahl(p.menge), einheit: p.einheit, preis: fbZahl(p.preis), mwst: fbZahl(p.mwst) ?? 19}))};
+    // Dieselbe Rechnung nochmal (nach „Nicht erstellt“)? Dann mit demselben Vorgang – so entsteht nie eine doppelte
+    const was = JSON.stringify([firma, mandant, datum, format, inhalt.art || "", c.bezug || "", inhalt.positionen]);
+    if (!fbReVorgang || fbReVorgang.was !== was) fbReVorgang = {id: "V" + fbNeueId(), was};
+    const rechnung = await fbSofort({...inhalt, vorgang: fbReVorgang.id});
+    fbReVorgang = null;
     c.fertig();
     // Steuernummer des Lieferanten für die nächste Gutschrift in den Stammdaten merken
     if (gs && lieferant.steuer !== (adr.Steuernummer || "") && !/^DE\d{9}$/i.test(lieferant.steuer.replace(/\s/g, ""))) fbAendern({typ: "mandant", mandant: {...adr, Steuernummer: lieferant.steuer}});
@@ -7618,7 +7690,7 @@ function fbErgaenzt(damals, jetzt){
   const out = {...damals};
   // leer – oder ungültig (dann wäre keine E-Rechnung möglich) – zählt als "fehlt damals"
   const ungueltig = (k, v) => v === undefined || v === "" ||
-    (k === "IBAN" && !String(v).replace(/\s/g, "").match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/i)) ||
+    (k === "IBAN" && !fbIbanOk(v)) || (k === "USt-IdNr." && !fbUstIdOk(v)) ||
     (k === "E-Mail" && !/^\S+@\S+\.\S+$/.test(v)) || (k === "PLZ Ort" && !fbPlzOrt(v).plz);
   Object.entries(jetzt || {}).forEach(([k, v]) => { if (ungueltig(k, out[k]) && !ungueltig(k, v)) out[k] = v; });
   return out;
@@ -7697,14 +7769,14 @@ function fbRechnungZeigen(r){
     ${r.korrigiert ? `<p style="margin:0 0 12px;color:#b3261e">Zu dieser Rechnung gibt es die Korrektur Nr. ${esc(r.korrigiert)}.</p>` : ""}
     ${r.storniert && r.stornoDurch ? `<p style="margin:0 0 12px;color:#b3261e">Diese Rechnung wurde mit der Stornorechnung Nr. ${esc(r.stornoDurch)} storniert.</p>` : ""}
     <table class="re-pos"><thead><tr><th>Datum</th><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">MwSt</th><th class="r">Netto</th></tr></thead><tbody>
-      ${(r.positionen || []).map(p => `<tr><td class="d">${esc(fbZeitraum(p))}</td><td>${esc(p.text || "").replace(/\n/g, "<br>")}</td><td class="r">${esc(fbZahlText(vz * p.menge))} ${esc(p.einheit || "")}</td><td class="r">${fbEinzelpreis(p.preis)}</td><td class="r">${esc(fbZahlText(p.mwst ?? (r.mwstSatz ?? 0.19) * 100, 1))} %</td><td class="r">${fbEuro(vz * (p.betrag ?? (p.menge * p.preis)))}</td></tr>`).join("")}
+      ${(r.positionen || []).map(p => `<tr><td class="d">${esc(fbZeitraum(p))}</td><td>${esc(p.text || "").replace(/\n/g, "<br>")}</td><td class="r">${esc(fbZahlText(vz * p.menge, 4))} ${esc(p.einheit || "")}</td><td class="r">${fbEinzelpreis(p.preis)}</td><td class="r">${esc(fbZahlText(p.mwst ?? (r.mwstSatz ?? 0.19) * 100, 1))} %</td><td class="r">${fbEuro(vz * (p.betrag ?? (p.menge * p.preis)))}</td></tr>`).join("")}
     </tbody></table>
     <div class="re-summen"><div><span>Summe netto</span><span>${fbEuro(r.netto)}</span></div>${(r.gruppen && r.gruppen.length ? r.gruppen : [{satz: (r.mwstSatz ?? 0.19) * 100, netto: r.netto, steuer: r.mwst}]).map(g => `<div><span>MwSt ${esc(fbZahlText(g.satz, 1))} %${(r.gruppen || []).length > 1 ? ` auf ${fbEuro(g.netto)}` : ""}</span><span>${fbEuro(g.steuer)}</span></div>`).join("")}<div class="gesamt"><span>Gesamtbetrag</span><span>${fbEuro(r.brutto)}</span></div></div>
     ${f["Hinweis auf Rechnung"] && !gs ? `<p style="margin-top:18px">${esc(f["Hinweis auf Rechnung"])}</p>` : ""}
     ${(r.positionen || []).some(p => Number(p.mwst) === 0) ? `<p style="margin-top:${f["Hinweis auf Rechnung"] ? 4 : 18}px">Positionen mit 0 % MwSt: ${esc(f["Grund Steuerbefreiung"] || "steuerfrei")}</p>` : ""}
     ${durchschnitt ? `<p style="margin-top:4px">Steuersatz nach § 24 UStG (Durchschnittssatz für land- und forstwirtschaftliche Betriebe).</p>` : ""}
     <p style="margin-top:${f["Hinweis auf Rechnung"] ? 8 : 24}px">${schluss}</p>
-    <div class="re-fuss"><div>${gs ? "" : `${f.Bank ? esc(f.Bank) + "<br>" : ""}IBAN ${esc(f.IBAN || "")}<br>BIC ${esc(f.BIC || "")}`}</div><div style="text-align:right">${esc(f.Telefon || "")}<br>${esc(f["E-Mail"] || "")}${f["USt-IdNr."] ? "<br>USt-IdNr. " + esc(f["USt-IdNr."]) : ""}</div></div>
+    <div class="re-fuss"><div>${gs ? "" : `${f.Bank ? esc(f.Bank) + "<br>" : ""}${f.IBAN ? "IBAN " + esc(f.IBAN) + "<br>" : ""}${f.BIC ? "BIC " + esc(f.BIC) : ""}`}</div><div style="text-align:right">${esc(f.Telefon || "")}<br>${esc(f["E-Mail"] || "")}${f["USt-IdNr."] ? "<br>USt-IdNr. " + esc(f["USt-IdNr."]) : ""}</div></div>
   </div>
   <div class="re-werkzeug re-unten">${eR ? kXml + kPdf("📄 PDF herunterladen") : kPdf("📄 PDF herunterladen") + kXml}<button class="btn" type="button" data-re-zu>Schließen</button></div>
   <div class="re-pdf-hinweis" id="reXmlHinweis"></div>`;
@@ -7770,6 +7842,14 @@ function fbPlzOrt(t){
   const m = String(t || "").trim().match(/^(?:D-?)?(\d{5})\s+(.+)$/);
   return m ? {plz: m[1], ort: m[2].trim()} : {plz: "", ort: String(t || "").trim()};
 }
+// PDF-Rechnung: Pflichtangaben nach § 14 Abs. 4 UStG; bis 250 € (Kleinbetrag, § 33 UStDV) nur Name und Anschrift des Ausstellers
+function fbPdfFehlt(f, m, gs, brutto){
+  const klein = brutto <= 250, fehlt = [], wer = gs ? "Lieferant" : "Mandant";
+  if (!f["Straße"] || !f["PLZ Ort"]) fehlt.push("Firma: Straße, PLZ und Ort");
+  if (!klein && !gs && !f.Steuernummer && !f["USt-IdNr."]) fehlt.push("Firma: Steuernummer oder USt-IdNr.");
+  if ((!klein || gs) && (!m["Straße"] || !/\d/.test(m["PLZ Ort"] || ""))) fehlt.push(`${wer} ${m.Kurzname || ""}: Straße, PLZ und Ort`);
+  return fehlt;
+}
 function fbERechnungFehlt(f, m, pos){
   const fehlt = [];
   f = f || {}; m = m || {};
@@ -7780,7 +7860,8 @@ function fbERechnungFehlt(f, m, pos){
   if (!f.Steuernummer && !f["USt-IdNr."]) fehlt.push("Firma: Steuernummer oder USt-IdNr.");
   if (!/^\S+@\S+\.\S+$/.test(f["E-Mail"] || "")) fehlt.push("Firma: E-Mail");
   if (!String(f.Telefon || "").trim()) fehlt.push("Firma: Telefon");
-  if (!String(f.IBAN || "").replace(/\s/g, "").match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/i)) fehlt.push("Firma: IBAN");
+  if (f["USt-IdNr."] && !fbUstIdOk(f["USt-IdNr."])) fehlt.push("Firma: USt-IdNr. stimmt nicht (DE und 9 Ziffern)");
+  if (!fbIbanOk(f.IBAN)) fehlt.push(f.IBAN ? "Firma: IBAN stimmt nicht (Tippfehler?)" : "Firma: IBAN");
   if (!(m.Name || m.Kurzname)) fehlt.push("Mandant: Name");
   if (!m["Straße"]) fehlt.push(`Mandant ${m.Kurzname || ""}: Straße`);
   if (!fbPlzOrt(m["PLZ Ort"]).plz) fehlt.push(`Mandant ${m.Kurzname || ""}: PLZ und Ort`);
@@ -7801,7 +7882,7 @@ function fbEGutschriftFehlt(f, m){
   if (!/^\S+@\S+\.\S+$/.test(m["E-Mail"] || "")) fehlt.push(`Lieferant ${k}: E-Mail`);
   if (!String(m.Telefon || "").trim()) fehlt.push(`Lieferant ${k}: Telefon`);
   if (!m.Steuernummer && !m["USt-IdNr."]) fehlt.push(`Lieferant ${k}: Steuernummer oder USt-IdNr.`);
-  if (!String(m.IBAN || "").match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/i)) fehlt.push(`Lieferant ${k}: IBAN`);
+  if (!fbIbanOk(m.IBAN)) fehlt.push(`Lieferant ${k}: IBAN${m.IBAN ? " stimmt nicht (Tippfehler?)" : ""}`);
   return fehlt;
 }
 // Einheiten nach UN/ECE-Empfehlung 20 (so verlangt es die E-Rechnung)
@@ -7822,11 +7903,11 @@ function fbMengeInWorten(p){
 function fbXRechnungXml(r){
   const f = r.firma || {}, m = r.mandant || {};
   const x = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const betrag = n => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
+  const betrag = n => fbRund(n).toFixed(2);
   const zahl = (n, st = 4) => { const v = Math.round((Number(n) || 0) * 10 ** st) / 10 ** st; return String(v); };
   const datum = d => String(d || "").slice(0, 10).replace(/-/g, "");
   const tag = d => `<udt:DateTimeString format="102">${datum(d)}</udt:DateTimeString>`;
-  const pos = (r.positionen || []).map(p => ({...p, mwst: Number(p.mwst ?? (r.mwstSatz ?? 0.19) * 100), betrag: Math.round((Number(p.betrag ?? p.menge * p.preis) || 0) * 100) / 100}));
+  const pos = (r.positionen || []).map(p => ({...p, mwst: Number(p.mwst ?? (r.mwstSatz ?? 0.19) * 100), betrag: fbRund(p.betrag ?? p.menge * p.preis)}));
   const gruppen = fbMwstGruppen(pos);
   const netto = Math.round(pos.reduce((a, p) => a + p.betrag, 0) * 100) / 100;
   const steuer = Math.round(gruppen.reduce((a, g) => a + g.steuer, 0) * 100) / 100;
@@ -7844,7 +7925,7 @@ function fbXRechnungXml(r){
   const storno = (r.art === "storno" || r.art === "korrektur") && r.bezug, ko = r.art === "korrektur", gs = !!r.gutschrift;
   const typ = storno ? "381" : gs ? "389" : "380";
   const vk = gs ? m : f, kf = gs ? f : m;   // Verkäufer / Käufer
-  const vkName = gs ? (m.Name || m.Kurzname) : f.Firma, kfName = gs ? f.Firma : (m.Name || m.Kurzname);
+  const vkName = gs ? (m.Name || m.Kurzname) : f["Voller Name"] || f.Firma, kfName = gs ? f["Voller Name"] || f.Firma : (m.Name || m.Kurzname);
   const notizen = [r.test ? "TESTRECHNUNG – nur zur Probe erstellt, nicht gültig." : "",
                    storno && !ko ? `${gs ? "Storno-Gutschrift: Die Gutschrift" : "Stornorechnung: Die Rechnung"} ${r.bezug.nr} vom ${fbDatumAnzeige(r.bezug.datum)} wird hiermit vollständig storniert.` : "",
                    ko ? `Rechnungskorrektur zu Rechnung ${r.bezug.nr} vom ${fbDatumAnzeige(r.bezug.datum)}: Die aufgeführten Positionen werden abgezogen.` : "",
@@ -7872,7 +7953,7 @@ ${notizen.map(n => `    <ram:IncludedNote><ram:Content>${x(n)}</ram:Content></ra
 ${pos.map((p, i) => `    <ram:IncludedSupplyChainTradeLineItem>
       <ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>${artikel(p)}</ram:SpecifiedTradeProduct>
-      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${zahl(p.preis)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${zahl(p.preis, 6)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${fbEinheitCode(p.einheit)}">${zahl(p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${kat(p.mwst)}</ram:CategoryCode><ram:RateApplicablePercent>${zahl(p.mwst, 2)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
@@ -8086,17 +8167,26 @@ function fbRenderAuswertung(){
 }
 
 // --- Stammdaten ----------------------------------------------------------
+function fbFirmaFehlt(f){ return fbERechnungFehlt(f, {}).filter(t => t.startsWith("Firma: ")).map(t => t.slice(7)); }
 function fbRenderStamm(){
   const firmen = (fbDaten && fbDaten.firmen) || [];
-  $fb("fbStFirmen").innerHTML = firmen.map((f, i) => `<details class="fb-st-firma"><summary>${esc(f.Firma)} <span class="bs-erkannt">· letzte Nr. ${esc(f["Letzte Rechnungs-Nr."] || "–")}</span></summary>
+  $fb("fbStFirmen").innerHTML = firmen.map((f, i) => `<details class="fb-st-firma"><summary>${esc(f.Firma)} <span class="bs-erkannt">· letzte Nr. ${esc(f["Letzte Rechnungs-Nr."] || "–")}${fbFirmaFehlt(f).length ? ` · <span class="einst-warn">für die E-Rechnung fehlt: ${esc(fbFirmaFehlt(f).join(", "))}</span>` : " · ✓ bereit für E-Rechnungen"}</span></summary>
     <form class="fb-form" data-firma="${esc(f.Firma)}">
-      ${FB_FIRMA_FELDER.map(n => `<label class="${["Firma", "Straße", "PLZ Ort", "IBAN", "Hinweis auf Rechnung", "Grund Steuerbefreiung"].includes(n) ? "breit" : ""}">${{"E-Mail": "E-Mail (Pflicht für die E-Rechnung)", "Telefon": "Telefon (Pflicht für die E-Rechnung)", "Hinweis auf Rechnung": "Hinweis auf jeder Rechnung (optional, z. B. „Durchschnittssatz nach § 24 UStG“)", "USt-IdNr.": "USt-IdNr. (falls vorhanden)", "Grund Steuerbefreiung": "Grund, wenn eine Position 0 % MwSt hat (Pflicht, z. B. „Steuerfreie Leistung nach § 4 Nr. … UStG“)"}[n] || n}<input name="${n}" value="${esc(f[n] || "")}" ${n === "Firma" ? "required" : ""} ${n === "E-Mail" ? 'type="email"' : ""} ${n === "Letzte Rechnungs-Nr." ? 'placeholder="z. B. 2026-014" pattern="\\d{4}-\\d{1,4}|"' : ""}></label>`).join("")}
-      <div class="fb-form-knoepfe breit"><button class="btn primary small" type="submit">Speichern</button></div>
+      ${FB_FIRMA_FELDER.map(n => `<label class="${["Firma", "Straße", "PLZ Ort", "IBAN", "Hinweis auf Rechnung", "Grund Steuerbefreiung"].includes(n) ? "breit" : ""}">${{"E-Mail": "E-Mail (Pflicht für die E-Rechnung)", "Telefon": "Telefon (Pflicht für die E-Rechnung)", "Firma": "Firma (voller Name; bei einer KG mit „KG“)", "Inhaber": "Inhaber (bei einer KG: Ansprechpartner)", "Steuernummer": "Steuernummer vom Finanzamt", "Hinweis auf Rechnung": "Hinweis auf jeder Rechnung (bei einer KG: Sitz, Registergericht und HRA-Nummer)", "USt-IdNr.": "USt-IdNr. (DE…) – Steuernummer oder USt-IdNr., eine reicht", "Grund Steuerbefreiung": "Grund, wenn eine Position 0 % MwSt hat (Pflicht, z. B. „Steuerfreie Leistung nach § 4 Nr. … UStG“)"}[n] || n}<input name="${n}" value="${esc(f[n] || "")}" ${n === "Firma" ? "required" : ""} ${n === "E-Mail" ? 'type="email"' : ""} ${n === "Letzte Rechnungs-Nr." ? 'placeholder="z. B. 2026-014" pattern="\\d{4}-\\d{1,4}|"' : ""}></label>`).join("")}
+      <div class="fb-form-knoepfe breit"><button class="btn primary small" type="submit">Speichern</button><span class="einst-warn" data-firma-meldung></span></div>
     </form></details>`).join("");
   $fb("fbStFirmen").querySelectorAll("form").forEach(form => form.addEventListener("submit", ev => {
     ev.preventDefault();
     const felder = {};
     FB_FIRMA_FELDER.forEach(n => { felder[n] = form.elements[n].value.trim(); });
+    // Tippfehler sofort melden, nicht erst bei der Rechnung
+    const falsch = felder.IBAN && !fbIbanOk(felder.IBAN) ? ["IBAN", "Die IBAN stimmt nicht – bitte nochmal vergleichen."]
+      : felder["USt-IdNr."] && !fbUstIdOk(felder["USt-IdNr."]) ? ["USt-IdNr.", "Die USt-IdNr. besteht aus DE und 9 Ziffern. Die Steuernummer gehört ins andere Feld."]
+      : felder.Firma !== form.dataset.firma && firmen.some(x => x.Firma === felder.Firma) ? ["Firma", "Diese Firma gibt es schon."] : null;
+    form.querySelector("[data-firma-meldung]").textContent = falsch ? falsch[1] : "";
+    if (falsch){ $fb("fbStamm").dataset.ungespeichert = "1"; form.elements[falsch[0]].focus(); return; }   // Eingaben bleiben stehen
+    delete $fb("fbStamm").dataset.ungespeichert;
+    if (form.contains(document.activeElement)) document.activeElement.blur();   // sonst zeigt die Zeile oben noch den alten Stand
     fbAendern({typ: "firma", alt: form.dataset.firma, felder});
   }));
   fbRenderStandardpreise();
@@ -8112,7 +8202,7 @@ function fbRenderStandardpreise(){
   const box = $fb("fbStPreise");
   const zeile = (p, i) => `<tr data-i="${i}"><td><input data-k="Tätigkeit" list="fbListeTaetigkeiten" value="${esc(p["Tätigkeit"] || "")}" placeholder="z. B. Mähen oder Kalb"></td>
     <td data-l="Einheit"><input data-k="Einheit" list="fbListeEinheiten" value="${esc(p.Einheit || "")}" placeholder="ha"></td>
-    <td class="preis" data-l="Preis €"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlFeld(fbZahl(p["Preis (€)"]), 4))}" placeholder="€"></td>
+    <td class="preis" data-l="Preis €"><input data-k="Preis (€)" inputmode="decimal" value="${esc(fbZahlFeld(fbZahl(p["Preis (€)"]), 6))}" placeholder="€"></td>
     <td class="preis" data-l="MwSt %"><input data-k="MwSt (%)" inputmode="decimal" list="fbListeMwst" value="${esc(fbZahlText(fbZahl(p["MwSt (%)"] ?? 19), 1))}" placeholder="%"></td>
     <td><button class="btn small ghost" type="button" data-weg="${i}" aria-label="Zeile löschen">✕</button></td></tr>`;
   const zeichnen = () => {

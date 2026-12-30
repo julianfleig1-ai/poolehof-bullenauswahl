@@ -1695,6 +1695,68 @@
       for (const id of ["RP-1", "RP-2"]) if (fbArbeiten().some(a => a.ID === id)) await fbAendern({typ: "loeschen", id});
     }
   });
+  await schritt("Rechnung sicher: Pflichtangaben, IBAN, Funkloch, Doppeltipp, KG", async () => {
+    pruef("IBAN-Prüfsumme: richtig ja, Zahlendreher/zu kurz nein", fbIbanOk("DE02 1203 0000 0000 2020 51") && !fbIbanOk("DE02120300000000202015") && !fbIbanOk("DE0212030000000020205") && !fbIbanOk(""));
+    pruef("USt-IdNr.: DE + 9 Ziffern", fbUstIdOk("DE 123 456 789") && !fbUstIdOk("12345/67890") && !fbUstIdOk("DE12345678"));
+    pruef("Cent kaufmännisch gerundet", fbRund(1.005) === 1.01 && fbRund(-1.005) === -1.01 && fbRund(3 * 0.335) === 1.01 && fbRund(2.674) === 2.67 && Object.is(fbRund(0), 0));
+    pruef("Voller Name: Einzelfirma mit Inhaber, KG/GbR ohne", fbVollerName({Firma: "Prüfhof", Inhaber: "Max Muster"}) === "Prüfhof, Max Muster" && fbVollerName({Firma: "Prüf Energie KG", Inhaber: "Max Muster"}) === "Prüf Energie KG"
+      && fbVollerName({Firma: "Prüf GmbH & Co. KG", Inhaber: "Max Muster"}) === "Prüf GmbH & Co. KG" && fbVollerName({Firma: "Hof Max Muster", Inhaber: "Max Muster"}) === "Hof Max Muster" && fbVollerName({Firma: "Kgarten", Inhaber: "Max Muster"}) === "Kgarten, Max Muster");
+    await fbAendern({typ: "firma", felder: {Firma: "Prüfhof", Inhaber: "Max Muster", "Straße": "Weg 1", "PLZ Ort": "12345 Testdorf", Telefon: "0700 1", "E-Mail": "hof@example.com"}});
+    await fbAendern({typ: "mandant", mandant: {Kurzname: "Prüfgas", Name: "Prüfgas KG", "Straße": "Weg 2", "PLZ Ort": "Testdorf"}});
+    fbZeigeTab("rechnung"); fbReModusSetzen("frei");
+    const fuelle = (menge, preis) => { Object.assign(fbFrei, {art: "rechnung", firma: "Prüfhof", kunde: "Prüfgas", bezug: "", positionen: [{datum: fbHeuteIso(), text: "Biogas", menge, einheit: "cbm", preis, mwst: "19"}]}); fbRenderFrei(); };
+    const meldung = () => $fb("fbReMeldung").innerText, n = () => fbDaten.rechnungen.length, hinweis = () => $fb("fbFrFehlt").innerText;
+    fuelle("1.000", "0,40");
+    pruef("Hinweis beim Ausfüllen: was bei Firma und Kunde fehlt", /Prüfhof: Steuernummer oder USt-IdNr\. · IBAN/.test(hinweis()) && /Prüfgas: PLZ und Ort · E-Mail/.test(hinweis()), hinweis());
+    const n0 = n();
+    await fbFreiErstellen("pdf");
+    pruef("PDF über 250 € ohne Steuernummer/PLZ: nichts erstellt, genaue Liste", n() === n0 && /Steuernummer oder USt-IdNr/.test(meldung()) && /Prüfgas: Straße, PLZ und Ort/.test(meldung()), meldung());
+    await fbFreiErstellen("e-rechnung");
+    pruef("E-Rechnung ohne Pflichtangaben: nichts erstellt", n() === n0 && /IBAN/.test(meldung()) && /PLZ und Ort/.test(meldung()), meldung());
+    // Knopf „Eintragen“ → Stammdaten der richtigen Firma; Tippfehler werden sofort gemeldet
+    $fb("fbFrFehlt").querySelector('[data-fehlt="firma"]').click(); await warte(150);
+    const form = () => [...$fb("fbStFirmen").querySelectorAll("form")].find(f => f.dataset.firma === "Prüfhof");
+    pruef("„Eintragen“ öffnet die Firma in den Stammdaten (eigener Schritt für „Zurück“)", location.hash === "#feld-stamm" && fbTab === "stamm" && form().closest("details").open && /für die E-Rechnung fehlt: .*IBAN/.test(form().closest("details").querySelector("summary").innerText));
+    form().elements.Steuernummer.value = "12/345/67890"; form().elements.IBAN.value = "DE02120300000000202015"; form().requestSubmit(); await warte(300);
+    pruef("Falsche IBAN wird nicht gespeichert", /IBAN stimmt nicht/.test(form().innerText) && !fbDaten.firmen.find(f => f.Firma === "Prüfhof").IBAN);
+    form().elements.IBAN.value = "DE02 1203 0000 0000 2020 51"; form().elements["USt-IdNr."].value = "12/345/67890"; form().requestSubmit(); await warte(300);
+    pruef("Steuernummer im Feld USt-IdNr. wird gemeldet", /DE und 9 Ziffern/.test(form().innerText) && !fbDaten.firmen.find(f => f.Firma === "Prüfhof").IBAN);
+    form().elements["USt-IdNr."].value = ""; form().requestSubmit();
+    for (let i = 0; i < 40 && (fbOps.length || fbSyncLaeuft); i++) await warte(100);
+    pruef("Firma vollständig: „bereit für E-Rechnungen“", /bereit für E-Rechnungen/.test(form().closest("details").querySelector("summary").innerText), form().closest("details").querySelector("summary").innerText);
+    await fbAendern({typ: "mandant", mandant: {Kurzname: "Prüfgas", "PLZ Ort": "12345 Testdorf", "E-Mail": "gas@example.com"}});
+    fbZeigeTab("rechnung"); fbReModusSetzen("frei"); fuelle("1.000", "0,123456");
+    pruef("Alles da: kein Hinweis mehr", hinweis() === "", hinweis());
+    // Funkloch: gespeichert, aber die Antwort kommt nicht an → nochmal tippen ergibt keine zweite Rechnung
+    const echt = hsAnfrage; let verloren = 0;
+    hsAnfrage = async a => { const r = await echt(a); if (a.aktion === "speichern" && r.ok && !verloren){ verloren++; throw new Error("Antwort verloren"); } return r; };
+    await fbFreiErstellen("e-rechnung");
+    hsAnfrage = echt;
+    pruef("Funkloch: App meldet „Nicht erstellt“", verloren === 1 && /Nicht erstellt/.test(meldung()), meldung());
+    await fbFreiErstellen("e-rechnung"); await warte(300);
+    const gas = fbDaten.rechnungen.filter(r => r.Firma === "Prüfhof");
+    pruef("Nochmal getippt: trotzdem nur 1 Rechnung", gas.length === 1 && n() === n0 + 1 && /-001$/.test(gas[0]["Rechnungs-Nr."]), JSON.stringify(gas.map(r => r["Rechnungs-Nr."])));
+    const xml = fbXRechnungXml(fbBelegAusSpeicher(gas[0])), blatt = document.querySelector("#rechnungDruck .re-blatt").innerText;
+    pruef("E-Rechnung: voller Name, Einzelpreis mit 6 Stellen, 1.000 cbm", xml.includes("<ram:Name>Prüfhof, Max Muster</ram:Name>") && xml.includes("<ram:ChargeAmount>0.123456</ram:ChargeAmount>") && xml.includes('unitCode="MTQ">1000<') && gas[0].Netto === 123.46, gas[0].Netto);
+    pruef("Blatt: Steuernummer, IBAN, Einzelpreis 0,123456 €", /12\/345\/67890/.test(blatt) && /IBAN DE02/.test(blatt) && /0,123456/.test(blatt) && !/BIC/.test(blatt), blatt.slice(0, 700));
+    $fb("reZu").click(); await warte(250);
+    // Gleiche Rechnung absichtlich nochmal (z. B. jeden Monat dasselbe): geht weiterhin
+    fuelle("1.000", "0,123456"); await fbFreiErstellen("pdf"); await warte(200);
+    pruef("Bewusst gleiche Rechnung nochmal: neue Nummer", fbDaten.rechnungen.filter(r => r.Firma === "Prüfhof").length === 2);
+    if (!$fb("rechnungDruck").hidden){ $fb("reZu").click(); await warte(250); }
+    // Doppeltipp
+    fuelle("5", "10"); await Promise.all([fbFreiErstellen("pdf"), fbFreiErstellen("pdf")]); await warte(200);
+    pruef("Doppeltipp: nur 1 Rechnung", fbDaten.rechnungen.filter(r => r.Firma === "Prüfhof").length === 3);
+    if (!$fb("rechnungDruck").hidden){ $fb("reZu").click(); await warte(250); }
+    // Firma umbenannt (z. B. „KG“ ergänzt): Feldliste findet die Rechnung weiter, die alte Rechnung bleibt wie sie war
+    await fbAendern({typ: "neu", eintrag: {ID: "PF-1", Datum: fbHeuteIso(), Mandant: "Prüfgas", "Tätigkeit": "Mähen", Menge: "2", Einheit: "ha"}});
+    const fr = await fbSofort({typ: "rechnung", firma: "Prüfhof", mandant: "Prüfgas", datum: fbHeuteIso(), positionen: [{id: "PF-1", datum: fbHeuteIso(), text: "Mähen", menge: 2, einheit: "ha", preis: 50, mwst: 19}]});
+    await fbAendern({typ: "firma", alt: "Prüfhof", felder: {Firma: "Prüfhof KG"}});
+    const pf = fbArbeiten().find(a => a.ID === "PF-1"), alt = fbDaten.rechnungen.find(r => r.Firma === "Prüfhof KG" && r["Rechnungs-Nr."] === fr.nr);
+    pruef("Firma umbenannt: Arbeit zeigt weiter auf ihre Rechnung", pf["Rechnung Firma"] === "Prüfhof KG" && pf.Rechnung === fr.nr && !!alt);
+    pruef("Firma umbenannt: alte E-Rechnung behält den alten Namen", fbXRechnungXml(fbBelegAusSpeicher(alt)).includes("<ram:Name>Prüfhof, Max Muster</ram:Name>"));
+    Object.assign(fbFrei, {firma: "", kunde: "", positionen: []}); fbReMeldung(""); fbReModusSetzen("feld");
+  });
   await schritt("Rechnung: veraltete Zeile nach Neuaufbau", async () => {
     geheZu("feld-rechnung"); fbZeigeTab("rechnung"); fbReModusSetzen("feld"); await warte(200);
     const inp = $fb("fbRePositionen").querySelector("tr[data-id] input");
